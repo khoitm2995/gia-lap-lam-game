@@ -1,0 +1,276 @@
+// src/data/gameData.js
+export const DATA_PACK = {
+  erasConfig: {
+    starting_cash: { casual: 75000, normal: 35000, hardcore: 20000 },
+    eras: [
+      { id: 'era_1', index: 0, name: 'GĐ 1: Khai hoang 8-bit', start_year: 1977, end_year: 1984, I_era: 1.0, P_era: 20, T_era: 100, M_era: 120000, unlocked_scales: ['indie'] },
+      { id: 'era_2', index: 1, name: 'GĐ 2: Hoàng kim Pixel', start_year: 1985, end_year: 1993, I_era: 1.5, P_era: 35, T_era: 260, M_era: 350000, unlocked_scales: ['indie', 'aa'] },
+      { id: 'era_3', index: 2, name: 'GĐ 3: Cách mạng 3D', start_year: 1994, end_year: 2005, I_era: 2.3, P_era: 45, T_era: 650, M_era: 950000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_4', index: 3, name: 'GĐ 4: HD, Mobile & DLC', start_year: 2006, end_year: 2015, I_era: 3.5, P_era: 55, T_era: 1500, M_era: 2100000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_5', index: 4, name: 'GĐ 5: Hybrid & VR', start_year: 2016, end_year: 2022, I_era: 4.8, P_era: 60, T_era: 3200, M_era: 3600000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_6', index: 5, name: 'GĐ 6: Khủng hoảng AAA & XR', start_year: 2023, end_year: 2026, I_era: 6.5, P_era: 70, T_era: 5800, M_era: 4500000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_7', index: 6, name: 'GĐ 7: Endgame Tương lai', start_year: 2027, end_year: 9999, I_era: 6.5, P_era: 75, T_era: 5800, M_era: 5000000, unlocked_scales: ['indie', 'aa', 'aaa'] }
+    ]
+  },
+
+  rankConfig: {
+    F: { cap: 35, baseSalary: 600, signingBonus: 300 },
+    E: { cap: 50, baseSalary: 950, signingBonus: 800 },
+    D: { cap: 65, baseSalary: 1500, signingBonus: 2000 },
+    C: { cap: 80, baseSalary: 2400, signingBonus: 5500 },
+    B: { cap: 90, baseSalary: 3800, signingBonus: 14000 },
+    A: { cap: 97, baseSalary: 6000, signingBonus: 35000 },
+    S: { cap: 100, baseSalary: 10000, signingBonus: 90000 }
+  },
+
+  officeLevels: [
+    { level: 1, name: 'Nhà kho / Gara', maxStaff: 4, baseRent: 400, upgradeCost: 0 },
+    { level: 2, name: 'Văn phòng Thuê', maxStaff: 12, baseRent: 2000, upgradeCost: 45000 },
+    { level: 3, name: 'Tầng Cao ốc', maxStaff: 30, baseRent: 8500, upgradeCost: 220000 },
+    { level: 4, name: 'Studio Campus', maxStaff: 60, baseRent: 32000, upgradeCost: 950000 }
+  ],
+
+  techTree: [
+    // NHÁNH 1: LẬP TRÌNH (ENGINEERING)
+    { id: 'code_asm_6502', branch: 'code', name: 'Assembly 6502/6507', unlock_year: 1977, prerequisites: [], base_cost: 4500, weeks: 3, difficulty_mult: 1.0, department: 'engineering' },
+    { id: 'code_basic', branch: 'code', name: 'BASIC & Machine Code', unlock_year: 1977, prerequisites: [], base_cost: 4000, weeks: 3, difficulty_mult: 0.9, department: 'engineering' },
+    { id: 'code_z80_68k', branch: 'code', name: 'Z80 & Motorola 68000', unlock_year: 1988, prerequisites: ['code_asm_6502'], base_cost: 6000, weeks: 4, difficulty_mult: 1.1, department: 'engineering' },
+    { id: 'code_c_16bit', branch: 'code', name: '16-bit C & ARM C', unlock_year: 1989, prerequisites: ['code_asm_6502'], base_cost: 6500, weeks: 4, difficulty_mult: 1.0, department: 'engineering' },
+    { id: 'code_dual_sh2', branch: 'code', name: 'Dual-SH2 / Custom RISC', unlock_year: 1994, prerequisites: ['code_z80_68k'], base_cost: 11500, weeks: 6, difficulty_mult: 1.8, department: 'engineering' },
+    { id: 'code_cpp_3d', branch: 'code', name: 'C++ & Toán học 3D', unlock_year: 1994, prerequisites: ['code_c_16bit'], base_cost: 8000, weeks: 5, difficulty_mult: 1.3, department: 'engineering' },
+    { id: 'code_directx', branch: 'code', name: 'C++ & DirectX API', unlock_year: 1995, prerequisites: ['code_cpp_3d'], base_cost: 7500, weeks: 4, difficulty_mult: 1.1, department: 'engineering' },
+    { id: 'code_ee_vector', branch: 'code', name: 'C++ Emotion Engine', unlock_year: 2000, prerequisites: ['code_cpp_3d'], base_cost: 9500, weeks: 5, difficulty_mult: 1.4, department: 'engineering' },
+    { id: 'code_mobile_arm', branch: 'code', name: 'Mobile ARM / Touch SDK', unlock_year: 2004, prerequisites: ['code_c_16bit'], base_cost: 6500, weeks: 4, difficulty_mult: 1.0, department: 'engineering' },
+    { id: 'code_cell_multicore', branch: 'code', name: 'Multi-core Cell C++', unlock_year: 2006, prerequisites: ['code_ee_vector'], base_cost: 13000, weeks: 8, difficulty_mult: 1.9, department: 'engineering' },
+    { id: 'code_modern_x86', branch: 'code', name: 'Modern C++ / C# Engine', unlock_year: 2010, prerequisites: ['code_directx'], base_cost: 8500, weeks: 4, difficulty_mult: 1.1, department: 'engineering' },
+    { id: 'code_lowlevel_api', branch: 'code', name: 'C++20 & Vulkan/DX12', unlock_year: 2020, prerequisites: ['code_modern_x86'], base_cost: 11000, weeks: 6, difficulty_mult: 1.5, department: 'engineering' },
+
+    // NHÁNH 2: ĐỒ HỌA (ART)
+    { id: 'gfx_2bit_vector', branch: 'graphics', name: '2-bit Block & Vector', unlock_year: 1977, prerequisites: [], base_cost: 3500, weeks: 2, difficulty_mult: 0.9, department: 'art' },
+    { id: 'gfx_8bit_tile', branch: 'graphics', name: '8-bit Tilemap & Sprite', unlock_year: 1983, prerequisites: ['gfx_2bit_vector'], base_cost: 5000, weeks: 3, difficulty_mult: 1.0, department: 'art' },
+    { id: 'gfx_16bit_parallax', branch: 'graphics', name: '16-bit Parallax & 32-bit Pixel', unlock_year: 1988, prerequisites: ['gfx_8bit_tile'], base_cost: 6500, weeks: 4, difficulty_mult: 1.1, department: 'art' },
+    { id: 'gfx_lowpoly_3d', branch: 'graphics', name: 'Low-Poly 3D & Texture', unlock_year: 1994, prerequisites: ['gfx_16bit_parallax'], base_cost: 9000, weeks: 5, difficulty_mult: 1.4, department: 'art' },
+    { id: 'gfx_highpoly_3d', branch: 'graphics', name: 'High-Poly 3D & Particle', unlock_year: 2000, prerequisites: ['gfx_lowpoly_3d'], base_cost: 8500, weeks: 4, difficulty_mult: 1.2, department: 'art' },
+    { id: 'gfx_mobile_opt', branch: 'graphics', name: 'Đồ họa Cảm ứng & Tối ưu Pin', unlock_year: 2004, prerequisites: ['gfx_16bit_parallax'], base_cost: 6000, weeks: 3, difficulty_mult: 1.0, department: 'art' },
+    { id: 'gfx_hd_shader', branch: 'graphics', name: 'HD 720p & Shader', unlock_year: 2005, prerequisites: ['gfx_highpoly_3d'], base_cost: 9500, weeks: 5, difficulty_mult: 1.3, department: 'art' },
+    { id: 'gfx_pbr_1080p', branch: 'graphics', name: 'Full HD PBR & Dynamic Res', unlock_year: 2010, prerequisites: ['gfx_hd_shader'], base_cost: 10000, weeks: 5, difficulty_mult: 1.3, department: 'art' },
+    { id: 'gfx_4k_raytracing', branch: 'graphics', name: '4K, Ray Tracing & AI Upscale', unlock_year: 2020, prerequisites: ['gfx_pbr_1080p'], base_cost: 12500, weeks: 6, difficulty_mult: 1.5, department: 'art' },
+
+    // NHÁNH 3: THỰC TẾ ẢO & KHÔNG GIAN (VR/XR — ENGINEERING)
+    { id: 'vr_stereo_basic', branch: 'vr_xr', name: 'Stereoscopic 3D Sơ khai', unlock_year: 1995, prerequisites: ['code_cpp_3d'], base_cost: 7000, weeks: 4, difficulty_mult: 1.4, department: 'engineering' },
+    { id: 'vr_6dof_90fps', branch: 'vr_xr', name: 'OpenVR, 6DoF & 90 FPS', unlock_year: 2016, prerequisites: ['code_modern_x86'], base_cost: 10500, weeks: 5, difficulty_mult: 1.5, department: 'engineering' },
+    { id: 'vr_mobile_xr', branch: 'vr_xr', name: 'Standalone Mobile XR', unlock_year: 2020, prerequisites: ['vr_6dof_90fps'], base_cost: 9500, weeks: 5, difficulty_mult: 1.4, department: 'engineering' },
+    { id: 'vr_spatial_mr', branch: 'vr_xr', name: 'Foveated Render & Mixed Reality', unlock_year: 2023, prerequisites: ['vr_mobile_xr'], base_cost: 13500, weeks: 6, difficulty_mult: 1.6, department: 'engineering' }
+  ],
+
+  platforms: [
+    // GĐ 1 – 2 (1977–1993)
+    { id: 'atari_2600', name: 'Atari 2600', category: 'console', release_year: 1977, peak_year: 1982, discontinued_year: 1986, successor_id: 'nes', peak_market_share: 0.68, dev_kit_cost: 4000, net_margin: 0.25, dev_difficulty: 1.0, strict_qa: false, is_vr: false, req_code_tech: 'code_asm_6502', req_gfx_tech: 'gfx_2bit_vector', req_vr_tech: null },
+    { id: 'apple_ii', name: 'Apple II', category: 'pc', release_year: 1977, peak_year: 1984, discontinued_year: 1991, successor_id: 'pc_win95', peak_market_share: 0.22, dev_kit_cost: 3000, net_margin: 0.55, dev_difficulty: 0.9, strict_qa: false, is_vr: false, req_code_tech: 'code_basic', req_gfx_tech: 'gfx_2bit_vector', req_vr_tech: null },
+    { id: 'commodore_64', name: 'Commodore 64', category: 'pc', release_year: 1982, peak_year: 1986, discontinued_year: 1993, successor_id: 'pc_win95', peak_market_share: 0.24, dev_kit_cost: 5500, net_margin: 0.55, dev_difficulty: 0.95, strict_qa: false, is_vr: false, req_code_tech: 'code_basic', req_gfx_tech: 'gfx_8bit_tile', req_vr_tech: null },
+    { id: 'nes', name: 'Nintendo NES', category: 'console', release_year: 1983, peak_year: 1989, discontinued_year: 1994, successor_id: 'snes', peak_market_share: 0.62, dev_kit_cost: 12000, net_margin: 0.28, dev_difficulty: 1.0, strict_qa: true, is_vr: false, req_code_tech: 'code_asm_6502', req_gfx_tech: 'gfx_8bit_tile', req_vr_tech: null },
+    { id: 'sega_genesis', name: 'Sega Genesis', category: 'console', release_year: 1988, peak_year: 1993, discontinued_year: 1997, successor_id: 'sega_saturn', peak_market_share: 0.26, dev_kit_cost: 22000, net_margin: 0.28, dev_difficulty: 1.1, strict_qa: false, is_vr: false, req_code_tech: 'code_z80_68k', req_gfx_tech: 'gfx_16bit_parallax', req_vr_tech: null },
+    { id: 'game_boy', name: 'Game Boy', category: 'handheld', release_year: 1989, peak_year: 1997, discontinued_year: 2002, successor_id: 'gba', peak_market_share: 0.24, dev_kit_cost: 15000, net_margin: 0.30, dev_difficulty: 1.0, strict_qa: true, is_vr: false, req_code_tech: 'code_z80_68k', req_gfx_tech: 'gfx_8bit_tile', req_vr_tech: null },
+    { id: 'snes', name: 'Super Nintendo (SNES)', category: 'console', release_year: 1990, peak_year: 1994, discontinued_year: 1998, successor_id: 'n64', peak_market_share: 0.38, dev_kit_cost: 28000, net_margin: 0.28, dev_difficulty: 1.05, strict_qa: true, is_vr: false, req_code_tech: 'code_c_16bit', req_gfx_tech: 'gfx_16bit_parallax', req_vr_tech: null },
+
+    // GĐ 3 (1994–2005)
+    { id: 'ps1', name: 'PlayStation 1', category: 'console', release_year: 1994, peak_year: 1998, discontinued_year: 2003, successor_id: 'ps2', peak_market_share: 0.38, dev_kit_cost: 65000, net_margin: 0.38, dev_difficulty: 1.3, strict_qa: false, is_vr: false, req_code_tech: 'code_cpp_3d', req_gfx_tech: 'gfx_lowpoly_3d', req_vr_tech: null },
+    { id: 'sega_saturn', name: 'Sega Saturn', category: 'console', release_year: 1994, peak_year: 1996, discontinued_year: 1998, successor_id: null, peak_market_share: 0.05, dev_kit_cost: 75000, net_margin: 0.38, dev_difficulty: 1.8, strict_qa: false, is_vr: false, req_code_tech: 'code_dual_sh2', req_gfx_tech: 'gfx_lowpoly_3d', req_vr_tech: null },
+    { id: 'virtual_boy', name: 'Nintendo Virtual Boy', category: 'vr', release_year: 1995, peak_year: 1995, discontinued_year: 1996, successor_id: null, peak_market_share: 0.01, dev_kit_cost: 45000, net_margin: 0.25, dev_difficulty: 1.6, strict_qa: true, is_vr: true, req_code_tech: 'code_cpp_3d', req_gfx_tech: 'gfx_lowpoly_3d', req_vr_tech: 'vr_stereo_basic' },
+    { id: 'pc_win95', name: 'Windows 95 PC', category: 'pc', release_year: 1995, peak_year: 2002, discontinued_year: 2010, successor_id: 'pc_steam', peak_market_share: 0.26, dev_kit_cost: 25000, net_margin: 0.60, dev_difficulty: 1.15, strict_qa: false, is_vr: false, req_code_tech: 'code_directx', req_gfx_tech: 'gfx_lowpoly_3d', req_vr_tech: null },
+    { id: 'n64', name: 'Nintendo 64', category: 'console', release_year: 1996, peak_year: 1999, discontinued_year: 2002, successor_id: 'wii', peak_market_share: 0.16, dev_kit_cost: 70000, net_margin: 0.30, dev_difficulty: 1.4, strict_qa: true, is_vr: false, req_code_tech: 'code_cpp_3d', req_gfx_tech: 'gfx_lowpoly_3d', req_vr_tech: null },
+    { id: 'ps2', name: 'PlayStation 2', category: 'console', release_year: 2000, peak_year: 2005, discontinued_year: 2011, successor_id: 'ps3', peak_market_share: 0.42, dev_kit_cost: 95000, net_margin: 0.42, dev_difficulty: 1.45, strict_qa: false, is_vr: false, req_code_tech: 'code_ee_vector', req_gfx_tech: 'gfx_highpoly_3d', req_vr_tech: null },
+    { id: 'gba', name: 'Game Boy Advance', category: 'handheld', release_year: 2001, peak_year: 2004, discontinued_year: 2007, successor_id: 'nintendo_ds', peak_market_share: 0.18, dev_kit_cost: 35000, net_margin: 0.35, dev_difficulty: 1.0, strict_qa: true, is_vr: false, req_code_tech: 'code_c_16bit', req_gfx_tech: 'gfx_16bit_parallax', req_vr_tech: null },
+    { id: 'nintendo_ds', name: 'Nintendo DS', category: 'handheld', release_year: 2004, peak_year: 2009, discontinued_year: 2013, successor_id: 'nintendo_switch', peak_market_share: 0.25, dev_kit_cost: 55000, net_margin: 0.42, dev_difficulty: 1.1, strict_qa: true, is_vr: false, req_code_tech: 'code_mobile_arm', req_gfx_tech: 'gfx_mobile_opt', req_vr_tech: null },
+    { id: 'psp', name: 'PlayStation Portable (PSP)', category: 'handheld', release_year: 2004, peak_year: 2009, discontinued_year: 2014, successor_id: null, peak_market_share: 0.13, dev_kit_cost: 68000, net_margin: 0.42, dev_difficulty: 1.3, strict_qa: false, is_vr: false, req_code_tech: 'code_cpp_3d', req_gfx_tech: 'gfx_highpoly_3d', req_vr_tech: null },
+    { id: 'xbox_360', name: 'Xbox 360', category: 'console', release_year: 2005, peak_year: 2010, discontinued_year: 2015, successor_id: 'xbox_one', peak_market_share: 0.20, dev_kit_cost: 120000, net_margin: 0.52, dev_difficulty: 1.2, strict_qa: false, is_vr: false, req_code_tech: 'code_directx', req_gfx_tech: 'gfx_hd_shader', req_vr_tech: null },
+
+    // GĐ 4 (2006–2015)
+    { id: 'ps3', name: 'PlayStation 3', category: 'console', release_year: 2006, peak_year: 2012, discontinued_year: 2016, successor_id: 'ps4', peak_market_share: 0.17, dev_kit_cost: 160000, net_margin: 0.52, dev_difficulty: 1.9, strict_qa: false, is_vr: false, req_code_tech: 'code_cell_multicore', req_gfx_tech: 'gfx_hd_shader', req_vr_tech: null },
+    { id: 'wii', name: 'Nintendo Wii', category: 'console', release_year: 2006, peak_year: 2009, discontinued_year: 2013, successor_id: 'wii_u', peak_market_share: 0.24, dev_kit_cost: 75000, net_margin: 0.45, dev_difficulty: 1.05, strict_qa: true, is_vr: false, req_code_tech: 'code_cpp_3d', req_gfx_tech: 'gfx_mobile_opt', req_vr_tech: null },
+    { id: 'ios_android', name: 'iOS & Android', category: 'mobile', release_year: 2008, peak_year: 2018, discontinued_year: null, successor_id: null, peak_market_share: 0.32, dev_kit_cost: 20000, net_margin: 0.70, dev_difficulty: 1.0, strict_qa: false, is_vr: false, req_code_tech: 'code_mobile_arm', req_gfx_tech: 'gfx_mobile_opt', req_vr_tech: null },
+    { id: 'pc_steam', name: 'PC Steam / Digital', category: 'pc', release_year: 2010, peak_year: 2024, discontinued_year: null, successor_id: null, peak_market_share: 0.27, dev_kit_cost: 15000, net_margin: 0.70, dev_difficulty: 1.1, strict_qa: false, is_vr: false, req_code_tech: 'code_modern_x86', req_gfx_tech: 'gfx_pbr_1080p', req_vr_tech: null },
+    { id: 'wii_u', name: 'Nintendo Wii U', category: 'console', release_year: 2012, peak_year: 2014, discontinued_year: 2017, successor_id: 'nintendo_switch', peak_market_share: 0.03, dev_kit_cost: 110000, net_margin: 0.58, dev_difficulty: 1.35, strict_qa: true, is_vr: false, req_code_tech: 'code_modern_x86', req_gfx_tech: 'gfx_hd_shader', req_vr_tech: null },
+    { id: 'ps4', name: 'PlayStation 4', category: 'console', release_year: 2013, peak_year: 2018, discontinued_year: 2024, successor_id: 'ps5', peak_market_share: 0.26, dev_kit_cost: 180000, net_margin: 0.65, dev_difficulty: 1.15, strict_qa: false, is_vr: false, req_code_tech: 'code_modern_x86', req_gfx_tech: 'gfx_pbr_1080p', req_vr_tech: null },
+    { id: 'xbox_one', name: 'Xbox One', category: 'console', release_year: 2013, peak_year: 2017, discontinued_year: 2022, successor_id: 'xbox_series', peak_market_share: 0.11, dev_kit_cost: 165000, net_margin: 0.65, dev_difficulty: 1.15, strict_qa: false, is_vr: false, req_code_tech: 'code_modern_x86', req_gfx_tech: 'gfx_pbr_1080p', req_vr_tech: null },
+
+    // GĐ 5 (2016–2022)
+    { id: 'vr_gen1', name: 'Rift / Vive / PSVR1', category: 'vr', release_year: 2016, peak_year: 2019, discontinued_year: 2022, successor_id: 'meta_quest_2', peak_market_share: 0.02, dev_kit_cost: 90000, net_margin: 0.70, dev_difficulty: 1.5, strict_qa: true, is_vr: true, req_code_tech: 'code_modern_x86', req_gfx_tech: 'gfx_pbr_1080p', req_vr_tech: 'vr_6dof_90fps' },
+    { id: 'nintendo_switch', name: 'Nintendo Switch', category: 'hybrid', release_year: 2017, peak_year: 2022, discontinued_year: 2027, successor_id: 'nintendo_switch_2', peak_market_share: 0.21, dev_kit_cost: 140000, net_margin: 0.68, dev_difficulty: 1.2, strict_qa: true, is_vr: false, req_code_tech: 'code_modern_x86', req_gfx_tech: 'gfx_pbr_1080p', req_vr_tech: null },
+    { id: 'meta_quest_2', name: 'Meta Quest 2', category: 'vr', release_year: 2020, peak_year: 2023, discontinued_year: 2025, successor_id: 'meta_quest_3', peak_market_share: 0.04, dev_kit_cost: 110000, net_margin: 0.70, dev_difficulty: 1.45, strict_qa: true, is_vr: true, req_code_tech: 'code_mobile_arm', req_gfx_tech: 'gfx_mobile_opt', req_vr_tech: 'vr_mobile_xr' },
+    { id: 'ps5', name: 'PlayStation 5', category: 'console', release_year: 2020, peak_year: 2025, discontinued_year: 2029, successor_id: null, peak_market_share: 0.18, dev_kit_cost: 320000, net_margin: 0.70, dev_difficulty: 1.45, strict_qa: false, is_vr: false, req_code_tech: 'code_lowlevel_api', req_gfx_tech: 'gfx_4k_raytracing', req_vr_tech: null },
+    { id: 'xbox_series', name: 'Xbox Series X|S', category: 'console', release_year: 2020, peak_year: 2024, discontinued_year: 2029, successor_id: null, peak_market_share: 0.07, dev_kit_cost: 260000, net_margin: 0.70, dev_difficulty: 1.35, strict_qa: false, is_vr: false, req_code_tech: 'code_lowlevel_api', req_gfx_tech: 'gfx_4k_raytracing', req_vr_tech: null },
+    { id: 'steam_deck', name: 'Steam Deck', category: 'handheld', release_year: 2022, peak_year: 2025, discontinued_year: null, successor_id: null, peak_market_share: 0.05, dev_kit_cost: 60000, net_margin: 0.70, dev_difficulty: 1.15, strict_qa: false, is_vr: false, req_code_tech: 'code_modern_x86', req_gfx_tech: 'gfx_pbr_1080p', req_vr_tech: null },
+
+    // GĐ 6 (2023–2026+)
+    { id: 'psvr2', name: 'PlayStation VR2', category: 'vr', release_year: 2023, peak_year: 2025, discontinued_year: 2028, successor_id: null, peak_market_share: 0.015, dev_kit_cost: 220000, net_margin: 0.70, dev_difficulty: 1.55, strict_qa: true, is_vr: true, req_code_tech: 'code_lowlevel_api', req_gfx_tech: 'gfx_4k_raytracing', req_vr_tech: 'vr_spatial_mr' },
+    { id: 'meta_quest_3', name: 'Meta Quest 3 / 3S', category: 'vr', release_year: 2023, peak_year: 2026, discontinued_year: 2029, successor_id: null, peak_market_share: 0.045, dev_kit_cost: 140000, net_margin: 0.70, dev_difficulty: 1.45, strict_qa: true, is_vr: true, req_code_tech: 'code_mobile_arm', req_gfx_tech: 'gfx_mobile_opt', req_vr_tech: 'vr_spatial_mr' },
+    { id: 'apple_vision_pro', name: 'Apple Vision Pro', category: 'vr', release_year: 2024, peak_year: 2025, discontinued_year: 2028, successor_id: null, peak_market_share: 0.008, dev_kit_cost: 280000, net_margin: 0.70, dev_difficulty: 1.75, strict_qa: true, is_vr: true, req_code_tech: 'code_mobile_arm', req_gfx_tech: 'gfx_4k_raytracing', req_vr_tech: 'vr_spatial_mr' },
+    { id: 'nintendo_switch_2', name: 'Nintendo Switch 2', category: 'hybrid', release_year: 2025, peak_year: 2028, discontinued_year: null, successor_id: null, peak_market_share: 0.19, dev_kit_cost: 240000, net_margin: 0.70, dev_difficulty: 1.3, strict_qa: true, is_vr: false, req_code_tech: 'code_lowlevel_api', req_gfx_tech: 'gfx_4k_raytracing', req_vr_tech: null },
+    { id: 'samsung_galaxy_xr', name: 'Samsung Galaxy XR', category: 'vr', release_year: 2025, peak_year: 2028, discontinued_year: null, successor_id: null, peak_market_share: 0.018, dev_kit_cost: 190000, net_margin: 0.70, dev_difficulty: 1.55, strict_qa: true, is_vr: true, req_code_tech: 'code_mobile_arm', req_gfx_tech: 'gfx_4k_raytracing', req_vr_tech: 'vr_spatial_mr' },
+    { id: 'valve_steam_frame', name: 'Valve Steam Frame XR', category: 'vr', release_year: 2026, peak_year: 2029, discontinued_year: null, successor_id: null, peak_market_share: 0.035, dev_kit_cost: 180000, net_margin: 0.70, dev_difficulty: 1.5, strict_qa: true, is_vr: true, req_code_tech: 'code_lowlevel_api', req_gfx_tech: 'gfx_4k_raytracing', req_vr_tech: 'vr_spatial_mr' }
+  ],
+
+  combosConfig: {
+    themes: [
+      'Cyberpunk', 'Hậu tận thế', 'Giả tưởng Trung cổ', 'Thần thoại Hy Lạp',
+      'Nông trại & Làng quê', 'Trạm Vũ trụ', 'Âm nhạc Neon', 'Võ hiệp',
+      'Trinh thám 80s', 'Đế chế Lịch sử', 'Cửa hàng Thẻ bài', 'Siêu anh hùng',
+      'Học đường', 'Thủy cung'
+    ],
+    genres: [
+      { id: 'rpg', name: 'RPG', weights: { code: 0.25, art: 0.25, design: 0.35, audio: 0.15 } },
+      { id: 'action', name: 'Hành động', weights: { code: 0.30, art: 0.30, design: 0.25, audio: 0.15 } },
+      { id: 'simulation', name: 'Mô phỏng', weights: { code: 0.35, art: 0.15, design: 0.40, audio: 0.10 } },
+      { id: 'strategy', name: 'Chiến thuật', weights: { code: 0.35, art: 0.15, design: 0.40, audio: 0.10 } },
+      { id: 'horror', name: 'Kinh dị', weights: { code: 0.20, art: 0.30, design: 0.25, audio: 0.25 } },
+      { id: 'roguelike', name: 'Roguelike', weights: { code: 0.30, art: 0.20, design: 0.40, audio: 0.10 } },
+      { id: 'adventure', name: 'Phiêu lưu', weights: { code: 0.15, art: 0.35, design: 0.30, audio: 0.20 } },
+      { id: 'rhythm', name: 'Âm nhạc', weights: { code: 0.25, art: 0.20, design: 0.20, audio: 0.35 } }
+    ],
+    mechanics: [
+      'Cốt truyện rẽ nhánh', 'Xây dựng căn cứ', 'Thế giới mở', 'Permadeath',
+      'Co-op nhiều người', 'Góc nhìn thứ nhất', 'Cảm biến chuyển động',
+      'Đấu trùm khó', 'Giải đố ẩn', 'Thu thập thẻ bài', 'Mixed Reality'
+    ],
+    synergy_multipliers: { gold: 1.12, good: 1.05, neutral: 1.00, clash: 0.85, cult_classic: 1.18 },
+    known_combos: [
+      { theme: 'Cyberpunk', genre: 'rpg', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold' },
+      { theme: 'Hậu tận thế', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold' },
+      { theme: 'Giả tưởng Trung cổ', genre: 'rpg', mechanic: 'Thế giới mở', tier: 'gold' },
+      { theme: 'Thần thoại Hy Lạp', genre: 'roguelike', mechanic: 'Permadeath', tier: 'gold' },
+      { theme: 'Nông trại & Làng quê', genre: 'simulation', mechanic: 'Co-op nhiều người', tier: 'gold' },
+      { theme: 'Trạm Vũ trụ', genre: 'horror', mechanic: 'Góc nhìn thứ nhất', tier: 'gold', vr_bonus: 0.12 },
+      { theme: 'Âm nhạc Neon', genre: 'rhythm', mechanic: 'Cảm biến chuyển động', tier: 'gold', vr_bonus: 0.15 },
+      { theme: 'Võ hiệp', genre: 'action', mechanic: 'Đấu trùm khó', tier: 'gold' },
+      { theme: 'Trinh thám 80s', genre: 'adventure', mechanic: 'Giải đố ẩn', tier: 'good' },
+      { theme: 'Đế chế Lịch sử', genre: 'strategy', mechanic: 'Xây dựng căn cứ', tier: 'gold' },
+      { theme: 'Cửa hàng Thẻ bài', genre: 'simulation', mechanic: 'Thu thập thẻ bài', tier: 'good' },
+      { theme: 'Siêu anh hùng', genre: 'action', mechanic: 'Thế giới mở', tier: 'good' },
+      { theme: 'Nông trại & Làng quê', genre: 'horror', mechanic: 'Thu thập thẻ bài', tier: 'clash', cult_classic_eligible: true },
+      { theme: 'Học đường', genre: 'roguelike', mechanic: 'Thu thập thẻ bài', tier: 'clash', cult_classic_eligible: true },
+      { theme: 'Thủy cung', genre: 'adventure', mechanic: 'Mixed Reality', tier: 'good', vr_bonus: 0.14, cult_classic_eligible: true }
+    ]
+  },
+
+  pitchCards: [
+    // MỐC 20%
+    {
+      id: 'pitch_protagonist', department: 'design', milestone: 20, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Định hướng Nhân vật Chính',
+      dialogue: 'Sếp muốn xây dựng hình tượng nhân vật chính của tựa game này theo hướng nào?',
+      choices: [
+        { id: 'male', label: 'Nhân vật Nam cố định (Nhanh, tiết kiệm)', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: 4, eraMods: [{ GP: 0.2 }, { GP: 0.2 }, { GP: 0.1 }, {}, {}, {}, {}] },
+        { id: 'female', label: 'Nhân vật Nữ biểu tượng (Tăng độ mới mẻ)', timeMod: 0, bugDelta: 0, hypeDelta: 6, audienceMult: 1.06, morale: 8, eraMods: [{ GP: 0.4, SC: 0.3 }, { GP: 0.5, SC: 0.4 }, { GP: 0.5, SC: 0.4 }, { SC: 0.3 }, { SC: 0.2 }, { SC: 0.2 }, { SC: 0.2 }] },
+        { id: 'custom', label: 'Tự chọn Nam/Nữ & Tùy biến (+10% thời gian, +20% tệp mua)', timeMod: 0.10, bugDelta: 3, hypeDelta: 10, audienceMult: 1.20, morale: 10, eraMods: [{ TB: -0.2 }, { PW: 0.3 }, { PW: 0.5, GP: 0.4 }, { PW: 0.5, GP: 0.5 }, { PW: 0.5, GP: 0.6 }, { PW: 0.5, GP: 0.6 }, { PW: 0.5, GP: 0.6 }] }
+      ]
+    },
+    {
+      id: 'pitch_difficulty_save', department: 'design', milestone: 20, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile'],
+      title: 'Độ khó & Hệ thống Lưu Game (Save)',
+      dialogue: 'Sếp muốn làm độ khó kiểu chết là chơi lại từ đầu cho kịch tính, hay thêm lưu tự động thân thiện với người chơi?',
+      choices: [
+        { id: 'arcade_hard', label: 'Chết chơi lại từ đầu / Mã Password (Chuẩn GĐ 1-2, kén khách hiện đại)', timeMod: -0.05, bugDelta: -2, hypeDelta: 2, audienceMult: 0.95, morale: 5, eraMods: [{ PW: 0.8 }, { PW: 0.6 }, { GP: -0.6 }, { GP: -1.2 }, { GP: -0.8, PW: 0.3 }, { GP: -0.6, PW: 0.4 }, { GP: -0.6, PW: 0.4 }] },
+        { id: 'autosave_access', label: 'Lưu tự động & Tùy chỉnh độ khó (+10% thời gian, tăng khách đại chúng)', timeMod: 0.10, bugDelta: 2, hypeDelta: 4, audienceMult: 1.15, morale: 8, eraMods: [{ TB: -0.3 }, { GP: 0.2 }, { GP: 0.5 }, { GP: 0.6 }, { GP: 0.6 }, { GP: 0.7 }, { GP: 0.7 }] }
+      ]
+    },
+    {
+      id: 'pitch_world_open', department: 'design', milestone: 20, minEra: 2, maxEra: 6, categories: ['console', 'pc', 'hybrid'],
+      title: 'Cấu trúc Bản đồ: Tuyến tính hay Thế giới Mở?',
+      dialogue: 'Thị trường đang rất để ý quy mô bản đồ. Ta làm tuyến tính cô đọng hay bung Thế giới Mở đầy nhiệm vụ phụ?',
+      choices: [
+        { id: 'linear', label: 'Tuyến tính chặt chẽ, ít Bug (Hồi sinh mạnh ở GĐ 6)', timeMod: 0, bugDelta: -5, hypeDelta: 0, audienceMult: 1.0, morale: 6, eraMods: [{ PW: 0.5 }, { PW: 0.5 }, { PW: 0.4 }, { GP: -0.4 }, { PW: 0.2 }, { PW: 0.6, GP: 0.4 }, { PW: 0.5 }] },
+        { id: 'open_world', label: 'Thế giới Mở rộng lớn (+25% thời gian, siêu lời GĐ 3-4, rủi ro GĐ 6)', timeMod: 0.25, bugDelta: 16, hypeDelta: 18, audienceMult: 1.25, morale: -5, eraMods: [{ TB: -2.0 }, { TB: -1.5 }, { GP: 0.9, PW: 0.6 }, { GP: 1.0, PW: 0.5 }, { GP: 0.2, PW: -0.4 }, { GP: -1.0, PW: -0.8 }, { GP: -0.8, PW: -0.6 }] }
+      ]
+    },
+
+    // MỐC 50%
+    {
+      id: 'pitch_easter_eggs', department: 'engineering', milestone: 50, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Thêm Trứng Phục Sinh (Easter Eggs)',
+      dialogue: 'Em muốn giấu căn phòng bí mật và mã cheat cà khịa game cũ của công ty. Sếp cho thêm 1 tuần nhé?',
+      choices: [
+        { id: 'yes_egg', label: 'Duyệt giấu Trứng Phục Sinh (+1 tuần, hồi sinh doanh số Tuần 3)', timeMod: 0.08, bugDelta: 4, hypeDelta: 5, audienceMult: 1.0, morale: 14, easterEgg: true, eraMods: [{ PW: 0.3 }, { PW: 0.4 }, { PW: 0.4, GP: 0.3 }, { GP: 0.4 }, { GP: 0.5 }, { GP: 0.5 }, { GP: 0.5 }] },
+        { id: 'no_egg', label: 'Từ chối để giữ đúng tiến độ (-5 Morale)', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: -5, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+    {
+      id: 'pitch_multiplayer', department: 'engineering', milestone: 50, minEra: 1, maxEra: 6, categories: ['console', 'pc', 'hybrid'],
+      title: 'Định hướng Chơi Nhiều Người (Multiplayer)',
+      dialogue: 'Sếp muốn làm chế độ chia đôi màn hình ngồi chơi cùng bạn bè hay đẩy sang chơi mạng Online / Cross-play?',
+      choices: [
+        { id: 'split_screen', label: 'Chia đôi màn hình / Co-op tại chỗ (Cực mạnh GĐ 2-3 & máy Switch)', timeMod: 0.08, bugDelta: 4, hypeDelta: 8, audienceMult: 1.18, morale: 8, eraMods: [{}, { GP: 0.7 }, { GP: 1.0, PW: 0.4 }, { GP: 0.2 }, { GP: 0.5 }, { GP: 0.6 }, { GP: 0.5 }] },
+        { id: 'always_online', label: 'Ép kết nối Online / Nhét Multiplayer (Tốt ở GĐ 4, bị ghét ở GĐ 6)', timeMod: 0.12, bugDelta: 10, hypeDelta: 10, audienceMult: 1.15, morale: -4, eraMods: [{}, { TB: -1.0 }, { GP: 0.2 }, { GP: 0.8 }, { GP: -0.6 }, { GP: -1.5, PW: -0.5 }, { GP: -1.4 }] },
+        { id: 'crossplay', label: 'Đầu tư Chơi chéo Cross-play (+16% thời gian, bán cực bền GĐ 5-7)', timeMod: 0.16, bugDelta: 8, hypeDelta: 14, audienceMult: 1.28, morale: 10, extraWeeks: 6, eraMods: [{}, { TB: -1.2 }, { TB: -1.0 }, { TB: -0.4 }, { GP: 0.8 }, { GP: 0.9 }, { GP: 1.0 }] }
+      ]
+    },
+    {
+      id: 'pitch_vr_motion', department: 'design', milestone: 50, minEra: 4, maxEra: 6, categories: ['vr'],
+      title: 'Di chuyển VR & Thực tế Hỗn hợp (MR)',
+      dialogue: 'Với bản VR này, ta dùng Dịch chuyển tức thời chống say hay Di chuyển tự do & bật Mixed Reality xuyên thấu phòng thật?',
+      choices: [
+        { id: 'teleport', label: 'Dịch chuyển Tức thời (+22 Độ Êm VR, chống hoàn tiền)', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.15, morale: 4, vrComfortDelta: 22, eraMods: [{}, {}, {}, {}, { PW: -0.3, TB: 0.4 }, { PW: -0.4, TB: 0.3 }, { PW: -0.4, TB: 0.3 }] },
+        { id: 'smooth', label: 'Di chuyển Tự do (+0.6 PixelWeekly, giảm 15 Độ Êm VR)', timeMod: 0.06, bugDelta: 5, hypeDelta: 8, audienceMult: 1.0, morale: 8, vrComfortDelta: -15, eraMods: [{}, {}, {}, {}, { PW: 0.6 }, { PW: 0.6 }, { PW: 0.6 }] },
+        { id: 'mr_mode', label: 'Bật Chế độ Mixed Reality (+25 Hype, cực mạnh từ 2023)', timeMod: 0.14, bugDelta: 8, hypeDelta: 25, audienceMult: 1.25, morale: 14, vrComfortDelta: 15, eraMods: [{}, {}, {}, {}, { TB: -0.5 }, { TB: 0.8, GP: 0.7 }, { TB: 0.9, GP: 0.8 }] }
+      ]
+    },
+    {
+      id: 'pitch_photo_streamer', department: 'art', milestone: 50, minEra: 3, maxEra: 6, categories: ['console', 'pc', 'hybrid', 'vr'],
+      title: 'Chế độ Chụp ảnh (Photo Mode) & Streamer Mode',
+      dialogue: 'Đội Art muốn dành thêm chút thời gian làm Photo Mode tự do và công tắc tắt nhạc bản quyền cho Streamer.',
+      choices: [
+        { id: 'add_photo_stream', label: 'Duyệt Photo Mode + Streamer Mode (+25 Hype lan truyền từ GĐ 5)', timeMod: 0.06, bugDelta: 1, hypeDelta: 20, audienceMult: 1.14, morale: 10, eraMods: [{}, {}, {}, { GP: 0.1 }, { GP: 0.5 }, { GP: 0.6 }, { GP: 0.6 }] },
+        { id: 'skip_photo', label: 'Bỏ qua để tập trung nội dung chính', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: -2, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+    {
+      id: 'pitch_genai', department: 'art', milestone: 50, minEra: 5, maxEra: 6, categories: ['console', 'pc', 'mobile', 'hybrid', 'vr'],
+      title: 'Dùng AI Tạo sinh Thay thế Khâu Vẽ Đồ họa?',
+      dialogue: 'Chi phí đội Art đang tăng rất mạnh. Dùng AI vẽ thay sẽ giảm 20% thời gian làm game, nhưng cộng đồng đang rất gay gắt!',
+      choices: [
+        { id: 'use_ai', label: 'Duyệt dùng AI vẽ thay (-20% thời gian, rủi ro mất điểm & khóa giải Art)', timeMod: -0.20, bugDelta: 0, hypeDelta: -18, audienceMult: 0.88, morale: -25, lockArtAward: true, eraMods: [{}, {}, {}, {}, {}, { GP: -1.5, SC: -1.0, PW: -0.5 }, { GP: -0.8, SC: -0.6 }] },
+        { id: 'human_art', label: 'Cam kết 100% Họa sĩ thực hiện (+18 Morale, +12 Hype)', timeMod: 0, bugDelta: 0, hypeDelta: 12, audienceMult: 1.08, morale: 18, eraMods: [{}, {}, {}, {}, {}, { GP: 0.5, SC: 0.4 }, { GP: 0.4, SC: 0.4 }] }
+      ]
+    },
+
+    // MỐC 80%
+    {
+      id: 'pitch_lore_hints', department: 'design', milestone: 80, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Gợi ý Ẩn (Lore Hints) hay Nút Trợ giúp?',
+      dialogue: 'Sắp xong rồi! Sếp muốn cài bí mật ẩn mở đường cho Phần 2 hay thêm nút gợi ý cho người mới?',
+      choices: [
+        { id: 'lore_hint', label: 'Cài Hint ẩn & Đoạn kết mở (+điểm StoryCraft, tăng Hype Phần 2)', timeMod: 0.08, bugDelta: 2, hypeDelta: 6, audienceMult: 1.04, morale: 12, eraMods: [{ SC: 0.2 }, { SC: 0.3 }, { SC: 0.5 }, { SC: 0.5 }, { SC: 0.6, GP: 0.3 }, { SC: 0.6, GP: 0.4 }, { SC: 0.6, GP: 0.4 }] },
+        { id: 'casual_hint', label: 'Thêm Gợi ý đường đi cho người mới (+15% khách đại chúng)', timeMod: 0.05, bugDelta: 1, hypeDelta: 2, audienceMult: 1.15, morale: 5, eraMods: [{ PW: -0.3 }, { PW: -0.3 }, { PW: -0.2 }, { GP: 0.3 }, { GP: 0.3, PW: -0.1 }, { GP: 0.4 }, { GP: 0.4 }] }
+      ]
+    },
+    {
+      id: 'pitch_drm_pc', department: 'engineering', milestone: 80, minEra: 2, maxEra: 6, categories: ['pc'],
+      title: 'Bảo vệ Bản quyền (DRM) trên PC',
+      dialogue: 'Bản PC có nguy cơ bị bẻ khóa ngay ngày đầu. Ta nên gắn DRM chạy ngầm hạng nặng hay thả tự do không DRM?',
+      choices: [
+        { id: 'heavy_drm', label: 'Gắn DRM Hạng nặng (+18% doanh thu chặn lậu, tụt FPS ở GĐ 5-6)', timeMod: 0.03, bugDelta: 6, hypeDelta: -8, audienceMult: 1.18, morale: -4, eraMods: [{}, {}, { TB: -0.2 }, { TB: -0.3 }, { TB: -1.0, GP: -0.6 }, { TB: -1.2, GP: -0.8 }, { TB: -1.0, GP: -0.7 }] },
+        { id: 'no_drm', label: 'Tuyên bố Không DRM — Tin tưởng game thủ (+14 Hype, mất ít doanh thu ở GĐ 3)', timeMod: 0, bugDelta: 0, hypeDelta: 14, audienceMult: 0.92, morale: 10, eraMods: [{}, {}, { GP: 0.2 }, { GP: 0.4 }, { GP: 0.7 }, { GP: 0.8 }, { GP: 0.8 }] }
+      ]
+    },
+    {
+      id: 'pitch_lootbox', department: 'qa', milestone: 80, minEra: 3, maxEra: 6, categories: ['console', 'pc', 'mobile'],
+      title: 'Mô hình Kiếm tiền Hậu phát hành',
+      dialogue: 'Bộ phận Kinh doanh đề xuất nhét thêm Hộp quà Quay thưởng (Loot Box) để tăng 55% doanh thu. Sếp quyết sao?',
+      choices: [
+        { id: 'expansion', label: 'Chỉ bán Bản Mở rộng Lớn (An toàn, tăng uy tín)', timeMod: 0, bugDelta: 0, hypeDelta: 5, audienceMult: 1.12, morale: 10, eraMods: [{}, {}, { GP: 0.3 }, { GP: 0.3 }, { GP: 0.5 }, { GP: 0.6 }, { GP: 0.6 }] },
+        { id: 'lootbox', label: 'Nhét Loot Box (+55% tiền thu, coi chừng bão tẩy chay từ GĐ 5!)', timeMod: 0.04, bugDelta: 2, hypeDelta: -10, audienceMult: 1.55, morale: -15, banGotyFromEra5: true, eraMods: [{}, {}, {}, { GP: -0.2 }, { GP: -2.5, PW: -1.0 }, { GP: -2.8, PW: -1.2 }, { GP: -2.5, PW: -1.0 }] },
+        { id: 'free_dlc', label: 'Cam kết Cập nhật Miễn phí (Bán bền bỉ đường dài)', timeMod: 0.05, bugDelta: -4, hypeDelta: 15, audienceMult: 1.15, morale: 14, extraWeeks: 8, eraMods: [{}, {}, {}, { GP: 0.3 }, { GP: 0.8 }, { GP: 0.9 }, { GP: 0.9 }] }
+      ]
+    }
+  ],
+
+  rivalStudios: [
+    'NintenCore', 'PolySoft Entertainment', 'ValveWave', 'RockForge',
+    'FromPixel', 'CapStar', 'SegaNova', 'IndiCraft Labs'
+  ]
+};
+
+// Map tra cứu O(1) cho toàn bộ Engine
+DATA_PACK.platformsMap = new Map(DATA_PACK.platforms.map(p => [p.id, p]));
+DATA_PACK.techMap = new Map(DATA_PACK.techTree.map(t => [t.id, t]));
+DATA_PACK.genresMap = new Map(DATA_PACK.combosConfig.genres.map(g => [g.id, g]));
