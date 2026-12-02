@@ -1,3 +1,4 @@
+// src/engine/ProjectEngine.js (v1.1)
 export const HEADCOUNT_RULES = {
   indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14 },
   aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24 },
@@ -55,7 +56,6 @@ export class ProjectEngine {
     const rule = HEADCOUNT_RULES[scale];
     const primaryPlat = this.data.platformsMap.get(platformIds[0]);
 
-    // Nếu là Port sang VR tốn 55% thời gian, Port thường tốn 35%
     const portMult = isPortFrom ? (primaryPlat.is_vr ? 0.55 : 0.35) : 1.0;
     const totalWeeks = Math.max(6, Math.round(rule.baseWeeks * portMult * (1 + (platformIds.length - 1) * 0.25)));
 
@@ -70,12 +70,13 @@ export class ProjectEngine {
       isPortFrom,
       totalWeeks,
       weeksElapsed: 0,
+      delayCount: 0,
+      isPolishMode: false,
       points: isPortFrom
         ? { code: Math.round(isPortFrom.points.code * 0.4), art: Math.round(isPortFrom.points.art * 0.5), design: isPortFrom.points.design, audio: isPortFrom.points.audio }
         : { code: 0, art: 0, design: 0, audio: 0 },
       bugs: 0,
       hype: Math.min(40, Math.round(Math.log10(1 + state.studio.fans) * 8)),
-      clickBonusCount: 0,
       pitchMods: { PW: 0, TB: 0, SC: 0, GP: 0 },
       audienceMult: 1.0,
       vrComfortDelta: 0,
@@ -84,11 +85,37 @@ export class ProjectEngine {
       lockArtAward: false,
       extraWeeks: 0,
       triggeredMilestones: [],
-      costAccumulated: 0,
       startYear: state.clock.year
     };
 
     this.bus.emit('TOAST', { text: `Bắt đầu sản xuất "${state.activeProject.title}" (${totalWeeks} tuần)!`, kind: 'good' });
+    this.bus.emit('STATE_CHANGED', state);
+  }
+
+  // Hoãn lịch phát hành thêm 4 tuần để chuyển sang Polish Mode (dọn sạch Bug)
+  delayProject(extraWeeks = 4) {
+    const state = this.store.getState();
+    const proj = state.activeProject;
+    if (!proj) return;
+
+    proj.totalWeeks += extraWeeks;
+    proj.delayCount = (proj.delayCount || 0) + 1;
+    proj.isPolishMode = true;
+
+    let hypeNote = '';
+    if (proj.delayCount === 1 && proj.bugs >= 12) {
+      proj.hype = Math.min(100, proj.hype + 3);
+      hypeNote = ' Cộng đồng đánh giá cao việc trau chuốt (+3 Hype).';
+    } else if (proj.delayCount >= 2) {
+      proj.hype = Math.max(0, proj.hype - 8);
+      hypeNote = ' Hoãn nhiều lần khiến fan sốt ruột (-8 Hype).';
+    }
+
+    state.meta.pausedByModal = false;
+    this.bus.emit('TOAST', {
+      text: `Đã hoãn "${proj.title}" thêm ${extraWeeks} tuần (Chế độ Dọn Bug)!${hypeNote}`,
+      kind: 'good'
+    });
     this.bus.emit('STATE_CHANGED', state);
   }
 
@@ -109,9 +136,37 @@ export class ProjectEngine {
       const kStamina = emp.stamina >= 30 ? 1.0 : 0.55;
       const qualified = this._isStaffQualified(emp, primaryPlat);
 
-      // Kỹ sư không đúng ngôn ngữ hệ máy phải ngồi ngoài dự án
       if (emp.department === 'engineering' && !qualified) continue;
 
+      // CHẾ ĐỘ HOÃN LỊCH DỌN BUG (POLISH MODE)
+      if (proj.isPolishMode) {
+        if (emp.department === 'qa') {
+          const fixed = Math.max(2, Math.round((emp.stats.qa / 6.5) * kStamina));
+          if (proj.bugs > 0) {
+            proj.bugs = Math.max(0, proj.bugs - fixed);
+            this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
+          }
+        } else if (emp.department === 'engineering') {
+          const fixed = Math.max(1, Math.round((emp.stats.opt / 10) * kStamina));
+          if (proj.bugs > 0) {
+            proj.bugs = Math.max(0, proj.bugs - fixed);
+            this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
+          } else {
+            const polishCode = Math.max(1, Math.round(emp.stats.code * 0.25 * kMorale));
+            proj.points.code += polishCode;
+            this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'code', amount: polishCode });
+          }
+        } else {
+          const pillar = emp.department;
+          const bonus = Math.max(1, Math.round(emp.stats[pillar] * 0.35 * kMorale * kStamina));
+          proj.points[pillar] += bonus;
+          this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: pillar, amount: bonus });
+        }
+        emp.stamina = Math.max(15, emp.stamina - 2);
+        continue;
+      }
+
+      // CHẾ ĐỘ SẢN XUẤT BÌNH THƯỜNG
       const kTech = qualified ? 1.0 : 0.5;
       let pillar = null;
       let delta = 0;
@@ -141,7 +196,6 @@ export class ProjectEngine {
         continue;
       }
 
-      // Nhân viên đa năng hỗ trợ nhẹ cho Design nếu chưa có Designer riêng
       if (pillar && delta > 0) {
         const val = Math.max(1, Math.round(delta));
         proj.points[pillar] += val;
@@ -156,11 +210,13 @@ export class ProjectEngine {
       }
     }
 
-    // Sinh Bug dựa trên điểm Code & độ khó hệ máy
-    const avgOpt = engCount > 0 ? optSum / engCount : 25;
-    const cleanCoderBonus = state.staff.some(s => !s.training && s.traits.includes('clean_coder')) ? 0.72 : 1.0;
-    const newBugs = Math.max(0, Math.round((weeklyCode / 18) * (1.30 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus));
-    proj.bugs += newBugs;
+    // Chỉ phát sinh Bug mới trong giai đoạn sản xuất chính
+    if (!proj.isPolishMode) {
+      const avgOpt = engCount > 0 ? optSum / engCount : 25;
+      const cleanCoderBonus = state.staff.some(s => !s.training && s.traits.includes('clean_coder')) ? 0.72 : 1.0;
+      const newBugs = Math.max(0, Math.round((weeklyCode / 18) * (1.30 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus));
+      proj.bugs += newBugs;
+    }
 
     // Sinh Bong bóng Ý tưởng ngẫu nhiên (35% mỗi tuần)
     if (Math.random() < 0.35) {
@@ -176,15 +232,16 @@ export class ProjectEngine {
     proj.weeksElapsed++;
     const pct = Math.min(100, Math.floor((proj.weeksElapsed / proj.totalWeeks) * 100));
 
-    // Kích hoạt Duyệt Đề xuất nhân viên tại mốc 20% / 50% / 80%
-    if (!proj.isPortFrom) {
+    // Mốc Đề xuất nhân viên (chọn đúng nhân sự trong phòng ban để hiện chân dung)
+    if (!proj.isPortFrom && !proj.isPolishMode) {
       for (const m of [20, 50, 80]) {
         if (pct >= m && !proj.triggeredMilestones.includes(m)) {
           proj.triggeredMilestones.push(m);
           const card = this._pickPitchCard(m, state.clock.eraIndex, primaryPlat.category);
           if (card) {
+            const pitcher = this._pickPitcherStaff(card.department);
             state.meta.pausedByModal = true;
-            this.bus.emit('PITCH_TRIGGERED', { card, project: proj });
+            this.bus.emit('PITCH_TRIGGERED', { card, project: proj, pitcher });
             break;
           }
         }
@@ -266,6 +323,14 @@ export class ProjectEngine {
       return emp.certifiedTechs.includes(plat.req_gfx_tech);
     }
     return true;
+  }
+
+  _pickPitcherStaff(dept) {
+    const staff = this.store.getState().staff;
+    const sameDept = staff.filter(s => s.department === dept && !s.training);
+    if (sameDept.length) return sameDept[Math.floor(Math.random() * sameDept.length)];
+    const active = staff.filter(s => !s.training);
+    return active[0] || staff[0] || null;
   }
 
   _pickPitchCard(milestone, eraIndex, platCategory) {

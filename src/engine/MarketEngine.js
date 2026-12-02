@@ -1,3 +1,4 @@
+// src/engine/MarketEngine.js (v1.2)
 export class MarketEngine {
   constructor(store, data, bus) {
     this.store = store;
@@ -45,26 +46,40 @@ export class MarketEngine {
     }
     state.market.platformShares = normalized;
 
-    // Thông báo khi có hệ máy mới ra mắt trong năm
+    if (!Array.isArray(state.market.announcedPlatforms)) {
+      state.market.announcedPlatforms = ['atari_2600', 'apple_ii'];
+    }
+
+    // Thông báo khi có hệ máy mới ra mắt
     for (const p of this.data.platforms) {
-      if (p.release_year === year && !state.market.announcedPlatforms.includes(p.id)) {
+      if (year >= p.release_year && !state.market.announcedPlatforms.includes(p.id)) {
         state.market.announcedPlatforms.push(p.id);
         const vrTag = p.is_vr ? ' [Nền tảng VR/XR]' : '';
-        state.news = `TIN NÓNG ${year}: Hệ máy ${p.name}${vrTag} chính thức ra mắt! Yêu cầu lập trình: ${this.data.techMap.get(p.req_code_tech).name}.`;
-        this.bus.emit('TOAST', { text: `Hệ máy mới ra mắt: ${p.name}!`, kind: 'good' });
+        const reqCode = this.data.techMap.get(p.req_code_tech)?.name || p.req_code_tech;
+        const reqVr = p.req_vr_tech ? ` + ${this.data.techMap.get(p.req_vr_tech)?.name || p.req_vr_tech}` : '';
+        if (p.release_year === year) {
+          state.news = `TIN NÓNG ${year}: Hệ máy ${p.name}${vrTag} ra mắt! Cần chứng chỉ: ${reqCode}${reqVr}.`;
+          this.bus.emit('TOAST', { text: `Hệ máy mới ra mắt: ${p.name}!`, kind: 'good' });
+        }
       }
     }
   }
 
-  // Tính Phạt Lỗi thời (Legacy Decay) theo đúng công thức 25% / 60% / 90%
+  // Tính Phạt Lỗi thời (Legacy Decay): 25% / 60% / 90%
   getLegacyInfo(platformId, year, isCrossGen = false) {
     const plat = this.data.platformsMap.get(platformId);
-    if (!plat || !plat.successor_id) return { decay: 0, yearsBehind: 0, status: 'Đang thịnh hành' };
+    if (!plat || !plat.successor_id) {
+      return { decay: 0, yearsBehind: 0, status: 'Đang thịnh hành' };
+    }
     const succ = this.data.platformsMap.get(plat.successor_id);
-    if (!succ || year < succ.release_year) return { decay: 0, yearsBehind: 0, status: 'Đang thịnh hành' };
+    if (!succ || year < succ.release_year) {
+      return { decay: 0, yearsBehind: 0, status: 'Đang thịnh hành' };
+    }
 
     const diff = year - succ.release_year;
-    if (isCrossGen && diff <= 2) return { decay: 0, yearsBehind: diff, status: 'Cross-Gen (Miễn phạt)' };
+    if (isCrossGen && diff <= 2) {
+      return { decay: 0, yearsBehind: diff, status: 'Cross-Gen (Miễn phạt)' };
+    }
     if (diff === 0) return { decay: 0.25, yearsBehind: 1, status: 'Lỗi thời Năm 1 (-25%)' };
     if (diff === 1) return { decay: 0.60, yearsBehind: 2, status: 'Thoái trào (-60%)' };
     return { decay: 0.90, yearsBehind: diff + 1, status: 'Gần khai tử (-90%)' };

@@ -72,6 +72,7 @@ function hashString(str) {
 export class SpriteFactory {
   constructor() {
     this.cache = new Map();
+    this.portraitCache = new Map();
   }
 
   /**
@@ -89,6 +90,30 @@ export class SpriteFactory {
     return canvas;
   }
 
+  /**
+   * Cắt khung bán thân (24x24px: đầu, phụ kiện, kính VR, vai áo) làm ảnh chân dung sắc nét cho Modal
+   */
+  getPortraitDataURL(emp, frame = 'idle', wearingVR = false) {
+    if (!emp) return '';
+    const key = `p|${emp.id}|${emp.department}|${frame}|${wearingVR ? 'vr' : 'flat'}`;
+    if (this.portraitCache.has(key)) return this.portraitCache.get(key);
+
+    const fullSprite = this.getCharacterSprite(emp, frame, wearingVR);
+    const out = document.createElement('canvas');
+    out.width = 24;
+    out.height = 24;
+    const ctx = out.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    ctx.fillStyle = '#171c30';
+    ctx.fillRect(0, 0, 24, 24);
+    ctx.drawImage(fullSprite, 4, 1, 24, 24, 0, 0, 24, 24);
+
+    const url = out.toDataURL();
+    this.portraitCache.set(key, url);
+    return url;
+  }
+
   _bakeCharacter(emp, frame, wearingVR) {
     const hash = hashString(emp.id + emp.name);
     const skin = SKIN_TONES[hash % SKIN_TONES.length];
@@ -96,19 +121,16 @@ export class SpriteFactory {
     const hairStyle = (hash >> 6) % 3; // 0: ngắn chuẩn, 1: dựng cá tính, 2: tóc dài
     const dept = DEPT_PALETTES[emp.department] || DEPT_PALETTES.engineering;
 
-    // Tạo bản sao lưới 32x32 có thể chỉnh sửa theo từng lớp
     const grid = BASE_IDLE_32.map(row => row.split(''));
 
     // 1. Biến thể kiểu tóc (Procedural Hair Layer)
     if (hairStyle === 1) {
-      // Tóc dựng spiky trên đỉnh đầu (hàng 2-4)
       this._stampPixels(grid, [
         [12, 2, 'o'], [13, 2, 'o'], [17, 2, 'o'], [18, 2, 'o'],
         [11, 3, 'o'], [12, 3, 'H'], [13, 3, 'h'], [14, 3, 'o'], [16, 3, 'o'], [17, 3, 'H'], [18, 3, 'h'], [19, 3, 'o'],
         [12, 4, 'H'], [13, 4, 'H'], [17, 4, 'H'], [18, 4, 'H']
       ]);
     } else if (hairStyle === 2) {
-      // Tóc dài buông 2 bên vai (hàng 10-18)
       for (let y = 10; y <= 17; y++) {
         grid[y][7] = 'o';
         grid[y][8] = 'H';
@@ -121,19 +143,16 @@ export class SpriteFactory {
 
     // 2. Animation tay gõ phím & biểu cảm theo khung hình
     if (frame === 'type1') {
-      // Tay trái nhấc gõ phím, tay phải hạ
       this._stampPixels(grid, [
         [8, 19, 's'], [9, 19, 's'], [8, 20, 'S'], [9, 20, 'S'],
         [22, 21, 's'], [23, 21, 's'], [22, 22, 'S'], [23, 22, 'S']
       ]);
     } else if (frame === 'type2') {
-      // Tay trái hạ, tay phải nhấc gõ phím
       this._stampPixels(grid, [
         [8, 21, 's'], [9, 21, 's'], [8, 22, 'S'], [9, 22, 'S'],
         [22, 19, 's'], [23, 19, 's'], [22, 20, 'S'], [23, 20, 'S']
       ]);
     } else if (frame === 'tired') {
-      // Mắt nhắm mệt mỏi + giọt mồ hôi xanh bên thái dương
       for (const x of [12, 13, 18, 19]) {
         grid[11][x] = 's';
         grid[12][x] = 'o';
@@ -145,7 +164,6 @@ export class SpriteFactory {
 
     // 3. Phụ kiện đặc trưng phòng ban hoặc Kính VR
     if (wearingVR) {
-      // Kính VR phát sáng xanh cyan che trọn vùng mắt
       for (let y = 10; y <= 13; y++) {
         grid[y][8] = 'o';
         grid[y][23] = 'o';
@@ -157,7 +175,6 @@ export class SpriteFactory {
       grid[11][12] = 'w';
       grid[11][13] = 'w';
     } else if (emp.department === 'audio') {
-      // Tai nghe chụp Studio
       for (let x = 10; x <= 21; x++) grid[3][x] = 'v';
       for (let y = 4; y <= 13; y++) {
         if (y <= 9) { grid[y][7] = 'v'; grid[y][24] = 'v'; }
@@ -167,11 +184,9 @@ export class SpriteFactory {
         }
       }
     } else if (emp.department === 'engineering' || emp.department === 'qa') {
-      // Gọng kính cận mảnh
       for (const x of [11, 12, 13, 14, 17, 18, 19, 20]) grid[10][x] = 'g';
       grid[11][11] = 'g'; grid[11][14] = 'g'; grid[11][15] = 'g'; grid[11][16] = 'g'; grid[11][17] = 'g'; grid[11][20] = 'g';
     } else if (emp.department === 'art') {
-      // Mũ nồi họa sĩ nghiêng nhẹ
       for (let x = 10; x <= 22; x++) grid[4][x] = 'c';
       for (let x = 12; x <= 23; x++) grid[3][x] = 'C';
       grid[2][16] = 'o'; grid[2][17] = 'o';

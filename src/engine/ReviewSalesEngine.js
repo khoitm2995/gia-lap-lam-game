@@ -1,6 +1,13 @@
+// src/engine/ReviewSalesEngine.js (v1.2)
 import { HEADCOUNT_RULES } from './ProjectEngine.js';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+const RIVAL_GAME_TITLES = [
+  'Chrono Blade', 'Iron Vanguard', 'Starlight Odyssey', 'Shadow Protocol',
+  'Neon Syndicate', 'Crystal Realms', 'Apex Horizon', 'Crimson Tide',
+  'Echoes of Dawn', 'Turbo Drift', 'Mystic Forge', 'Solaris Zero'
+];
 
 export class ReviewSalesEngine {
   constructor(store, data, marketEngine, bus) {
@@ -42,11 +49,11 @@ export class ReviewSalesEngine {
       pillars[key] = clamp(10 * Math.pow(Math.max(0.01, proj.points[key] / expected), 0.65), 1.0, 10.0);
     }
 
-    // Visual Floor: nếu không có họa sĩ đạt chuẩn hệ máy, khóa trần Art = 4.5
-    const hasQualArt = state.staff.some(s => s.department === 'art' && s.certifiedTechs.includes(primaryPlat.req_gfx_tech));
+    // Visual Floor: nếu không có nhân sự đạt chuẩn đồ họa hệ máy, khóa trần Art = 4.5
+    const hasQualArt = state.staff.some(s => s.certifiedTechs.includes(primaryPlat.req_gfx_tech));
     if (!hasQualArt) pillars.art = Math.min(4.5, pillars.art);
 
-    // 2. Tính Synergy & Cult Classic
+    // 2. Synergy & Cult Classic
     const comboMatch = this.data.combosConfig.known_combos.find(
       c => c.theme === proj.theme && c.genre === proj.genre && c.mechanic === proj.mechanic
     );
@@ -58,7 +65,6 @@ export class ReviewSalesEngine {
     }
     if (primaryPlat.is_vr && comboMatch?.vr_bonus) kSyn += comboMatch.vr_bonus;
 
-    // Ghi vào Studio Wiki
     state.studio.discoveredCombos[`${proj.theme} + ${genreObj.name} + ${proj.mechanic}`] = synTier;
 
     // 3. Bug Penalty, Legacy Penalty & VR Comfort Rating
@@ -81,7 +87,6 @@ export class ReviewSalesEngine {
       }
     }
 
-    // Phạt trùng lặp & phạt bán quá đắt
     const comboKey = `${proj.theme}|${proj.genre}`;
     const repeatPenalty = (state.studio.lastThemeGenre === comboKey && state.clock.year - state.studio.lastThemeGenreYear < 2) ? 0.6 : 0;
     const alpha = proj.scale === 'indie' ? (era.index === 0 ? 1.0 : 0.40) : (proj.scale === 'aa' ? 0.70 : 1.0);
@@ -97,7 +102,7 @@ export class ReviewSalesEngine {
     const GP = clamp((0.35 * pillars.design + 0.30 * pillars.art + 0.20 * pillars.code + 0.15 * pillars.audio) * kSyn + proj.pitchMods.GP - 0.8 * bugPenalty - repeatPenalty - overpricePenalty + noise(), 1.0, 10.0);
     const metascore = Number(((PW + TB + SC + GP) / 4).toFixed(1));
 
-    // 5. Tính Tổng Lượng Bản Bán Tiềm năng (U_total)
+    // 5. Tổng Lượng Bản Bán Tiềm năng
     let activeShareSum = 0;
     let avgNetMargin = 0;
     for (const pid of proj.platformIds) {
@@ -121,9 +126,7 @@ export class ReviewSalesEngine {
       ? 1 + 0.35 * ((refPrice - salePrice) / Math.max(1, refPrice))
       : Math.pow(refPrice / salePrice, 2.5);
 
-    // Lợi thế ít cạnh tranh trên VR hoặc năm đầu hệ máy mới
     let kComp = (primaryPlat.is_vr || state.clock.year === primaryPlat.release_year) ? 1.50 : 1.0;
-    // Khủng hoảng Game Rác 1983–1984
     if ((state.clock.year === 1983 || state.clock.year === 1984) && primaryPlat.category === 'console' && metascore < 6.5) {
       kComp *= 0.25;
     }
@@ -171,7 +174,6 @@ export class ReviewSalesEngine {
     state.studio.lastThemeGenre = comboKey;
     state.studio.lastThemeGenreYear = state.clock.year;
 
-    // Cập nhật Fan & Uy tín
     const fanDelta = Math.round(totalPotentialUnits * (metascore >= 7.5 ? 0.04 : -0.01));
     state.studio.fans = Math.max(0, state.studio.fans + fanDelta);
     state.studio.reputation = clamp(state.studio.reputation + Math.round((metascore - 6.5) * 3), 0, 100);
@@ -216,50 +218,131 @@ export class ReviewSalesEngine {
     }
   }
 
+  _buildCategoriesForYear(year) {
+    const era = this.getCurrentEra();
+    const cats = [
+      { id: 'goty', name: 'Game of the Year (GOTY)', baseThreshold: 7.4, metric: g => g.reviews.meta, prize: Math.round(35000 * era.I_era) },
+      { id: 'art', name: 'Best Art Direction', baseThreshold: 7.2, metric: g => g.lockArtAward ? 0 : g.pillars.art, prize: Math.round(15000 * era.I_era) },
+      { id: 'design', name: 'Best Game Design', baseThreshold: 7.2, metric: g => g.pillars.design, prize: Math.round(15000 * era.I_era) },
+      { id: 'audio', name: 'Best Soundtrack & Audio', baseThreshold: 7.0, metric: g => g.pillars.audio, prize: Math.round(12000 * era.I_era) },
+      { id: 'indie', name: 'Best Indie Game', baseThreshold: 7.0, metric: g => g.scale === 'indie' ? g.reviews.meta : 0, prize: Math.round(15000 * era.I_era) },
+      { id: 'tech', name: 'Technical Achievement', baseThreshold: 7.3, metric: g => g.bugsAtLaunch <= 12 ? g.reviews.TB : g.reviews.TB - 1.2, prize: Math.round(18000 * era.I_era) }
+    ];
+    if (year >= 2016) {
+      cats.push({ id: 'vr', name: 'Best VR / AR Game', baseThreshold: 7.1, metric: g => g.isVR ? g.reviews.meta : 0, prize: Math.round(20000 * era.I_era) });
+    }
+    return cats;
+  }
+
+  _pickRivalGame(year, catIdx, slotIdx) {
+    const studio = this.data.rivalStudios[(year * 7 + catIdx * 3 + slotIdx) % this.data.rivalStudios.length];
+    const titleBase = RIVAL_GAME_TITLES[(year * 5 + catIdx * 4 + slotIdx * 2) % RIVAL_GAME_TITLES.length];
+    const suffix = year >= 2000 && slotIdx === 0 ? ` ${((year - 2000) % 5) + 2}` : '';
+    return {
+      studio,
+      gameTitle: `${titleBase}${suffix}`
+    };
+  }
+
+  // Công bố Danh sách Đề cử trước lễ trao giải 1 tháng (Tuần 4 Tháng 11)
+  prepareGOTYNominations() {
+    const state = this.store.getState();
+    const year = state.clock.year;
+    const cats = this._buildCategoriesForYear(year);
+    const eligible = state.releasedGames.filter(g => g.year === year && !g.banGoty);
+
+    const nominations = cats.map((cat, cIdx) => {
+      const rival1 = this._pickRivalGame(year, cIdx, 0);
+      const rival2 = this._pickRivalGame(year, cIdx, 1);
+      const score1 = Number(clamp(cat.baseThreshold + ((year + cIdx) % 15) * 0.1, 6.8, 9.6).toFixed(1));
+      const score2 = Number(clamp(score1 - 0.3 - (cIdx % 3) * 0.1, 6.2, 9.2).toFixed(1));
+
+      // Tìm game của người chơi tốt nhất cho hạng mục này
+      let bestPlayerGame = null;
+      let bestPlayerScore = 0;
+      for (const g of eligible) {
+        const s = Number(cat.metric(g).toFixed(1));
+        if (s > bestPlayerScore) { bestPlayerScore = s; bestPlayerGame = g; }
+      }
+
+      const contenders = [
+        { name: rival1.gameTitle, studio: rival1.studio, score: score1, isPlayer: false },
+        { name: rival2.gameTitle, studio: rival2.studio, score: score2, isPlayer: false }
+      ];
+
+      if (bestPlayerGame && bestPlayerScore >= 5.5) {
+        contenders.push({
+          name: bestPlayerGame.title,
+          studio: state.studio.name,
+          score: bestPlayerScore,
+          isPlayer: true,
+          gameId: bestPlayerGame.id
+        });
+      }
+
+      contenders.sort((a, b) => b.score - a.score);
+
+      return {
+        id: cat.id,
+        category: cat.name,
+        prize: cat.prize,
+        contenders
+      };
+    });
+
+    state.currentNominations = { year, nominations };
+    return state.currentNominations;
+  }
+
+  // Lễ trao giải chính thức hằng năm (Tuần 4 Tháng 12)
   runGOTYCeremony() {
     const state = this.store.getState();
     const year = state.clock.year;
-    if (year < 1985) return null; // Lễ trao giải mở từ GĐ 2 (1985)
-
     const era = this.getCurrentEra();
-    const eligible = state.releasedGames.filter(g => g.year === year && !g.banGoty);
-    const categories = [
-      { id: 'goty', name: 'Game of the Year (GOTY)', threshold: 8.6, metric: g => g.reviews.meta, prize: 35000 * era.I_era },
-      { id: 'art', name: 'Best Art Direction', threshold: 8.4, metric: g => g.lockArtAward ? 0 : g.pillars.art, prize: 15000 * era.I_era },
-      { id: 'design', name: 'Best Game Design', threshold: 8.4, metric: g => g.pillars.design, prize: 15000 * era.I_era },
-      { id: 'audio', name: 'Best Soundtrack & Audio', threshold: 8.2, metric: g => g.pillars.audio, prize: 12000 * era.I_era },
-      { id: 'indie', name: 'Best Indie Game', threshold: 7.8, metric: g => g.scale === 'indie' ? g.reviews.meta : 0, prize: 15000 * era.I_era },
-      { id: 'tech', name: 'Technical Achievement', threshold: 8.5, metric: g => g.bugsAtLaunch <= 5 ? g.reviews.TB : 0, prize: 18000 * era.I_era }
-    ];
-    if (year >= 2016) {
-      categories.push({ id: 'vr', name: 'Best VR / AR Game', threshold: 7.6, metric: g => g.isVR ? g.reviews.meta : 0, prize: 20000 * era.I_era });
-    }
 
-    const results = [];
-    for (const cat of categories) {
-      const rivalScore = Number((cat.threshold + Math.random() * 0.9).toFixed(1));
-      const rivalName = this.data.rivalStudios[Math.floor(Math.random() * this.data.rivalStudios.length)];
+    // Tái sử dụng danh sách đề cử đã công bố từ tháng 11 (hoặc tạo mới nếu chưa có)
+    const nomPack = (state.currentNominations && state.currentNominations.year === year)
+      ? state.currentNominations
+      : this.prepareGOTYNominations();
 
-      let bestGame = null;
-      let bestScore = 0;
-      for (const g of eligible) {
-        const s = cat.metric(g);
-        if (s > bestScore) { bestScore = s; bestGame = g; }
-      }
+    const results = nomPack.nominations.map(nom => {
+      const top = nom.contenders[0];
+      const runnerUps = nom.contenders.slice(1).map(c => `${c.name} (${c.studio})`);
 
-      if (bestGame && bestScore >= rivalScore) {
-        bestGame.awardsWon.push(cat.name);
-        bestGame.gotyBoostWeeks = Math.max(bestGame.gotyBoostWeeks, 8);
-        bestGame.maxSaleWeeks = Math.max(bestGame.maxSaleWeeks, bestGame.weeksOnSale + 8);
+      if (top && top.isPlayer) {
+        const wonGame = state.releasedGames.find(g => g.id === top.gameId);
+        if (wonGame) {
+          wonGame.awardsWon.push(nom.category);
+          wonGame.gotyBoostWeeks = Math.max(wonGame.gotyBoostWeeks, 8);
+          wonGame.maxSaleWeeks = Math.max(wonGame.maxSaleWeeks, wonGame.weeksOnSale + 8);
+        }
         state.studio.gotyTrophies++;
-        state.finance.cash += Math.round(cat.prize);
+        state.finance.cash += nom.prize;
         state.studio.fans += Math.round(5000 * era.I_era);
-        results.push({ category: cat.name, winner: `${bestGame.title} (Studio của bạn!)`, playerWon: true, prize: Math.round(cat.prize) });
-      } else {
-        results.push({ category: cat.name, winner: `Siêu phẩm của ${rivalName} (${rivalScore}/10)`, playerWon: false, prize: 0 });
-      }
-    }
 
+        return {
+          category: nom.category,
+          winnerTitle: top.name,
+          winnerStudio: `${top.studio} (Bạn)`,
+          score: top.score,
+          runnerUps,
+          playerWon: true,
+          prize: nom.prize
+        };
+      }
+
+      return {
+        category: nom.category,
+        winnerTitle: top ? top.name : 'Unknown Title',
+        winnerStudio: top ? top.studio : 'Rival Studio',
+        score: top ? top.score : 8.0,
+        runnerUps,
+        playerWon: false,
+        prize: 0
+      };
+    });
+
+    state.currentNominations = null;
     state.gotyHistory.unshift({ year, results });
     return { year, results };
   }

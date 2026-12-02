@@ -1,3 +1,4 @@
+// src/core/Core.js (v1.2)
 export function formatMoney(amount) {
   const sign = amount < 0 ? '-' : '';
   return `${sign}$${Math.abs(Math.round(amount)).toLocaleString('en-US')}`;
@@ -22,7 +23,7 @@ export class EventBus {
 export function createInitialState(difficulty = 'normal', dataPack) {
   return {
     meta: {
-      schemaVersion: '1.0.0',
+      schemaVersion: '1.2.0',
       difficulty,
       speed: 1,
       pausedByModal: false,
@@ -55,18 +56,38 @@ export function createInitialState(difficulty = 'normal', dataPack) {
     },
     staff: [
       {
-        id: 'emp_init_1', name: 'Minh Khôi', department: 'engineering', rank: 'E',
+        id: 'emp_init_1',
+        name: 'Minh Khôi',
+        department: 'engineering',
+        rank: 'E',
         stats: { code: 34, opt: 30, art: 10, design: 18, audio: 8, qa: 14 },
-        cap: 50, morale: 85, stamina: 100, traits: ['clean_coder'],
-        certifiedTechs: ['code_asm_6502'], yearsAtCompany: 0, salaryMult: 1.0,
-        bondUntilYear: 0, training: null, deskSlot: 0
+        cap: 50,
+        morale: 85,
+        stamina: 100,
+        traits: ['clean_coder'],
+        certifiedTechs: ['code_asm_6502'],
+        yearsAtCompany: 0,
+        salaryMult: 1.0,
+        bondUntilYear: 0,
+        training: null,
+        deskSlot: 0
       },
       {
-        id: 'emp_init_2', name: 'Ánh Mai', department: 'art', rank: 'E',
+        id: 'emp_init_2',
+        name: 'Ánh Mai',
+        department: 'art',
+        rank: 'E',
         stats: { code: 10, opt: 12, art: 35, design: 28, audio: 16, qa: 10 },
-        cap: 50, morale: 85, stamina: 100, traits: ['creative'],
-        certifiedTechs: ['gfx_2bit_vector'], yearsAtCompany: 0, salaryMult: 1.0,
-        bondUntilYear: 0, training: null, deskSlot: 1
+        cap: 50,
+        morale: 85,
+        stamina: 100,
+        traits: ['creative'],
+        certifiedTechs: ['gfx_2bit_vector'],
+        yearsAtCompany: 0,
+        salaryMult: 1.0,
+        bondUntilYear: 0,
+        training: null,
+        deskSlot: 1
       }
     ],
     candidates: [],
@@ -74,6 +95,7 @@ export function createInitialState(difficulty = 'normal', dataPack) {
     activeContracts: [],
     availableContracts: [],
     releasedGames: [],
+    currentNominations: null,
     gotyHistory: [],
     market: {
       platformShares: {},
@@ -99,9 +121,23 @@ export class Store {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return false;
     try {
-      this.state = JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      const base = createInitialState(parsed?.meta?.difficulty || 'normal', {
+        erasConfig: { starting_cash: { casual: 75000, normal: 35000, hardcore: 20000 } }
+      });
+      this.state = {
+        ...base,
+        ...parsed,
+        meta: { ...base.meta, ...(parsed.meta || {}), pausedByModal: false },
+        clock: { ...base.clock, ...(parsed.clock || {}) },
+        finance: { ...base.finance, ...(parsed.finance || {}) },
+        studio: { ...base.studio, ...(parsed.studio || {}) },
+        market: { ...base.market, ...(parsed.market || {}) }
+      };
       return true;
-    } catch { return false; }
+    } catch {
+      return false;
+    }
   }
   reset(freshState) {
     localStorage.removeItem(SAVE_KEY);
@@ -110,7 +146,7 @@ export class Store {
   }
 }
 
-const BASE_WEEK_MS = 2800; // 1x = 2.8 giây/tuần
+const BASE_WEEK_MS = 2800; // 1x = 2.8 giây / tuần
 
 export class GameLoop {
   constructor(store, sim, canvas) {

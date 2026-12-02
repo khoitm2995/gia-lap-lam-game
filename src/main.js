@@ -1,4 +1,4 @@
-// src/main.js
+// src/main.js (v1.2)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -6,13 +6,14 @@ import { ProjectEngine } from './engine/ProjectEngine.js';
 import { ReviewSalesEngine } from './engine/ReviewSalesEngine.js';
 import { SimulationEngine } from './engine/SimulationEngine.js';
 import { OfficeCanvas } from './render/OfficeCanvas.js';
+import { BoxArtFactory } from './render/BoxArtFactory.js';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { resolvePitchDialogue } from './services/PitchDialogueService.js';
 
 // ================= KHỞI TẠO HỆ THỐNG =================
 const bus = new EventBus();
 const store = new Store(createInitialState('normal', DATA_PACK), bus);
-store.load(); // Tự nạp tiến độ cũ từ localStorage nếu có
+store.load();
 
 const sfx = new SoundEngine();
 const market = new MarketEngine(store, DATA_PACK, bus);
@@ -20,6 +21,7 @@ const project = new ProjectEngine(store, DATA_PACK, bus);
 const reviewSales = new ReviewSalesEngine(store, DATA_PACK, market, bus);
 const sim = new SimulationEngine(store, DATA_PACK, market, project, reviewSales, bus);
 const canvas = new OfficeCanvas(document.getElementById('office-canvas'), store, bus, DATA_PACK);
+const boxArt = new BoxArtFactory();
 const loop = new GameLoop(store, sim, canvas);
 
 // ================= DOM & MODAL HELPERS =================
@@ -28,7 +30,7 @@ const modalOverlay = $('modal-overlay');
 const modalTitle = $('modal-title');
 const modalBody = $('modal-body');
 
-let activePitchToken = 0; // Tránh lỗi ghi đè thoại AI nếu người chơi bấm chọn nhanh
+let activePitchToken = 0;
 
 function openModal(title, html, lockClose = false) {
   modalTitle.textContent = title;
@@ -80,7 +82,7 @@ function renderHUD() {
   const office = DATA_PACK.officeLevels[st.studio.officeLevel - 1];
 
   $('hud-era').textContent = era.name;
-  $('hud-date').textContent = `T${st.clock.month} / Tuần ${st.clock.week} — ${st.clock.year}`;
+  $('hud-date').textContent = `Tháng ${st.clock.month} / Tuần ${st.clock.week} — Năm ${st.clock.year}`;
 
   const cashEl = $('hud-cash');
   cashEl.textContent = formatMoney(st.finance.cash);
@@ -92,7 +94,6 @@ function renderHUD() {
   $('hud-trophies').textContent = `GOTY: ${st.studio.gotyTrophies}`;
   $('news-ticker').textContent = st.news;
 
-  // Khung tiến độ dự án đang chạy
   const pPanel = $('active-project-panel');
   if (st.activeProject) {
     const p = st.activeProject;
@@ -100,17 +101,18 @@ function renderHUD() {
     const platNames = p.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ');
     pPanel.classList.remove('hidden');
     pPanel.innerHTML = `
-      <strong style="color:var(--gold)">${p.title}</strong> (${p.scale.toUpperCase()})<br/>
-      <small style="color:var(--muted)">${platNames}</small>
+      <strong style="color:var(--gold);font-size:14px;">${p.title}</strong> <span class="tag">${p.scale.toUpperCase()}</span>
+      ${p.isPolishMode ? '<span class="polish-badge">DỌN BUG</span>' : ''}<br/>
+      <small style="color:var(--muted)">Hệ máy: ${platNames}</small>
       <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-      <div>Tiến độ: ${pct}% (${p.weeksElapsed}/${p.totalWeeks} tuần) | Hype: ${Math.round(p.hype)}</div>
+      <div>Tiến độ: <b>${pct}%</b> (${p.weeksElapsed}/${p.totalWeeks} tuần) | Hype: <b>${Math.round(p.hype)}</b></div>
       <div class="pillar-grid">
         <span style="color:var(--blue)">Code: ${p.points.code}</span>
         <span style="color:var(--pink)">Art: ${p.points.art}</span>
         <span style="color:var(--gold)">Design: ${p.points.design}</span>
         <span style="color:var(--purple)">Audio: ${p.points.audio}</span>
       </div>
-      <div style="margin-top:4px;color:${p.bugs > 15 ? 'var(--red)' : 'var(--green)'}">Bug tồn đọng: ${p.bugs}</div>
+      <div style="margin-top:5px;font-weight:600;color:${p.bugs > 15 ? 'var(--red)' : 'var(--green)'}">Bug tồn đọng: ${p.bugs}</div>
     `;
   } else {
     pPanel.classList.add('hidden');
@@ -196,9 +198,9 @@ function showCreateProjectModal() {
       <label>Chọn Hệ máy đã mua Dev Kit (Có thể chọn nhiều để Cross-Gen)</label>
       <div id="plat-checkboxes" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
         ${ownedPlats.map((p, idx) => {
-          const share = Math.round((st.market.platformShares[p.id] || 0) * 100);
-          return `<label class="tag ${p.is_vr ? 'vr' : ''}" style="cursor:pointer;padding:4px 8px;">
-            <input type="checkbox" value="${p.id}" ${idx === 0 ? 'checked' : ''} style="width:auto;margin-right:4px;"/>
+          const share = ((st.market.platformShares[p.id] || 0) * 100).toFixed(1);
+          return `<label class="tag ${p.is_vr ? 'vr' : ''}" style="cursor:pointer;padding:5px 9px;">
+            <input type="checkbox" value="${p.id}" ${idx === 0 ? 'checked' : ''} style="width:auto;margin-right:5px;"/>
             ${p.name} (${share}%)
           </label>`;
         }).join('')}
@@ -227,7 +229,7 @@ function showCreateProjectModal() {
     const res = project.validateProjectStart(scale, pids);
     $('validation-area').innerHTML = res.ok
       ? `<div class="alert-box info">✅ Đủ điều kiện công nghệ lập trình & đồ họa để khởi tạo!</div>`
-      : `<div class="alert-box">⛔ KHÓA CÔNG NGHỆ:<br/>${res.errors.map(e => `• ${e}`).join('<br/>')}</div>`;
+      : `<div class="alert-box">⛔ CHƯA ĐỦ ĐIỀU KIỆN HỆ MÁY:<br/>${res.errors.map(e => `• ${e}`).join('<br/>')}</div>`;
     $('btn-launch-proj').disabled = !res.ok;
   };
 
@@ -274,7 +276,28 @@ function showCreateProjectModal() {
   }
 }
 
-// 2. NHÂN SỰ, TUYỂN DỤNG & ĐÀO TẠO CÔNG NGHỆ
+// Liệt kê các hệ máy yêu cầu chứng chỉ techId
+function getPlatformsByTech(techId) {
+  return DATA_PACK.platforms
+    .filter(p => p.req_code_tech === techId || p.req_gfx_tech === techId || p.req_vr_tech === techId)
+    .map(p => p.name);
+}
+
+// Lấy danh sách chứng chỉ có thể học cho nhân viên hiện tại
+function getTrainableTechsForStaff(staff, currentYear) {
+  const allowedBranches =
+    staff.department === 'engineering' ? ['code', 'vr_xr'] :
+    staff.department === 'art' ? ['graphics'] :
+    ['code', 'graphics'];
+
+  return DATA_PACK.techTree.filter(t =>
+    allowedBranches.includes(t.branch) &&
+    currentYear >= t.unlock_year - 2 &&
+    !staff.certifiedTechs.includes(t.id)
+  );
+}
+
+// 2. NHÂN SỰ, TUYỂN DỤNG, ĐÀO TẠO CHỨNG CHỈ & SA THẢI
 function showStaffModal(activeTab = 'team') {
   const st = store.getState();
   const era = reviewSales.getCurrentEra();
@@ -292,49 +315,74 @@ function showStaffModal(activeTab = 'team') {
   if (activeTab === 'team') {
     content += `<div class="card-grid">` + st.staff.map(s => {
       const salary = sim.getStaffSalary(s);
-      const availTechs = DATA_PACK.techTree.filter(t =>
-        t.department === s.department &&
-        st.clock.year >= t.unlock_year &&
-        !s.certifiedTechs.includes(t.id)
-      );
+      const portrait = canvas.sprites.getPortraitDataURL(s, s.stamina < 30 ? 'tired' : 'idle', false);
+      const availTechs = getTrainableTechsForStaff(s, st.clock.year);
+      const certNames = s.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
+
       return `
         <div class="card">
-          <h4>${s.name} <span class="tag">${s.department.toUpperCase()} | Hạng ${s.rank}</span></h4>
-          <div>Lương: <b>${formatMoney(salary)}/tháng</b> | Cap: ${s.cap}</div>
-          <div>Code:${s.stats.code} Art:${s.stats.art} Des:${s.stats.design} Aud:${s.stats.audio} QA:${s.stats.qa}</div>
-          <div>Morale: ${s.morale}% | Stamina: ${s.stamina}%</div>
-          <div style="margin:4px 0;">Chứng chỉ: ${s.certifiedTechs.map(id => `<span class="tag ok">${DATA_PACK.techMap.get(id).name}</span>`).join('') || '<span class="tag">Chưa có</span>'}</div>
+          <div class="staff-card-top">
+            <img class="pixel-portrait" src="${portrait}" alt="${s.name}" />
+            <div style="flex:1;">
+              <h4 style="margin:0;">${s.name}</h4>
+              <span class="tag">${s.department.toUpperCase()} • Hạng ${s.rank}</span>
+              <div>Lương: <b>${formatMoney(salary)}/th</b> | Cap: <b>${s.cap}</b></div>
+            </div>
+          </div>
+          <div>Chỉ số: Code <b>${s.stats.code}</b> • Art <b>${s.stats.art}</b> • Des <b>${s.stats.design}</b> • Aud <b>${s.stats.audio}</b> • QA <b>${s.stats.qa}</b></div>
+          <div>Thể lực: <b>${s.stamina}%</b> • Hài lòng: <b>${s.morale}%</b></div>
+          <div style="margin:5px 0;">Chứng chỉ hiện có: ${certNames.length ? certNames.map(n => `<span class="tag ok">${n}</span>`).join('') : '<span class="tag">Chưa có</span>'}</div>
           ${s.training
-            ? `<div class="alert-box info">🎓 Đang đi học (Còn ${s.training.weeksLeft} tuần)</div>`
+            ? `<div class="alert-box info">🎓 Đang đi học <b>${DATA_PACK.techMap.get(s.training.techId)?.name || s.training.type}</b> (Còn ${s.training.weeksLeft} tuần)</div>`
             : `
-              <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;">
-                <button class="px-btn btn-workshop" data-id="${s.id}">Workshop +5 chỉ số (${formatMoney(1200 * era.I_era)} | 2w)</button>
-                <button class="px-btn btn-master" data-id="${s.id}">Masterclass +12 Cap (${formatMoney(22000 * era.I_era)} | 8w)</button>
+              <div class="train-box">
+                <div class="train-box-title">🎓 Đăng ký Học Chứng chỉ Hệ máy Mới</div>
                 ${availTechs.length ? `
-                  <div style="display:flex;gap:4px;margin-top:4px;">
-                    <select class="sel-tech" data-id="${s.id}" style="flex:1;background:#0e1120;color:#fff;border:1px solid #556;">
-                      ${availTechs.map(t => `<option value="${t.id}">${t.name} (${formatMoney(t.base_cost * era.I_era * t.difficulty_mult)} | ${t.weeks}w)</option>`).join('')}
-                    </select>
-                    <button class="px-btn primary btn-learn-tech" data-id="${s.id}">Học</button>
-                  </div>` : ''}
+                  <select class="sel-tech" data-id="${s.id}" style="width:100%;margin-bottom:6px;background:#0b0f1e;color:#fff;border:1px solid var(--border-light);padding:5px;border-radius:3px;">
+                    ${availTechs.map(t => {
+                      const fee = Math.round(t.base_cost * era.I_era * t.difficulty_mult);
+                      const plats = getPlatformsByTech(t.id).slice(0, 3).join(', ');
+                      return `<option value="${t.id}">${t.name} — ${formatMoney(fee)} (${t.weeks}w) [${plats}]</option>`;
+                    }).join('')}
+                  </select>
+                  <button class="px-btn primary btn-learn-tech" data-id="${s.id}" style="width:100%;">Cho đi học chứng chỉ này</button>
+                ` : `<div style="color:var(--muted);font-size:12px;">Đã học đủ chứng chỉ khả dụng cho năm ${st.clock.year}.</div>`}
+              </div>
+
+              <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
+                <button class="px-btn btn-workshop" data-id="${s.id}">Luyện kỹ năng +5 (${formatMoney(1200 * era.I_era)} • 2 tuần)</button>
+                <button class="px-btn btn-master" data-id="${s.id}">Masterclass +12 Cap (${formatMoney(22000 * era.I_era)} • 8 tuần)</button>
+                ${st.staff.length > 1
+                  ? `<button class="px-btn danger btn-fire" data-id="${s.id}" data-name="${s.name}" style="margin-top:2px;">🚪 Sa thải nhân viên</button>`
+                  : ''}
               </div>
             `}
         </div>
       `;
     }).join('') + `</div>`;
   } else {
-    content += `<div class="card-grid">` + st.candidates.map(c => `
-      <div class="card">
-        <h4>${c.name} <span class="tag">${c.department.toUpperCase()} | Hạng ${c.rank}</span></h4>
-        <div>Phí ký HĐ: <b>${formatMoney(c.signingBonus)}</b></div>
-        <div>Chỉ số: Code:${c.stats.code} Art:${c.stats.art} Des:${c.stats.design} Aud:${c.stats.audio} QA:${c.stats.qa}</div>
-        <div style="margin:4px 0;">Nền tảng sẵn: ${c.certifiedTechs.map(id => `<span class="tag ok">${DATA_PACK.techMap.get(id).name}</span>`).join('') || 'Chưa có'}</div>
-        <button class="px-btn primary btn-hire" data-id="${c.id}" style="width:100%;margin-top:6px;">Tuyển nhân viên</button>
-      </div>
-    `).join('') + `</div>`;
+    content += `<div class="card-grid">` + st.candidates.map(c => {
+      const portrait = canvas.sprites.getPortraitDataURL(c, 'idle', false);
+      const readyCerts = c.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
+      return `
+        <div class="card">
+          <div class="staff-card-top">
+            <img class="pixel-portrait" src="${portrait}" alt="${c.name}" />
+            <div>
+              <h4 style="margin:0;">${c.name}</h4>
+              <span class="tag">${c.department.toUpperCase()} • Hạng ${c.rank}</span>
+              <div>Phí ký HĐ: <b>${formatMoney(c.signingBonus)}</b></div>
+            </div>
+          </div>
+          <div>Code <b>${c.stats.code}</b> • Art <b>${c.stats.art}</b> • Des <b>${c.stats.design}</b> • Aud <b>${c.stats.audio}</b> • QA <b>${c.stats.qa}</b></div>
+          <div style="margin:5px 0;">Chứng chỉ có sẵn: ${readyCerts.length ? readyCerts.map(n => `<span class="tag ok">${n}</span>`).join('') : '<span class="tag">Chưa có</span>'}</div>
+          <button class="px-btn primary btn-hire" data-id="${c.id}" style="width:100%;margin-top:6px;">Tuyển nhân viên</button>
+        </div>
+      `;
+    }).join('') + `</div>`;
   }
 
-  openModal('Quản trị Nhân sự & Đào tạo Công nghệ', content);
+  openModal('Quản trị Nhân sự, Đào tạo Chứng chỉ & Tuyển dụng', content);
 
   $('tab-team').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('team'); });
   $('tab-hire').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('hire'); });
@@ -375,6 +423,14 @@ function showStaffModal(activeTab = 'team') {
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
     showStaffModal('team');
   }));
+
+  modalBody.querySelectorAll('.btn-fire').forEach(btn => btn.addEventListener('click', () => {
+    sfx.playClickUI();
+    if (!confirm(`Sa thải ${btn.dataset.name}? (Trợ cấp 50% lương tháng & giảm 5% Hài lòng tập thể)`)) return;
+    const r = sim.fireStaff(btn.dataset.id);
+    if (!r.ok) bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+    showStaffModal('team');
+  }));
 }
 
 // 3. BẢNG SO SÁNH THỊ PHẦN & MUA DEV KIT
@@ -392,20 +448,20 @@ function showMarketModal() {
     const reqVr = p.req_vr_tech ? ` + ${DATA_PACK.techMap.get(p.req_vr_tech).name}` : '';
     return `
       <tr>
-        <td><b>${p.name}</b> ${p.is_vr ? '<span class="tag vr">VR/XR</span>' : ''}<br/><small>Ra mắt: ${p.release_year}</small></td>
+        <td><b>${p.name}</b> ${p.is_vr ? '<span class="tag vr">VR/XR</span>' : ''}<br/><small style="color:var(--muted)">Ra mắt: ${p.release_year}</small></td>
         <td><b>${sharePct}%</b><div class="progress-bar" style="height:8px;"><div class="progress-fill" style="width:${Math.min(100, sharePct * 2)}%"></div></div></td>
         <td><span class="tag ${leg.decay > 0 ? 'legacy' : 'ok'}">${leg.status}</span></td>
         <td><small>Code: ${reqCode}${reqVr}<br/>Art: ${reqGfx}</small></td>
-        <td>${Math.round(p.net_margin * 100)}%</td>
+        <td><b>${Math.round(p.net_margin * 100)}%</b></td>
         <td>${owned ? '<span class="tag ok">Đã sở hữu</span>' : `<button class="px-btn primary btn-buy-kit" data-id="${p.id}">Mua ${formatMoney(p.dev_kit_cost)}</button>`}</td>
       </tr>
     `;
   }).join('');
 
   openModal(`Bảng So sánh Thị phần Hệ máy — Năm ${st.clock.year}`, `
-    <p style="color:var(--muted)">Lưu ý: Làm game độc quyền trên hệ máy có trạng thái Thoái trào / Lỗi thời sẽ bị giảm 25% đến 90% doanh thu.</p>
+    <p style="color:var(--muted);margin-bottom:8px;">Làm game độc quyền trên hệ máy có trạng thái Thoái trào / Lỗi thời sẽ bị giảm 25% đến 90% doanh thu.</p>
     <table class="px-table">
-      <thead><tr><th>Hệ máy</th><th>Thị phần</th><th>Vòng đời</th><th>Yêu cầu Đào tạo</th><th>Biên Ròng</th><th>Dev Kit</th></tr></thead>
+      <thead><tr><th>Hệ máy</th><th>Thị phần</th><th>Vòng đời</th><th>Yêu cầu Chứng chỉ</th><th>Biên Ròng</th><th>Dev Kit</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   `);
@@ -428,23 +484,23 @@ function showFinanceModal() {
 
   openModal('Tài chính, Hợp đồng Gia công & Vay vốn', `
     <div class="alert-box info">
-      Chi phí cố định hàng tháng: Lương <b>${formatMoney(salaries)}</b> + Thuê văn phòng <b>${formatMoney(rent)}</b> | Số khoản vay đang trả: <b>${st.finance.loans.length}</b>
+      Chi phí cố định hàng tháng: Lương <b>${formatMoney(salaries)}</b> + Thuê văn phòng <b>${formatMoney(rent)}</b> | Khoản vay đang trả: <b>${st.finance.loans.length}</b>
     </div>
     <h4>Hợp đồng Gia công (Kiếm tiền mặt nhanh chống kẹt tiền)</h4>
     <div class="card-grid">
       ${st.availableContracts.map(c => `
         <div class="card">
           <h4>${c.title}</h4>
-          <div>Yêu cầu: ${c.reqPoints} điểm | Hạn: ${c.weeksLeft} tuần</div>
+          <div>Yêu cầu: <b>${c.reqPoints}</b> điểm | Hạn: <b>${c.weeksLeft}</b> tuần</div>
           <div>Thù lao: <b style="color:var(--green)">${formatMoney(c.reward)}</b></div>
-          <button class="px-btn accent btn-accept-ct" data-id="${c.id}" style="margin-top:6px;width:100%;">Nhận Hợp đồng</button>
+          <button class="px-btn accent btn-accept-ct" data-id="${c.id}" style="margin-top:8px;width:100%;">Nhận Hợp đồng</button>
         </div>
       `).join('')}
     </div>
     ${st.activeContracts.length ? `<div class="alert-box info" style="margin-top:10px;">Đang làm gia công: <b>${st.activeContracts[0].title}</b> (${st.activeContracts[0].progress}/${st.activeContracts[0].reqPoints} điểm, còn ${st.activeContracts[0].weeksLeft} tuần)</div>` : ''}
     <hr style="margin:14px 0;border-color:var(--border)"/>
     <h4>Vay Ngân hàng</h4>
-    <div style="display:flex;gap:10px;margin-top:8px;">
+    <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;">
       <button class="px-btn primary" id="btn-loan-6">Vay Ngắn hạn (6 tháng — Lãi 2.5%/tháng)</button>
       <button class="px-btn primary" id="btn-loan-18">Vay Đầu tư (18 tháng — Lãi 1.8%/tháng)</button>
     </div>
@@ -460,57 +516,84 @@ function showFinanceModal() {
   $('btn-loan-18').addEventListener('click', () => { sim.takeLoan(18); sfx.playCash(); showFinanceModal(); });
 }
 
-// 5. LỊCH SỬ GAME, DOANH SỐ & STUDIO WIKI
+// 5. LỊCH SỬ GAME, BÌA GAME, GOTY & STUDIO WIKI
 function showHistoryModal() {
   const st = store.getState();
   const gamesHtml = st.releasedGames.length ? `
     <table class="px-table">
-      <thead><tr><th>Tên Game</th><th>Năm</th><th>Hệ máy</th><th>Điểm Review</th><th>Lượt mua</th><th>Doanh thu Ròng</th><th>Giải thưởng</th></tr></thead>
+      <thead><tr><th>Bìa</th><th>Tên Game</th><th>Năm</th><th>Hệ máy</th><th>Review</th><th>Lượt mua</th><th>Doanh thu Ròng</th><th>Giải thưởng</th></tr></thead>
       <tbody>
-        ${st.releasedGames.map(g => `
-          <tr>
-            <td><b>${g.title}</b> (${g.scale.toUpperCase()})</td>
-            <td>${g.year}</td>
-            <td>${g.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ')}</td>
-            <td><b style="color:var(--gold)">${g.reviews.meta}/10</b></td>
-            <td>${g.unitsSold.toLocaleString()} bản</td>
-            <td style="color:var(--green)">${formatMoney(g.revenueNet)}</td>
-            <td>${g.awardsWon.join(', ') || '—'}</td>
-          </tr>
-        `).join('')}
+        ${st.releasedGames.map(g => {
+          const primaryPlat = DATA_PACK.platformsMap.get(g.platformIds[0]);
+          const coverUrl = boxArt.getBoxArtDataURL(g, primaryPlat);
+          return `
+            <tr>
+              <td><img class="box-art-img sm" src="${coverUrl}" alt="${g.title}" /></td>
+              <td><b>${g.title}</b><br/><small style="color:var(--muted)">${g.scale.toUpperCase()} • ${g.theme}</small></td>
+              <td>${g.year}</td>
+              <td>${g.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ')}</td>
+              <td><b style="color:var(--gold)">${g.reviews.meta}/10</b></td>
+              <td>${g.unitsSold.toLocaleString()}</td>
+              <td style="color:var(--green)"><b>${formatMoney(g.revenueNet)}</b></td>
+              <td>${g.awardsWon.length ? g.awardsWon.map(a => `<span class="tag ok">${a}</span>`).join('') : '—'}</td>
+            </tr>
+          `;
+        }).join('')}
       </tbody>
     </table>
-  ` : '<p>Chưa có tựa game nào phát hành.</p>';
+  ` : '<p style="color:var(--muted)">Chưa có tựa game nào phát hành.</p>';
+
+  const gotyHtml = st.gotyHistory.length ? st.gotyHistory.slice(0, 5).map(h => `
+    <div class="card" style="margin-top:8px;">
+      <h4>Năm ${h.year}</h4>
+      ${h.results.map(r => `
+        <div style="padding:3px 0;border-bottom:1px solid #263152;">
+          <b>${r.category}:</b> <span style="color:${r.playerWon ? 'var(--gold)' : '#e2e8f0'}">${r.winnerTitle}</span> <i>(${r.winnerStudio})</i>
+        </div>
+      `).join('')}
+    </div>
+  `).join('') : '<p style="color:var(--muted)">Chưa có kỳ trao giải nào diễn ra.</p>';
 
   const wikiEntries = Object.entries(st.studio.discoveredCombos);
   const wikiHtml = wikiEntries.length
     ? wikiEntries.map(([k, v]) => `<span class="tag ${v === 'gold' || v === 'cult_classic' ? 'ok' : ''}">${k}: ${v.toUpperCase()}</span>`).join('')
     : '<p style="color:var(--muted)">Phát hành game để mở khóa độ tương thích Combo trong Studio Wiki.</p>';
 
-  openModal('Lịch sử Phát hành, Doanh số & Studio Wiki', `
-    <h4>Danh sách Game đã phát hành</h4>
+  openModal('Lịch sử Phát hành, Bảng Vàng GOTY & Studio Wiki', `
+    <h4>Thư viện Game đã phát hành</h4>
     ${gamesHtml}
-    <h4 style="margin-top:14px;">Sổ tay Studio Wiki (Combo đã khám phá)</h4>
+    <h4 style="margin-top:16px;">Kết quả Giải thưởng hằng năm (5 năm gần nhất)</h4>
+    ${gotyHtml}
+    <h4 style="margin-top:16px;">Sổ tay Studio Wiki (Combo đã khám phá)</h4>
     <div style="margin-top:6px;">${wikiHtml}</div>
   `);
 }
 
 // ================= POPUP SỰ KIỆN TỰ ĐỘNG =================
 
-// Duyệt Đề xuất Nhân viên theo Thời kỳ (Hỗ trợ thoại AI động + fallback Offline)
-bus.on('PITCH_TRIGGERED', async ({ card, project: proj }) => {
+// Duyệt Đề xuất Nhân viên theo Thời kỳ
+bus.on('PITCH_TRIGGERED', async ({ card, project: proj, pitcher }) => {
   sfx.playPitchAlert();
 
   const st = store.getState();
   const eraIdx = st.clock.eraIndex;
-  const platName = DATA_PACK.platformsMap.get(proj.platformIds[0])?.name || 'PC';
+  const primaryPlat = DATA_PACK.platformsMap.get(proj.platformIds[0]);
+  const platName = primaryPlat?.name || 'PC';
   const genreName = DATA_PACK.genresMap.get(proj.genre)?.name || proj.genre;
+  const portraitUrl = pitcher ? canvas.sprites.getPortraitDataURL(pitcher, 'idle', !!primaryPlat?.is_vr) : '';
+  const speakerTitle = pitcher
+    ? `${pitcher.name} (Phòng ${pitcher.department.toUpperCase()} — Hạng ${pitcher.rank})`
+    : `Phòng ${card.department.toUpperCase()}`;
   const currentToken = ++activePitchToken;
 
   const html = `
-    <div class="alert-box info">
-      <b>Phòng ${card.department.toUpperCase()} đề xuất cho "${proj.title}" (Năm ${st.clock.year}):</b><br/>
-      <span id="pitch-dialogue-text">"${card.dialogue}"</span>
+    <div class="alert-box info pitch-hero">
+      ${portraitUrl ? `<img class="pixel-portrait lg" src="${portraitUrl}" alt="Nhân viên đề xuất" />` : ''}
+      <div>
+        <b style="color:var(--gold);font-size:15px;">${speakerTitle}</b><br/>
+        <small style="color:var(--muted)">Dự án "${proj.title}" • Năm ${st.clock.year}</small>
+        <p style="margin-top:8px;font-size:14px;" id="pitch-dialogue-text">"${card.dialogue}"</p>
+      </div>
     </div>
     <div>
       ${card.choices.map((ch, idx) => `
@@ -528,7 +611,6 @@ bus.on('PITCH_TRIGGERED', async ({ card, project: proj }) => {
     closeModal();
   }));
 
-  // Gọi AI tạo lời thoại cá nhân hóa theo tên game (nếu offline/chưa có API key sẽ giữ nguyên thoại gốc)
   const dynamicText = await resolvePitchDialogue(card, {
     gameTitle: proj.title,
     theme: proj.theme,
@@ -543,32 +625,63 @@ bus.on('PITCH_TRIGGERED', async ({ card, project: proj }) => {
   }
 });
 
-// Chốt giá bán & Công bố điểm 4 Tạp chí
+// Chốt Phát hành hoặc Hoãn 4 tuần dọn Bug + Xem trước Ảnh bìa Game
 bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
   sfx.playPitchAlert();
   const era = reviewSales.getCurrentEra();
+  const primaryPlat = DATA_PACK.platformsMap.get(proj.platformIds[0]);
   const alpha = proj.scale === 'indie' ? (era.index === 0 ? 1.0 : 0.40) : (proj.scale === 'aa' ? 0.70 : 1.0);
   const recPrice = Math.round(era.P_era * alpha);
+  const previewCover = boxArt.getBoxArtDataURL(proj, primaryPlat);
+
+  const bugWarning = proj.bugs >= 10
+    ? `<div class="alert-box">⚠ Cảnh báo: Dự án còn <b>${proj.bugs} Bug</b>! Nếu phát hành ngay sẽ bị tạp chí TechByte trừ điểm nặng${primaryPlat.is_vr ? ' và nguy cơ hoàn tiền 20% do say VR' : ''}. Nên chọn <b>Hoãn 4 tuần</b> để Dev + QA quét sạch lỗi.</div>`
+    : `<div class="alert-box info">✅ Dự án rất sạch lỗi (${proj.bugs} Bug), đã sẵn sàng lên kệ!</div>`;
 
   openModal(`Hoàn tất sản xuất: ${proj.title}`, `
-    <p>Dự án đã hoàn thiện với <b>${proj.bugs} Bug</b> còn tồn đọng và chỉ số Hype <b>${Math.round(proj.hype)}</b>.</p>
-    <div class="form-row" style="margin-top:10px;">
-      <div class="form-group">
-        <label>Chọn Giá bán lẻ (Khuyến nghị kỷ nguyên: $${recPrice})</label>
-        <input id="inp-release-price" type="number" min="5" max="100" value="${recPrice}" />
+    <div class="release-flex">
+      <img class="box-art-img" src="${previewCover}" alt="${proj.title}" />
+      <div style="flex:1;">
+        <p><b>Hệ máy:</b> ${proj.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ')}</p>
+        <p><b>Chỉ số Hype:</b> ${Math.round(proj.hype)}/100 | <b>Số lần đã hoãn:</b> ${proj.delayCount || 0}</p>
+        ${bugWarning}
+        <div class="form-row" style="margin-top:8px;">
+          <div class="form-group">
+            <label>Giá bán lẻ (Khuyến nghị: $${recPrice})</label>
+            <input id="inp-release-price" type="number" min="5" max="100" value="${recPrice}" />
+          </div>
+        </div>
       </div>
     </div>
-    <button class="px-btn primary" id="btn-confirm-release">📢 Phát hành & Nhận điểm Review</button>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+      <button class="px-btn" id="btn-delay-proj" style="flex:1;border-color:#38bdf8;">⏳ Hoãn 4 tuần để QA & Dev dọn Bug</button>
+      <button class="px-btn primary" id="btn-confirm-release" style="flex:1;">📢 Phát hành & Nhận điểm Review</button>
+    </div>
   `, true);
+
+  $('btn-delay-proj').addEventListener('click', () => {
+    sfx.playClickUI();
+    project.delayProject(4);
+    closeModal();
+  });
 
   $('btn-confirm-release').addEventListener('click', () => {
     const price = Math.max(5, Number($('inp-release-price').value) || recPrice);
     const rec = reviewSales.releaseProject(price);
+    const finalCover = boxArt.getBoxArtDataURL(rec, primaryPlat);
     sfx.playReviewScore(rec.reviews.meta);
 
     openModal(`Kết quả Đánh giá: ${rec.title}`, `
-      <div style="text-align:center;font-size:22px;color:var(--gold);margin-bottom:10px;">
-        METASCORE: ${rec.reviews.meta} / 10
+      <div class="release-flex" style="margin-bottom:10px;">
+        <img class="box-art-img" src="${finalCover}" alt="${rec.title}" />
+        <div style="flex:1;">
+          <div style="font-size:24px;color:var(--gold);font-weight:700;">METASCORE: ${rec.reviews.meta} / 10</div>
+          <div class="alert-box info" style="margin-top:6px;">
+            Độ khớp Combo: <b>${rec.synergy.toUpperCase()}</b> | Bug mở bán: <b>${rec.bugsAtLaunch}</b><br/>
+            Ước tính cầu thị trường: <b>~${rec.totalPotentialUnits.toLocaleString()} bản</b>
+            ${rec.isVR ? `<br/>Độ Êm VR (Comfort Rating): <b>${rec.vrComfort}/100</b> ${rec.vrRefundRate > 0 ? '(⚠ Gây chóng mặt: Hoàn tiền 20%!)' : '(✅ Rất mượt)'}` : ''}
+          </div>
+        </div>
       </div>
       <div class="card-grid">
         <div class="card"><h4>PixelWeekly (Gameplay)</h4><b style="font-size:18px">${rec.reviews.PW}/10</b></div>
@@ -576,11 +689,7 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
         <div class="card"><h4>StoryCraft (Cốt truyện/OST)</h4><b style="font-size:18px">${rec.reviews.SC}/10</b></div>
         <div class="card"><h4>GamerPulse (Thị hiếu)</h4><b style="font-size:18px">${rec.reviews.GP}/10</b></div>
       </div>
-      <div class="alert-box info" style="margin-top:10px;">
-        Độ khớp Combo: <b>${rec.synergy.toUpperCase()}</b> | Ước tính cầu thị trường: <b>~${rec.totalPotentialUnits.toLocaleString()} bản</b>
-        ${rec.isVR ? `<br/>Độ Êm VR (Comfort Rating): <b>${rec.vrComfort}/100</b> ${rec.vrRefundRate > 0 ? '(⚠ Gây chóng mặt: Hoàn tiền 20%!)' : '(✅ Rất mượt)'}` : ''}
-      </div>
-      <button class="px-btn accent" id="btn-done-review" style="width:100%;margin-top:8px;">Bắt đầu bán ra thị trường!</button>
+      <button class="px-btn accent" id="btn-done-review" style="width:100%;margin-top:12px;">Bắt đầu bán ra thị trường!</button>
     `, true);
 
     $('btn-done-review').addEventListener('click', () => {
@@ -590,25 +699,57 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
   });
 });
 
-// Lễ trao giải Game Of The Year hằng năm
+// Công bố Danh sách Đề cử GOTY trước lễ trao giải 1 tháng (Tháng 11)
+bus.on('GOTY_NOMINATIONS', ({ year, nominations }) => {
+  sfx.playPitchAlert();
+
+  const html = `
+    <div class="alert-box info">
+      📢 Ban tổ chức công bố danh sách các tựa game được đề cử cho giải <b>Game of the Year ${year}</b>! Lễ trao giải chính thức sẽ diễn ra vào cuối <b>Tháng 12/${year}</b>.
+    </div>
+    ${nominations.map(nom => `
+      <div class="card" style="margin-bottom:10px;">
+        <h4>${nom.category} <span class="tag">Thưởng ${formatMoney(nom.prize)}</span></h4>
+        <ul style="margin-left:18px;margin-top:4px;">
+          ${nom.contenders.map(c => `
+            <li style="margin:3px 0;color:${c.isPlayer ? 'var(--gold)' : '#f1f5f9'}">
+              <b>${c.name}</b> — <span>${c.studio}${c.isPlayer ? ' (Studio của bạn)' : ''}</span> (Điểm chuẩn: <b>${c.score}</b>)
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+    `).join('')}
+    <button class="px-btn primary" id="btn-close-nom" style="width:100%;margin-top:8px;">Tiếp tục sang Tháng 12/${year}</button>
+  `;
+
+  openModal(`📋 Đề cử Game Of The Year ${year} (Trước giải 1 tháng)`, html, true);
+  $('btn-close-nom').addEventListener('click', () => {
+    sfx.playClickUI();
+    closeModal();
+  });
+});
+
+// Lễ trao giải Game Of The Year chính thức hằng năm (Tháng 12)
 bus.on('GOTY_CEREMONY', ({ year, results }) => {
   const wonAny = results.some(r => r.playerWon);
   sfx.playGOTYFanfare(wonAny);
 
   openModal(`🏆 LỄ TRAO GIẢI GAME OF THE YEAR ${year}`, `
     <table class="px-table">
-      <thead><tr><th>Hạng mục</th><th>Người chiến thắng</th><th>Tiền thưởng</th></tr></thead>
+      <thead><tr><th>Hạng mục</th><th>Game Thắng giải</th><th>Hãng phát triển</th><th>Các đề cử khác</th><th>Tiền thưởng</th></tr></thead>
       <tbody>
         ${results.map(r => `
-          <tr style="${r.playerWon ? 'background:rgba(244,198,57,0.18);' : ''}">
+          <tr style="${r.playerWon ? 'background:rgba(251,191,36,0.16);' : ''}">
             <td><b>${r.category}</b></td>
-            <td style="color:${r.playerWon ? 'var(--gold)' : 'var(--muted)'}">${r.winner}</td>
-            <td>${r.prize ? formatMoney(r.prize) : '—'}</td>
+            <td style="color:${r.playerWon ? 'var(--gold)' : '#f8fafc'};font-weight:700;">${r.winnerTitle}</td>
+            <td style="color:${r.playerWon ? 'var(--gold)' : 'var(--muted)'}">${r.winnerStudio}</td>
+            <td><small style="color:var(--muted)">${r.runnerUps.join(' • ') || '—'}</small></td>
+            <td style="color:var(--green)"><b>${r.prize ? formatMoney(r.prize) : '—'}</b></td>
           </tr>
         `).join('')}
       </tbody>
     </table>
-    <button class="px-btn primary" id="btn-close-goty" style="width:100%;margin-top:12px;">Tiếp tục sang năm ${year + 1}</button>
+    <button class="px-btn primary" id="btn-close-goty" style="width:100%;margin-top:14px;">Tiếp tục sang năm ${year + 1}</button>
   `, true);
 
   $('btn-close-goty').addEventListener('click', () => {
