@@ -1,4 +1,6 @@
-// src/engine/MarketEngine.js (v1.2)
+// src/engine/MarketEngine.js (v1.6 — Thông báo Hệ máy Mới Đầu năm kèm Điều kiện)
+import { HEADCOUNT_RULES } from './ProjectEngine.js';
+
 export class MarketEngine {
   constructor(store, data, bus) {
     this.store = store;
@@ -10,6 +12,34 @@ export class MarketEngine {
     return this.data.platforms.filter(p =>
       year >= p.release_year && (p.discontinued_year === null || year <= p.discontinued_year + 2)
     );
+  }
+
+  /**
+   * Trả về danh sách hệ máy ra mắt trong đúng năm `year` kèm điều kiện mở khóa & vận hành
+   */
+  getNewYearPlatforms(year) {
+    return this.data.platforms
+      .filter(p => p.release_year === year)
+      .map(p => {
+        const reqCode = this.data.techMap.get(p.req_code_tech)?.name || p.req_code_tech;
+        const reqGfx = this.data.techMap.get(p.req_gfx_tech)?.name || p.req_gfx_tech;
+        const reqVr = p.req_vr_tech ? (this.data.techMap.get(p.req_vr_tech)?.name || p.req_vr_tech) : null;
+
+        return {
+          id: p.id,
+          name: p.name,
+          category: p.category,
+          isVR: !!p.is_vr,
+          releaseYear: p.release_year,
+          devKitCost: p.dev_kit_cost,
+          netMargin: Math.round(p.net_margin * 100),
+          peakShare: Math.round(p.peak_market_share * 100),
+          reqCode,
+          reqGfx,
+          reqVr,
+          headcountHint: `Indie: ≥${HEADCOUNT_RULES.indie.eng} Dev, ≥${HEADCOUNT_RULES.indie.art} Art | AA: ≥${HEADCOUNT_RULES.aa.eng} Dev, ≥${HEADCOUNT_RULES.aa.art} Art | AAA: ≥${HEADCOUNT_RULES.aaa.eng} Dev, ≥${HEADCOUNT_RULES.aaa.art} Art`
+        };
+      });
   }
 
   recalculateShares() {
@@ -50,22 +80,34 @@ export class MarketEngine {
       state.market.announcedPlatforms = ['atari_2600', 'apple_ii'];
     }
 
-    // Thông báo khi có hệ máy mới ra mắt
     for (const p of this.data.platforms) {
       if (year >= p.release_year && !state.market.announcedPlatforms.includes(p.id)) {
         state.market.announcedPlatforms.push(p.id);
-        const vrTag = p.is_vr ? ' [Nền tảng VR/XR]' : '';
-        const reqCode = this.data.techMap.get(p.req_code_tech)?.name || p.req_code_tech;
-        const reqVr = p.req_vr_tech ? ` + ${this.data.techMap.get(p.req_vr_tech)?.name || p.req_vr_tech}` : '';
-        if (p.release_year === year) {
-          state.news = `TIN NÓNG ${year}: Hệ máy ${p.name}${vrTag} ra mắt! Cần chứng chỉ: ${reqCode}${reqVr}.`;
-          this.bus.emit('TOAST', { text: `Hệ máy mới ra mắt: ${p.name}!`, kind: 'good' });
-        }
       }
     }
   }
 
-  // Tính Phạt Lỗi thời (Legacy Decay): 25% / 60% / 90%
+  /**
+   * Phát sự kiện thông báo đầu năm khi bước sang năm mới có hệ máy ra đời
+   */
+  announceNewYearPlatforms(year) {
+    const newPlats = this.getNewYearPlatforms(year);
+    if (!newPlats.length) return null;
+
+    const state = this.store.getState();
+    const names = newPlats.map(p => p.name).join(', ');
+    state.news = `ĐẦU NĂM ${year}: Thị trường đón nhận hệ máy mới [${names}]! Xem ngay điều kiện Dev Kit & Chứng chỉ.`;
+
+    this.bus.emit('TOAST', {
+      text: `Đầu năm ${year}: Ra mắt ${names}!`,
+      kind: 'good'
+    });
+
+    const payload = { year, platforms: newPlats };
+    this.bus.emit('NEW_YEAR_PLATFORMS', payload);
+    return payload;
+  }
+
   getLegacyInfo(platformId, year, isCrossGen = false) {
     const plat = this.data.platformsMap.get(platformId);
     if (!plat || !plat.successor_id) {

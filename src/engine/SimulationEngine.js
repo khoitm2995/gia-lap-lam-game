@@ -1,4 +1,4 @@
-// src/engine/SimulationEngine.js (v1.4 — Tích hợp Chi phí Điện nước/Vận hành + Đề cử T11 + GOTY T12)
+// src/engine/SimulationEngine.js (v1.6 — Thông báo Hệ máy Mới Đầu năm + Chi phí Vận hành + GOTY)
 const NAMES = [
   'Tuấn Anh', 'Hoàng Nam', 'Thảo Vy', 'Quốc Bảo', 'Ngọc Hân',
   'Gia Huy', 'Minh Thư', 'Đức Mạnh', 'Khánh Linh', 'Thanh Tùng',
@@ -32,15 +32,24 @@ export class SimulationEngine {
     const c = state.clock;
     c.totalWeeks++;
     c.week++;
+
+    let enteredNewYear = false;
     if (c.week > 4) {
       c.week = 1;
       c.month++;
       if (c.month > 12) {
         c.month = 1;
         c.year++;
+        enteredNewYear = true;
         for (const s of state.staff) s.yearsAtCompany++;
       }
       this._onNewMonth();
+      if (enteredNewYear) {
+        const announced = this.market.announceNewYearPlatforms(c.year);
+        if (announced) {
+          state.meta.pausedByModal = true;
+        }
+      }
     }
 
     for (const s of state.staff) {

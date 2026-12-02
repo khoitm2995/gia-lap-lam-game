@@ -1,5 +1,6 @@
-// src/render/OfficeCanvas.js (v1.4 — High-DPI Crisp Text + Sharp Pixel Art)
+// src/render/OfficeCanvas.js (v1.5 — High-DPI Crisp Text + Sharp Pixel Art + Tủ cúp GOTY)
 import { SpriteFactory } from './SpriteFactory.js';
+import { HardwareArtFactory } from './HardwareArtFactory.js';
 
 const DEPT_COLORS = {
   engineering: '#3b82f6',
@@ -17,8 +18,8 @@ export class OfficeCanvas {
     this.bus = bus;
     this.data = dataPack;
     this.sprites = new SpriteFactory();
+    this.hardwareArt = new HardwareArtFactory();
 
-    // Nâng độ phân giải nội bộ lên 960x540 để chữ cực nét, không bị vỡ pixel
     this.W = 960;
     this.H = 540;
     this.canvas.width = this.W;
@@ -33,7 +34,6 @@ export class OfficeCanvas {
   }
 
   _buildDeskLayout() {
-    // 12 vị trí bàn làm việc theo lưới Isometric cân đối trên sân khấu 960x540
     const coords = [
       { gx: 1.5, gy: 1.5 }, { gx: 3.3, gy: 1.5 }, { gx: 5.1, gy: 1.5 }, { gx: 6.9, gy: 1.5 },
       { gx: 1.5, gy: 3.5 }, { gx: 3.3, gy: 3.5 }, { gx: 5.1, gy: 3.5 }, { gx: 6.9, gy: 3.5 },
@@ -137,10 +137,10 @@ export class OfficeCanvas {
 
     ctx.clearRect(0, 0, this.W, this.H);
 
-    // 1. Nền phòng Isometric
+    // 1. Nền phòng Isometric & Tủ cúp GOTY Pixel chi tiết
     this._drawRoom(ctx, officeLvl, eraIdx);
 
-    // 2. Sắp xếp nhân viên theo chiều sâu Isometric (y tăng dần) để không bị đè hình
+    // 2. Sắp xếp nhân viên theo chiều sâu Isometric (y tăng dần)
     const visibleStaff = state.staff
       .slice(0, 12)
       .map(emp => {
@@ -149,7 +149,6 @@ export class OfficeCanvas {
       })
       .sort((a, b) => a.desk.y - b.desk.y);
 
-    // Vẽ bàn, nhân vật pixel sắc nét và bảng tên chữ nét căng
     for (const { emp, desk } of visibleStaff) {
       this._drawWorkstation(ctx, emp, desk, isWorking, eraIdx, isVRProject);
     }
@@ -178,7 +177,7 @@ export class OfficeCanvas {
     ctx.save();
     ctx.font = '600 13px "Segoe UI", Arial, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillStyle = 'rgba(203, 213, 225, 0.75)';
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.78)';
     ctx.fillText(`🏢 ${officeName}`, this.W - 18, this.H - 14);
     ctx.restore();
   }
@@ -239,7 +238,15 @@ export class OfficeCanvas {
     ctx.closePath();
     ctx.stroke();
 
-    // Trang trí: Chậu cây, Cửa sổ trời & Kệ cúp GOTY
+    // Tủ cúp GOTY Pixel chi tiết gắn trên tường trái
+    const trophies = this.store.getState().studio.gotyTrophies || 0;
+    const caseCanvas = this.hardwareArt.getTrophyCaseCanvas(trophies);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(caseCanvas, Math.round(pTop.x - 155), Math.round(pTop.y - 68), 96, 72);
+    ctx.restore();
+
+    // Trang trí: Chậu cây & Cửa sổ
     ctx.fillStyle = '#854d0e';
     ctx.fillRect(pTop.x - 10, pTop.y - 44, 20, 22);
     ctx.fillStyle = '#16a34a';
@@ -247,29 +254,15 @@ export class OfficeCanvas {
     ctx.fillStyle = '#4ade80';
     ctx.fillRect(pTop.x - 10, pTop.y - 76, 20, 12);
 
-    // Cửa sổ
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(pTop.x + 56, pTop.y - 54, 24, 32);
     ctx.fillRect(pTop.x + 86, pTop.y - 40, 24, 32);
-
-    // Kệ cúp GOTY (nếu đã đạt giải)
-    const trophies = this.store.getState().studio.gotyTrophies || 0;
-    if (trophies > 0) {
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(pTop.x - 95, pTop.y - 26, 56, 7);
-      const count = Math.min(4, trophies);
-      for (let i = 0; i < count; i++) {
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(pTop.x - 90 + i * 13, pTop.y - 38, 8, 12);
-      }
-    }
   }
 
   _drawWorkstation(ctx, emp, desk, isWorking, eraIdx, isVRProject) {
     const isTraining = !!emp.training;
     const isTired = emp.stamina < 30;
 
-    // 1. Nhân vật Pixel 32x32 phóng to 2x (64x64px) sắc cạnh
     if (!isTraining) {
       let frame = 'idle';
       if (isTired) frame = 'tired';
@@ -282,7 +275,6 @@ export class OfficeCanvas {
       ctx.restore();
     }
 
-    // 2. Bàn làm việc
     ctx.fillStyle = '#784824';
     ctx.fillRect(desk.x - 34, desk.y - 10, 68, 16);
     ctx.fillStyle = '#573317';
@@ -291,21 +283,17 @@ export class OfficeCanvas {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(desk.x - 34, desk.y - 10, 68, 26);
 
-    // 3. Màn hình máy tính theo kỷ nguyên
     if (eraIdx <= 1) {
-      // CRT dày thập niên 70-80
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(desk.x - 14, desk.y - 28, 28, 20);
       ctx.fillStyle = isWorking && !isTraining ? '#22c55e' : '#334155';
       ctx.fillRect(desk.x - 10, desk.y - 25, 20, 14);
     } else if (eraIdx <= 3) {
-      // Màn hình phẳng LCD
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(desk.x - 18, desk.y - 30, 36, 20);
       ctx.fillStyle = isWorking && !isTraining ? '#38bdf8' : '#0f172a';
       ctx.fillRect(desk.x - 15, desk.y - 27, 30, 14);
     } else {
-      // Màn hình đôi siêu rộng RGB (GĐ 5-7)
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(desk.x - 24, desk.y - 32, 48, 22);
       ctx.fillStyle = isWorking && !isTraining ? '#818cf8' : '#1e293b';
@@ -315,7 +303,6 @@ export class OfficeCanvas {
       ctx.strokeRect(desk.x - 24, desk.y - 32, 48, 22);
     }
 
-    // 4. Bảng tên nhân viên độ phân giải cao (Chữ nét căng, có chấm màu phòng ban)
     const label = isTraining ? `${emp.name} (Đi học)` : emp.name;
     ctx.save();
     ctx.font = 'bold 12px "Segoe UI", Arial, sans-serif';
@@ -325,7 +312,6 @@ export class OfficeCanvas {
     const pillX = Math.round(desk.x - pillW / 2);
     const pillY = Math.round(desk.y + 18);
 
-    // Nền thẻ tên bo góc tối màu tương phản cao
     ctx.fillStyle = 'rgba(11, 15, 28, 0.92)';
     this._roundRect(ctx, pillX, pillY, pillW, pillH, 5);
     ctx.fill();
@@ -334,13 +320,11 @@ export class OfficeCanvas {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Chấm tròn màu phòng ban bên trái tên
     ctx.fillStyle = isTraining ? '#38bdf8' : (DEPT_COLORS[emp.department] || '#cbd5e1');
     ctx.beginPath();
     ctx.arc(pillX + 10, pillY + pillH / 2, 3.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Chữ tên nhân vật sắc nét
     ctx.fillStyle = isTraining ? '#7dd3fc' : '#f8fafc';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';

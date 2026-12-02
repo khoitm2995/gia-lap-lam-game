@@ -1,4 +1,4 @@
-// src/main.js (v1.4 — Đầy đủ tích hợp Chi phí Sản xuất & Điện nước/Vận hành)
+// src/main.js (v1.6 — Thông báo Hệ máy Mới Đầu năm + HardwareArt + BoxArt + Cân bằng Kinh tế)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -7,6 +7,7 @@ import { ReviewSalesEngine } from './engine/ReviewSalesEngine.js';
 import { SimulationEngine } from './engine/SimulationEngine.js';
 import { OfficeCanvas } from './render/OfficeCanvas.js';
 import { BoxArtFactory } from './render/BoxArtFactory.js';
+import { HardwareArtFactory } from './render/HardwareArtFactory.js';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { resolvePitchDialogue } from './services/PitchDialogueService.js';
 
@@ -22,6 +23,7 @@ const reviewSales = new ReviewSalesEngine(store, DATA_PACK, market, bus);
 const sim = new SimulationEngine(store, DATA_PACK, market, project, reviewSales, bus);
 const canvas = new OfficeCanvas(document.getElementById('office-canvas'), store, bus, DATA_PACK);
 const boxArt = new BoxArtFactory();
+const hwArt = new HardwareArtFactory();
 const loop = new GameLoop(store, sim, canvas);
 
 // ================= DOM & MODAL HELPERS =================
@@ -210,9 +212,11 @@ function showCreateProjectModal() {
       <div id="plat-checkboxes" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
         ${ownedPlats.map((p, idx) => {
           const share = ((st.market.platformShares[p.id] || 0) * 100).toFixed(1);
-          return `<label class="tag ${p.is_vr ? 'vr' : ''}" style="cursor:pointer;padding:5px 9px;">
-            <input type="checkbox" value="${p.id}" ${idx === 0 ? 'checked' : ''} style="width:auto;margin-right:5px;"/>
-            ${p.name} (${share}%)
+          const miniArt = hwArt.getPlatformArtDataURL(p);
+          return `<label class="tag ${p.is_vr ? 'vr' : ''}" style="cursor:pointer;padding:5px 9px;display:inline-flex;align-items:center;gap:6px;">
+            <input type="checkbox" value="${p.id}" ${idx === 0 ? 'checked' : ''} style="width:auto;margin:0;"/>
+            <img src="${miniArt}" alt="${p.name}" style="width:22px;height:22px;image-rendering:pixelated;border-radius:2px;"/>
+            <span>${p.name} (${share}%)</span>
           </label>`;
         }).join('')}
       </div>
@@ -472,7 +476,7 @@ function showStaffModal(activeTab = 'team') {
   }));
 }
 
-// 3. BẢNG SO SÁNH THỊ PHẦN & MUA DEV KIT
+// 3. BẢNG SO SÁNH THỊ PHẦN, HÌNH ẢNH HỆ MÁY & MUA DEV KIT
 function showMarketModal() {
   const st = store.getState();
   const activePlats = market.getActivePlatforms(st.clock.year)
@@ -485,9 +489,19 @@ function showMarketModal() {
     const reqCode = DATA_PACK.techMap.get(p.req_code_tech).name;
     const reqGfx = DATA_PACK.techMap.get(p.req_gfx_tech).name;
     const reqVr = p.req_vr_tech ? ` + ${DATA_PACK.techMap.get(p.req_vr_tech).name}` : '';
+    const artUrl = hwArt.getPlatformArtDataURL(p);
+
     return `
       <tr>
-        <td><b>${p.name}</b> ${p.is_vr ? '<span class="tag vr">VR/XR</span>' : ''}<br/><small style="color:var(--muted)">Ra mắt: ${p.release_year}</small></td>
+        <td>
+          <div class="plat-cell">
+            <img class="platform-art-img" src="${artUrl}" alt="${p.name}" />
+            <div>
+              <b>${p.name}</b> ${p.is_vr ? '<span class="tag vr">VR/XR</span>' : ''}<br/>
+              <small style="color:var(--muted)">Ra mắt: ${p.release_year}</small>
+            </div>
+          </div>
+        </td>
         <td><b>${sharePct}%</b><div class="progress-bar" style="height:8px;"><div class="progress-fill" style="width:${Math.min(100, sharePct * 2)}%"></div></div></td>
         <td><span class="tag ${leg.decay > 0 ? 'legacy' : 'ok'}">${leg.status}</span></td>
         <td><small>Code: ${reqCode}${reqVr}<br/>Art: ${reqGfx}</small></td>
@@ -625,7 +639,67 @@ function showHistoryModal() {
 
 // ================= POPUP SỰ KIỆN TỰ ĐỘNG =================
 
-// Duyệt Đề xuất Nhân viên theo Thời kỳ
+// Thông báo Đầu năm khi có hệ máy mới ra đời kèm điều kiện đầy đủ
+bus.on('NEW_YEAR_PLATFORMS', ({ year, platforms }) => {
+  sfx.playPitchAlert();
+  const st = store.getState();
+
+  const cardsHtml = platforms.map(p => {
+    const platObj = DATA_PACK.platformsMap.get(p.id);
+    const artUrl = hwArt.getPlatformArtDataURL(platObj);
+    const owned = st.studio.ownedDevKits.includes(p.id);
+
+    return `
+      <div class="card" style="margin-bottom:12px;">
+        <div class="plat-cell" style="margin-bottom:8px;">
+          <img class="platform-art-img" src="${artUrl}" alt="${p.name}" />
+          <div style="flex:1;">
+            <h4 style="margin:0;">${p.name} ${p.isVR ? '<span class="tag vr">VR/XR</span>' : `<span class="tag">${p.category.toUpperCase()}</span>`}</h4>
+            <small style="color:var(--muted)">Thị phần đỉnh tham chiếu: <b>${p.peakShare}%</b> • Biên lợi nhuận ròng: <b>${p.netMargin}%</b></small>
+          </div>
+        </div>
+        <div style="font-size:13px;line-height:1.55;">
+          • <b>Phí mua Dev Kit:</b> <b style="color:var(--gold)">${formatMoney(p.devKitCost)}</b> ${owned ? '<span class="tag ok">Đã sở hữu</span>' : ''}<br/>
+          • <b>Chứng chỉ Lập trình yêu cầu:</b> <span class="tag">${p.reqCode}</span>${p.reqVr ? ` + <span class="tag vr">${p.reqVr}</span>` : ''}<br/>
+          • <b>Chứng chỉ Đồ họa yêu cầu:</b> <span class="tag">${p.reqGfx}</span><br/>
+          • <b>Nhân sự tối thiểu theo quy mô:</b> <span style="color:var(--muted)">${p.headcountHint}</span>
+        </div>
+        ${!owned ? `
+          <button class="px-btn primary btn-quick-devkit" data-id="${p.id}" style="margin-top:10px;width:100%;">
+            🛒 Mua ngay Dev Kit ${p.name} (${formatMoney(p.devKitCost)})
+          </button>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+
+  openModal(`🆕 THÔNG BÁO HỆ MÁY MỚI ĐẦU NĂM ${year}`, `
+    <div class="alert-box info">
+      Bước sang <b>Năm ${year}</b>, ngành game xuất hiện nền tảng mới! Hãy kiểm tra kỹ <b>chứng chỉ cần đào tạo cho nhân sự</b> và <b>chi phí Dev Kit</b> trước khi lên kế hoạch làm game.
+    </div>
+    ${cardsHtml}
+    <button class="px-btn accent" id="btn-close-new-year" style="width:100%;margin-top:8px;">Đã nắm rõ điều kiện — Tiếp tục năm ${year}</button>
+  `, true);
+
+  modalBody.querySelectorAll('.btn-quick-devkit').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = sim.buyDevKit(btn.dataset.id);
+      if (r.ok) {
+        sfx.playCash();
+        btn.outerHTML = '<span class="tag ok" style="margin-top:8px;display:inline-block;">✅ Đã mua Dev Kit thành công</span>';
+      } else {
+        sfx.playClickUI();
+        bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+      }
+    });
+  });
+
+  $('btn-close-new-year').addEventListener('click', () => {
+    sfx.playClickUI();
+    closeModal();
+  });
+});
+
 bus.on('PITCH_TRIGGERED', async ({ card, project: proj, pitcher }) => {
   sfx.playPitchAlert();
 
@@ -679,7 +753,6 @@ bus.on('PITCH_TRIGGERED', async ({ card, project: proj, pitcher }) => {
   }
 });
 
-// Chốt Phát hành hoặc Hoãn 4 tuần dọn Bug + Xem trước Ảnh bìa Game
 bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
   sfx.playPitchAlert();
   const era = reviewSales.getCurrentEra();
@@ -753,7 +826,6 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
   });
 });
 
-// Công bố Danh sách Đề cử GOTY trước lễ trao giải 1 tháng (Tháng 11)
 bus.on('GOTY_NOMINATIONS', ({ year, nominations }) => {
   sfx.playPitchAlert();
 
@@ -783,7 +855,6 @@ bus.on('GOTY_NOMINATIONS', ({ year, nominations }) => {
   });
 });
 
-// Lễ trao giải Game Of The Year chính thức hằng năm (Tháng 12)
 bus.on('GOTY_CEREMONY', ({ year, results }) => {
   const wonAny = results.some(r => r.playerWon);
   sfx.playGOTYFanfare(wonAny);
@@ -812,7 +883,6 @@ bus.on('GOTY_CEREMONY', ({ year, results }) => {
   });
 });
 
-// Phá sản (Game Over)
 bus.on('GAME_OVER', () => {
   sfx.playCrisisFail();
   openModal('💀 PHÁ SẢN (GAME OVER)', `
