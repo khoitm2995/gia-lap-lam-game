@@ -1,4 +1,4 @@
-// src/main.js (v1.6 — Thông báo Hệ máy Mới Đầu năm + HardwareArt + BoxArt + Cân bằng Kinh tế)
+// src/main.js (v1.6.1 — Tích hợp sẵn Hệ máy Pixel chi tiết + Thông báo Đầu năm + GOTY + Kinh tế v1.4)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -7,7 +7,6 @@ import { ReviewSalesEngine } from './engine/ReviewSalesEngine.js';
 import { SimulationEngine } from './engine/SimulationEngine.js';
 import { OfficeCanvas } from './render/OfficeCanvas.js';
 import { BoxArtFactory } from './render/BoxArtFactory.js';
-import { HardwareArtFactory } from './render/HardwareArtFactory.js';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { resolvePitchDialogue } from './services/PitchDialogueService.js';
 
@@ -23,8 +22,173 @@ const reviewSales = new ReviewSalesEngine(store, DATA_PACK, market, bus);
 const sim = new SimulationEngine(store, DATA_PACK, market, project, reviewSales, bus);
 const canvas = new OfficeCanvas(document.getElementById('office-canvas'), store, bus, DATA_PACK);
 const boxArt = new BoxArtFactory();
-const hwArt = new HardwareArtFactory();
 const loop = new GameLoop(store, sim, canvas);
+
+// ================= BỘ VẼ HỆ MÁY PIXEL CHI TIẾT (TÍCH HỢP SẴN) =================
+const platformArtCache = new Map();
+
+function getPlatformArtDataURL(plat) {
+  if (!plat) return '';
+  const key = `${plat.id}|${plat.category}|${plat.is_vr ? 'vr' : 'std'}`;
+  if (platformArtCache.has(key)) return platformArtCache.get(key);
+
+  const W = 64;
+  const H = 64;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const O = '#151724';
+  ctx.fillStyle = '#1b2238';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#232c47';
+  ctx.fillRect(0, 46, W, 18);
+
+  // Bóng đổ pixel
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+  ctx.fillRect(10, 50, 46, 8);
+
+  if (plat.category === 'handheld' || plat.category === 'hybrid') {
+    const isSwitch = plat.id.includes('switch');
+    const isDeck = plat.id.includes('deck');
+    const bodyHi = isDeck ? '#334155' : '#e2e8f0';
+    const bodyMid = isDeck ? '#1e293b' : '#94a3b8';
+    const bodySh = isDeck ? '#0f172a' : '#64748b';
+
+    ctx.fillStyle = O;
+    ctx.fillRect(14, 8, 30, 44);
+    ctx.fillStyle = bodyMid;
+    ctx.fillRect(15, 9, 25, 42);
+    ctx.fillStyle = bodyHi;
+    ctx.fillRect(16, 10, 22, 3);
+    ctx.fillRect(16, 10, 3, 39);
+    ctx.fillStyle = bodySh;
+    ctx.fillRect(40, 10, 3, 41);
+
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(19, 14, 18, 15);
+    const scrBg = plat.id === 'game_boy' ? '#8bac0f' : isSwitch ? '#1d4ed8' : '#0ea5e9';
+    const scrDark = plat.id === 'game_boy' ? '#306230' : '#0f172a';
+    ctx.fillStyle = scrBg;
+    ctx.fillRect(21, 16, 14, 11);
+    ctx.fillStyle = scrDark;
+    ctx.fillRect(24, 19, 8, 5);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(17, 19, 1, 2);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(20, 34, 7, 3);
+    ctx.fillRect(22, 32, 3, 7);
+
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(32, 33, 3, 3);
+    ctx.fillRect(35, 36, 3, 3);
+
+    // 2 băng game màu sắc bên trái
+    const carts = [['#facc15', '#ca8a04'], ['#38bdf8', '#0284c7']];
+    carts.forEach(([cHi, cSh], idx) => {
+      const cx = 6 + idx * 4;
+      const cy = 36 + idx * 6;
+      ctx.fillStyle = O;
+      ctx.fillRect(cx, cy, 14, 13);
+      ctx.fillStyle = cHi;
+      ctx.fillRect(cx + 1, cy + 1, 10, 10);
+      ctx.fillStyle = cSh;
+      ctx.fillRect(cx + 11, cy + 1, 2, 11);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx + 3, cy + 3, 6, 4);
+    });
+  } else if (plat.is_vr || plat.category === 'vr') {
+    const visorCol = plat.id === 'virtual_boy' ? '#ef4444' : '#22d3ee';
+    const shellCol = plat.id === 'apple_vision_pro' ? '#e2e8f0' : '#334155';
+
+    ctx.fillStyle = O;
+    ctx.fillRect(10, 22, 44, 16);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(11, 23, 8, 14);
+    ctx.fillRect(45, 23, 8, 14);
+
+    ctx.fillStyle = shellCol;
+    ctx.fillRect(17, 19, 30, 22);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(18, 20, 28, 2);
+
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(20, 24, 24, 12);
+    ctx.fillStyle = visorCol;
+    ctx.fillRect(22, 26, 20, 8);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(24, 27, 4, 2);
+    ctx.fillRect(35, 27, 4, 2);
+  } else if (plat.category === 'pc') {
+    ctx.fillStyle = O;
+    ctx.fillRect(12, 13, 30, 24);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(13, 14, 28, 20);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(15, 16, 24, 15);
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(17, 18, 10, 2);
+    ctx.fillRect(17, 22, 16, 2);
+
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(23, 37, 8, 4);
+    ctx.fillRect(18, 41, 18, 3);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(11, 45, 24, 4);
+
+    ctx.fillStyle = O;
+    ctx.fillRect(45, 17, 12, 28);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(46, 18, 10, 26);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(48, 21, 3, 2);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(48, 26, 6, 2);
+  } else {
+    const id = plat.id;
+    const isBlack = id.includes('ps2') || id.includes('ps3') || id.includes('ps5') || id.includes('xbox');
+    const isGray = id.includes('nes') || id.includes('snes') || id.includes('ps1') || id.includes('n64');
+    const topCol = isBlack ? '#334155' : isGray ? '#cbd5e1' : '#92400e';
+    const sideCol = isBlack ? '#0f172a' : isGray ? '#64748b' : '#451a03';
+    const accent = id.includes('ps') ? '#3b82f6' : id.includes('xbox') ? '#22c55e' : '#ef4444';
+
+    ctx.fillStyle = O;
+    ctx.fillRect(14, 24, 38, 24);
+    ctx.fillStyle = topCol;
+    ctx.fillRect(15, 25, 36, 11);
+    ctx.fillStyle = sideCol;
+    ctx.fillRect(15, 36, 36, 11);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(16, 26, 34, 2);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(19, 39, 16, 4);
+    ctx.fillStyle = accent;
+    ctx.fillRect(43, 39, 4, 3);
+
+    ctx.fillStyle = O;
+    ctx.fillRect(7, 13, 18, 22);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(8, 14, 14, 19);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(22, 14, 2, 20);
+    ctx.fillStyle = accent;
+    ctx.fillRect(10, 17, 10, 8);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(12, 19, 6, 3);
+  }
+
+  ctx.strokeStyle = '#3b4973';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+
+  const url = c.toDataURL();
+  platformArtCache.set(key, url);
+  return url;
+}
 
 // ================= DOM & MODAL HELPERS =================
 const $ = (id) => document.getElementById(id);
@@ -212,7 +376,7 @@ function showCreateProjectModal() {
       <div id="plat-checkboxes" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
         ${ownedPlats.map((p, idx) => {
           const share = ((st.market.platformShares[p.id] || 0) * 100).toFixed(1);
-          const miniArt = hwArt.getPlatformArtDataURL(p);
+          const miniArt = getPlatformArtDataURL(p);
           return `<label class="tag ${p.is_vr ? 'vr' : ''}" style="cursor:pointer;padding:5px 9px;display:inline-flex;align-items:center;gap:6px;">
             <input type="checkbox" value="${p.id}" ${idx === 0 ? 'checked' : ''} style="width:auto;margin:0;"/>
             <img src="${miniArt}" alt="${p.name}" style="width:22px;height:22px;image-rendering:pixelated;border-radius:2px;"/>
@@ -489,7 +653,7 @@ function showMarketModal() {
     const reqCode = DATA_PACK.techMap.get(p.req_code_tech).name;
     const reqGfx = DATA_PACK.techMap.get(p.req_gfx_tech).name;
     const reqVr = p.req_vr_tech ? ` + ${DATA_PACK.techMap.get(p.req_vr_tech).name}` : '';
-    const artUrl = hwArt.getPlatformArtDataURL(p);
+    const artUrl = getPlatformArtDataURL(p);
 
     return `
       <tr>
@@ -646,7 +810,7 @@ bus.on('NEW_YEAR_PLATFORMS', ({ year, platforms }) => {
 
   const cardsHtml = platforms.map(p => {
     const platObj = DATA_PACK.platformsMap.get(p.id);
-    const artUrl = hwArt.getPlatformArtDataURL(platObj);
+    const artUrl = getPlatformArtDataURL(platObj);
     const owned = st.studio.ownedDevKits.includes(p.id);
 
     return `

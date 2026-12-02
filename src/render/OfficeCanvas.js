@@ -1,6 +1,5 @@
-// src/render/OfficeCanvas.js (v1.5 — High-DPI Crisp Text + Sharp Pixel Art + Tủ cúp GOTY)
+// src/render/OfficeCanvas.js (v1.6.1 — Tích hợp sẵn Tủ cúp GOTY Pixel, không cần HardwareArtFactory.js)
 import { SpriteFactory } from './SpriteFactory.js';
-import { HardwareArtFactory } from './HardwareArtFactory.js';
 
 const DEPT_COLORS = {
   engineering: '#3b82f6',
@@ -18,7 +17,7 @@ export class OfficeCanvas {
     this.bus = bus;
     this.data = dataPack;
     this.sprites = new SpriteFactory();
-    this.hardwareArt = new HardwareArtFactory();
+    this.trophyCaseCache = new Map();
 
     this.W = 960;
     this.H = 540;
@@ -54,6 +53,111 @@ export class OfficeCanvas {
       x: Math.round(originX + (gx - gy) * tileW),
       y: Math.round(originY + (gx + gy) * tileH)
     };
+  }
+
+  _getTrophyCaseCanvas(trophyCount = 0) {
+    const bucket = Math.min(8, Math.max(0, trophyCount));
+    const key = `case_${bucket}`;
+    if (this.trophyCaseCache.has(key)) return this.trophyCaseCache.get(key);
+
+    const c = document.createElement('canvas');
+    c.width = 96;
+    c.height = 72;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const O = '#151724';
+    const W_LIGHT = '#b87a46';
+    const W_MID = '#8c552b';
+    const W_DARK = '#593318';
+
+    // Bóng đổ trên tường
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    ctx.fillRect(10, 12, 80, 56);
+
+    // Khung tủ gỗ có viền đậm & highlight
+    ctx.fillStyle = O;
+    ctx.fillRect(6, 6, 80, 58);
+    ctx.fillStyle = W_MID;
+    ctx.fillRect(8, 8, 76, 54);
+    ctx.fillStyle = W_LIGHT;
+    ctx.fillRect(8, 8, 76, 3);
+    ctx.fillRect(8, 8, 3, 54);
+    ctx.fillStyle = W_DARK;
+    ctx.fillRect(8, 59, 76, 3);
+    ctx.fillRect(81, 8, 3, 54);
+
+    // 2 ngăn tủ kính
+    const shelves = [
+      { x: 13, y: 13, w: 66, h: 19 },
+      { x: 13, y: 37, w: 66, h: 20 }
+    ];
+
+    shelves.forEach((sh, sIdx) => {
+      ctx.fillStyle = O;
+      ctx.fillRect(sh.x - 1, sh.y - 1, sh.w + 2, sh.h + 2);
+      ctx.fillStyle = '#192038';
+      ctx.fillRect(sh.x, sh.y, sh.w, sh.h);
+      ctx.fillStyle = '#2d3b66';
+      ctx.fillRect(sh.x, sh.y, sh.w, 3);
+      ctx.fillStyle = W_LIGHT;
+      ctx.fillRect(sh.x, sh.y + sh.h - 3, sh.w, 3);
+
+      const perShelf = sIdx === 0 ? Math.min(4, bucket) : Math.max(0, bucket - 4);
+      for (let i = 0; i < perShelf; i++) {
+        const tx = sh.x + 8 + i * 15;
+        const ty = sh.y + sh.h - 16;
+        const isGold = (sIdx * 4 + i) % 3 !== 2;
+        this._drawPixelTrophy(ctx, tx, ty, isGold ? 'gold' : 'silver', O);
+      }
+
+      // Ánh sáng phản chiếu trên kính
+      ctx.fillStyle = 'rgba(147, 197, 253, 0.16)';
+      ctx.fillRect(sh.x + 4, sh.y + 4, 10, sh.h - 8);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.fillRect(sh.x + 6, sh.y + 5, 2, sh.h - 10);
+    });
+
+    // Biển GOTY HALL
+    ctx.fillStyle = O;
+    ctx.fillRect(30, 58, 36, 10);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(31, 59, 34, 8);
+    ctx.fillStyle = '#18181b';
+    ctx.font = 'bold 6px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('GOTY HALL', 48, 65);
+
+    this.trophyCaseCache.set(key, c);
+    return c;
+  }
+
+  _drawPixelTrophy(ctx, x, y, tier, outline) {
+    const main = tier === 'gold' ? '#fbbf24' : '#e2e8f0';
+    const hi = tier === 'gold' ? '#fef08a' : '#ffffff';
+    const sh = tier === 'gold' ? '#b45309' : '#64748b';
+
+    ctx.fillStyle = outline;
+    ctx.fillRect(x, y + 10, 10, 4);
+    ctx.fillStyle = sh;
+    ctx.fillRect(x + 1, y + 11, 8, 2);
+
+    ctx.fillStyle = outline;
+    ctx.fillRect(x + 1, y + 1, 8, 7);
+    ctx.fillRect(x - 1, y + 2, 2, 4);
+    ctx.fillRect(x + 9, y + 2, 2, 4);
+
+    ctx.fillStyle = main;
+    ctx.fillRect(x + 2, y + 2, 4, 5);
+    ctx.fillStyle = hi;
+    ctx.fillRect(x + 2, y + 2, 2, 3);
+    ctx.fillStyle = sh;
+    ctx.fillRect(x + 5, y + 3, 1, 4);
+
+    ctx.fillStyle = main;
+    ctx.fillRect(x + 4, y + 8, 2, 2);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(x + 3, y - 1, 4, 2);
   }
 
   _bindEvents() {
@@ -137,10 +241,8 @@ export class OfficeCanvas {
 
     ctx.clearRect(0, 0, this.W, this.H);
 
-    // 1. Nền phòng Isometric & Tủ cúp GOTY Pixel chi tiết
     this._drawRoom(ctx, officeLvl, eraIdx);
 
-    // 2. Sắp xếp nhân viên theo chiều sâu Isometric (y tăng dần)
     const visibleStaff = state.staff
       .slice(0, 12)
       .map(emp => {
@@ -153,12 +255,10 @@ export class OfficeCanvas {
       this._drawWorkstation(ctx, emp, desk, isWorking, eraIdx, isVRProject);
     }
 
-    // 3. Bong bóng ý tưởng (Click được)
     for (const b of this.bubbles) {
       this._drawBubble(ctx, b);
     }
 
-    // 4. Hạt điểm bay lên
     for (const p of this.particles) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, p.ttl / 1000));
@@ -172,7 +272,6 @@ export class OfficeCanvas {
       ctx.restore();
     }
 
-    // 5. Nhãn tên văn phòng góc dưới phải
     const officeName = this.data?.officeLevels[officeLvl - 1]?.name || `Văn phòng Cấp ${officeLvl}`;
     ctx.save();
     ctx.font = '600 13px "Segoe UI", Arial, sans-serif';
@@ -189,7 +288,6 @@ export class OfficeCanvas {
     const pBottom = this._toIso(gridSize, gridSize);
     const pLeft = this._toIso(0, gridSize);
 
-    // Tường trái
     ctx.fillStyle = eraIdx >= 4 ? '#1e2640' : '#25293e';
     ctx.beginPath();
     ctx.moveTo(pLeft.x, pLeft.y);
@@ -199,7 +297,6 @@ export class OfficeCanvas {
     ctx.closePath();
     ctx.fill();
 
-    // Tường phải
     ctx.fillStyle = eraIdx >= 4 ? '#181f36' : '#1e2236';
     ctx.beginPath();
     ctx.moveTo(pTop.x, pTop.y);
@@ -209,7 +306,6 @@ export class OfficeCanvas {
     ctx.closePath();
     ctx.fill();
 
-    // Sàn gạch caro Isometric
     for (let gx = 0; gx < gridSize; gx++) {
       for (let gy = 0; gy < gridSize; gy++) {
         const c1 = this._toIso(gx, gy);
@@ -227,7 +323,6 @@ export class OfficeCanvas {
       }
     }
 
-    // Viền sàn
     ctx.strokeStyle = '#3f4b73';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -238,15 +333,15 @@ export class OfficeCanvas {
     ctx.closePath();
     ctx.stroke();
 
-    // Tủ cúp GOTY Pixel chi tiết gắn trên tường trái
+    // Tủ cúp GOTY Pixel chi tiết trên tường
     const trophies = this.store.getState().studio.gotyTrophies || 0;
-    const caseCanvas = this.hardwareArt.getTrophyCaseCanvas(trophies);
+    const caseCanvas = this._getTrophyCaseCanvas(trophies);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(caseCanvas, Math.round(pTop.x - 155), Math.round(pTop.y - 68), 96, 72);
     ctx.restore();
 
-    // Trang trí: Chậu cây & Cửa sổ
+    // Chậu cây & Cửa sổ
     ctx.fillStyle = '#854d0e';
     ctx.fillRect(pTop.x - 10, pTop.y - 44, 20, 22);
     ctx.fillStyle = '#16a34a';
