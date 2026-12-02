@@ -1,4 +1,4 @@
-// src/engine/SimulationEngine.js (v1.2)
+// src/engine/SimulationEngine.js (v1.4 — Tích hợp Chi phí Điện nước/Vận hành + Đề cử T11 + GOTY T12)
 const NAMES = [
   'Tuấn Anh', 'Hoàng Nam', 'Thảo Vy', 'Quốc Bảo', 'Ngọc Hân',
   'Gia Huy', 'Minh Thư', 'Đức Mạnh', 'Khánh Linh', 'Thanh Tùng',
@@ -43,7 +43,6 @@ export class SimulationEngine {
       this._onNewMonth();
     }
 
-    // 1. Cập nhật Đào tạo & Hồi phục Stamina
     for (const s of state.staff) {
       if (s.training) {
         s.training.weeksLeft--;
@@ -55,26 +54,20 @@ export class SimulationEngine {
       }
     }
 
-    // 2. Xử lý Dự án game & Hợp đồng gia công
     const era = this.reviewSales.getCurrentEra();
     this.project.processProjectWeek(era);
     this._processContracts();
-
-    // 3. Doanh số tuần của các game đã bán
     this.reviewSales.processWeeklySales();
 
-    // 4. Chốt sổ cuối tháng (Tuần 4)
     if (c.week === 4) {
       this._processMonthlyFinance();
 
-      // Trước lễ trao giải 1 tháng (Tháng 11): Công bố danh sách đề cử GOTY
       if (c.month === 11) {
         const nomData = this.reviewSales.prepareGOTYNominations();
         state.meta.pausedByModal = true;
         this.bus.emit('GOTY_NOMINATIONS', nomData);
       }
 
-      // Lễ trao giải chính thức hằng năm (Tháng 12)
       if (c.month === 12) {
         const ceremony = this.reviewSales.runGOTYCeremony();
         if (ceremony) {
@@ -110,6 +103,8 @@ export class SimulationEngine {
 
     const totalSalaries = state.staff.reduce((sum, s) => sum + this.getStaffSalary(s), 0);
     const rent = Math.round(office.baseRent * era.I_era);
+    const staffUtility = state.staff.length * 180;
+    const utilities = Math.round(((office.baseUtilities ?? 300) + staffUtility) * era.I_era);
 
     let loanPayment = 0;
     for (let i = state.finance.loans.length - 1; i >= 0; i--) {
@@ -119,7 +114,7 @@ export class SimulationEngine {
       if (l.monthsLeft <= 0) state.finance.loans.splice(i, 1);
     }
 
-    const totalCost = totalSalaries + rent + loanPayment;
+    const totalCost = totalSalaries + rent + utilities + loanPayment;
     state.finance.cash -= totalCost;
     state.finance.lastMonthNet = -totalCost;
 

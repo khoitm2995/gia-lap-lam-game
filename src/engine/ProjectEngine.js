@@ -1,8 +1,8 @@
-// src/engine/ProjectEngine.js (v1.1)
+// src/engine/ProjectEngine.js (v1.4 — Tích hợp Chi phí Sản xuất + Dọn Bug + Chống lặp Pitch)
 export const HEADCOUNT_RULES = {
-  indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14 },
-  aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24 },
-  aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36 }
+  indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500 },
+  aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000 },
+  aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 55000 }
 };
 
 export class ProjectEngine {
@@ -53,11 +53,25 @@ export class ProjectEngine {
 
   startProject({ title, scale, theme, genre, mechanic, platformIds, isPortFrom = null }) {
     const state = this.store.getState();
-    const rule = HEADCOUNT_RULES[scale];
+    const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
+    const era = this.data.erasConfig.eras[state.clock.eraIndex];
     const primaryPlat = this.data.platformsMap.get(platformIds[0]);
 
-    const portMult = isPortFrom ? (primaryPlat.is_vr ? 0.55 : 0.35) : 1.0;
-    const totalWeeks = Math.max(6, Math.round(rule.baseWeeks * portMult * (1 + (platformIds.length - 1) * 0.25)));
+    const portMult = isPortFrom ? (primaryPlat?.is_vr ? 0.55 : 0.35) : 1.0;
+    const crossGenMult = 1 + Math.max(0, platformIds.length - 1) * 0.25;
+    const baseDevCost = rule.baseDevCost ?? 1500;
+    const devCost = Math.round(baseDevCost * era.I_era * portMult * crossGenMult);
+
+    if (state.finance.cash < devCost) {
+      this.bus.emit('TOAST', {
+        text: `Không đủ tiền mặt! Cần $${devCost.toLocaleString()} chi phí sản xuất dự án.`,
+        kind: 'warn'
+      });
+      return false;
+    }
+
+    state.finance.cash -= devCost;
+    const totalWeeks = Math.max(6, Math.round(rule.baseWeeks * portMult * crossGenMult));
 
     state.activeProject = {
       id: `proj_${Date.now()}`,
@@ -68,6 +82,7 @@ export class ProjectEngine {
       mechanic,
       platformIds,
       isPortFrom,
+      devCost,
       totalWeeks,
       weeksElapsed: 0,
       delayCount: 0,
@@ -85,14 +100,19 @@ export class ProjectEngine {
       lockArtAward: false,
       extraWeeks: 0,
       triggeredMilestones: [],
+      usedPitchIds: [],
+      currentPitchCardId: null,
       startYear: state.clock.year
     };
 
-    this.bus.emit('TOAST', { text: `Bắt đầu sản xuất "${state.activeProject.title}" (${totalWeeks} tuần)!`, kind: 'good' });
+    this.bus.emit('TOAST', {
+      text: `Bắt đầu làm "${state.activeProject.title}" (${totalWeeks} tuần • Phí SX -$${devCost.toLocaleString()})!`,
+      kind: 'good'
+    });
     this.bus.emit('STATE_CHANGED', state);
+    return true;
   }
 
-  // Hoãn lịch phát hành thêm 4 tuần để chuyển sang Polish Mode (dọn sạch Bug)
   delayProject(extraWeeks = 4) {
     const state = this.store.getState();
     const proj = state.activeProject;
@@ -124,6 +144,8 @@ export class ProjectEngine {
     const proj = state.activeProject;
     if (!proj) return;
 
+    if (!Array.isArray(proj.usedPitchIds)) proj.usedPitchIds = [];
+
     const primaryPlat = this.data.platformsMap.get(proj.platformIds[0]);
     let weeklyCode = 0;
     let optSum = 0;
@@ -138,7 +160,6 @@ export class ProjectEngine {
 
       if (emp.department === 'engineering' && !qualified) continue;
 
-      // CHẾ ĐỘ HOÃN LỊCH DỌN BUG (POLISH MODE)
       if (proj.isPolishMode) {
         if (emp.department === 'qa') {
           const fixed = Math.max(2, Math.round((emp.stats.qa / 6.5) * kStamina));
@@ -166,7 +187,6 @@ export class ProjectEngine {
         continue;
       }
 
-      // CHẾ ĐỘ SẢN XUẤT BÌNH THƯỜNG
       const kTech = qualified ? 1.0 : 0.5;
       let pillar = null;
       let delta = 0;
@@ -210,7 +230,6 @@ export class ProjectEngine {
       }
     }
 
-    // Chỉ phát sinh Bug mới trong giai đoạn sản xuất chính
     if (!proj.isPolishMode) {
       const avgOpt = engCount > 0 ? optSum / engCount : 25;
       const cleanCoderBonus = state.staff.some(s => !s.training && s.traits.includes('clean_coder')) ? 0.72 : 1.0;
@@ -218,7 +237,6 @@ export class ProjectEngine {
       proj.bugs += newBugs;
     }
 
-    // Sinh Bong bóng Ý tưởng ngẫu nhiên (35% mỗi tuần)
     if (Math.random() < 0.35) {
       const working = state.staff.filter(s => !s.training);
       if (working.length) {
@@ -232,13 +250,13 @@ export class ProjectEngine {
     proj.weeksElapsed++;
     const pct = Math.min(100, Math.floor((proj.weeksElapsed / proj.totalWeeks) * 100));
 
-    // Mốc Đề xuất nhân viên (chọn đúng nhân sự trong phòng ban để hiện chân dung)
     if (!proj.isPortFrom && !proj.isPolishMode) {
       for (const m of [20, 50, 80]) {
         if (pct >= m && !proj.triggeredMilestones.includes(m)) {
           proj.triggeredMilestones.push(m);
-          const card = this._pickPitchCard(m, state.clock.eraIndex, primaryPlat.category);
+          const card = this._pickPitchCard(proj, m, state.clock.eraIndex, primaryPlat.category);
           if (card) {
+            proj.currentPitchCardId = card.id;
             const pitcher = this._pickPitcherStaff(card.department);
             state.meta.pausedByModal = true;
             this.bus.emit('PITCH_TRIGGERED', { card, project: proj, pitcher });
@@ -289,6 +307,12 @@ export class ProjectEngine {
     const proj = state.activeProject;
     if (!proj) return;
 
+    if (!Array.isArray(proj.usedPitchIds)) proj.usedPitchIds = [];
+    if (proj.currentPitchCardId && !proj.usedPitchIds.includes(proj.currentPitchCardId)) {
+      proj.usedPitchIds.push(proj.currentPitchCardId);
+    }
+    proj.currentPitchCardId = null;
+
     if (choice.timeMod) {
       proj.totalWeeks = Math.max(proj.weeksElapsed + 1, Math.round(proj.totalWeeks * (1 + choice.timeMod)));
     }
@@ -333,13 +357,26 @@ export class ProjectEngine {
     return active[0] || staff[0] || null;
   }
 
-  _pickPitchCard(milestone, eraIndex, platCategory) {
-    const candidates = this.data.pitchCards.filter(c =>
+  _pickPitchCard(proj, milestone, eraIndex, platCategory) {
+    const used = new Set(proj.usedPitchIds || []);
+
+    let candidates = this.data.pitchCards.filter(c =>
       c.milestone === milestone &&
       eraIndex >= c.minEra &&
       eraIndex <= c.maxEra &&
-      c.categories.includes(platCategory)
+      c.categories.includes(platCategory) &&
+      !used.has(c.id)
     );
+
+    if (!candidates.length) {
+      candidates = this.data.pitchCards.filter(c =>
+        eraIndex >= c.minEra &&
+        eraIndex <= c.maxEra &&
+        c.categories.includes(platCategory) &&
+        !used.has(c.id)
+      );
+    }
+
     if (!candidates.length) return null;
     return candidates[Math.floor(Math.random() * candidates.length)];
   }

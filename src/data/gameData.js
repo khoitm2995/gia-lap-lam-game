@@ -1,15 +1,15 @@
-// src/data/gameData.js
+// src/data/gameData.js (v1.4 — Cân bằng M_era & baseUtilities + Đầy đủ thẻ Pitch)
 export const DATA_PACK = {
   erasConfig: {
-    starting_cash: { casual: 75000, normal: 35000, hardcore: 20000 },
+    starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 },
     eras: [
-      { id: 'era_1', index: 0, name: 'GĐ 1: Khai hoang 8-bit', start_year: 1977, end_year: 1984, I_era: 1.0, P_era: 20, T_era: 100, M_era: 120000, unlocked_scales: ['indie'] },
-      { id: 'era_2', index: 1, name: 'GĐ 2: Hoàng kim Pixel', start_year: 1985, end_year: 1993, I_era: 1.5, P_era: 35, T_era: 260, M_era: 350000, unlocked_scales: ['indie', 'aa'] },
-      { id: 'era_3', index: 2, name: 'GĐ 3: Cách mạng 3D', start_year: 1994, end_year: 2005, I_era: 2.3, P_era: 45, T_era: 650, M_era: 950000, unlocked_scales: ['indie', 'aa', 'aaa'] },
-      { id: 'era_4', index: 3, name: 'GĐ 4: HD, Mobile & DLC', start_year: 2006, end_year: 2015, I_era: 3.5, P_era: 55, T_era: 1500, M_era: 2100000, unlocked_scales: ['indie', 'aa', 'aaa'] },
-      { id: 'era_5', index: 4, name: 'GĐ 5: Hybrid & VR', start_year: 2016, end_year: 2022, I_era: 4.8, P_era: 60, T_era: 3200, M_era: 3600000, unlocked_scales: ['indie', 'aa', 'aaa'] },
-      { id: 'era_6', index: 5, name: 'GĐ 6: Khủng hoảng AAA & XR', start_year: 2023, end_year: 2026, I_era: 6.5, P_era: 70, T_era: 5800, M_era: 4500000, unlocked_scales: ['indie', 'aa', 'aaa'] },
-      { id: 'era_7', index: 6, name: 'GĐ 7: Endgame Tương lai', start_year: 2027, end_year: 9999, I_era: 6.5, P_era: 75, T_era: 5800, M_era: 5000000, unlocked_scales: ['indie', 'aa', 'aaa'] }
+      { id: 'era_1', index: 0, name: 'GĐ 1: Khai hoang 8-bit', start_year: 1977, end_year: 1984, I_era: 1.0, P_era: 20, T_era: 115, M_era: 22000, unlocked_scales: ['indie'] },
+      { id: 'era_2', index: 1, name: 'GĐ 2: Hoàng kim Pixel', start_year: 1985, end_year: 1993, I_era: 1.5, P_era: 35, T_era: 280, M_era: 110000, unlocked_scales: ['indie', 'aa'] },
+      { id: 'era_3', index: 2, name: 'GĐ 3: Cách mạng 3D', start_year: 1994, end_year: 2005, I_era: 2.3, P_era: 45, T_era: 680, M_era: 480000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_4', index: 3, name: 'GĐ 4: HD, Mobile & DLC', start_year: 2006, end_year: 2015, I_era: 3.5, P_era: 55, T_era: 1550, M_era: 1350000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_5', index: 4, name: 'GĐ 5: Hybrid & VR', start_year: 2016, end_year: 2022, I_era: 4.8, P_era: 60, T_era: 3300, M_era: 2600000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_6', index: 5, name: 'GĐ 6: Khủng hoảng AAA & XR', start_year: 2023, end_year: 2026, I_era: 6.5, P_era: 70, T_era: 5900, M_era: 3600000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_7', index: 6, name: 'GĐ 7: Endgame Tương lai', start_year: 2027, end_year: 9999, I_era: 6.5, P_era: 75, T_era: 5900, M_era: 4200000, unlocked_scales: ['indie', 'aa', 'aaa'] }
     ]
   },
 
@@ -24,10 +24,10 @@ export const DATA_PACK = {
   },
 
   officeLevels: [
-    { level: 1, name: 'Nhà kho / Gara', maxStaff: 4, baseRent: 400, upgradeCost: 0 },
-    { level: 2, name: 'Văn phòng Thuê', maxStaff: 12, baseRent: 2000, upgradeCost: 45000 },
-    { level: 3, name: 'Tầng Cao ốc', maxStaff: 30, baseRent: 8500, upgradeCost: 220000 },
-    { level: 4, name: 'Studio Campus', maxStaff: 60, baseRent: 32000, upgradeCost: 950000 }
+    { level: 1, name: 'Nhà kho / Gara', maxStaff: 4, baseRent: 800, baseUtilities: 250, upgradeCost: 0 },
+    { level: 2, name: 'Văn phòng Thuê', maxStaff: 12, baseRent: 3500, baseUtilities: 1100, upgradeCost: 55000 },
+    { level: 3, name: 'Tầng Cao ốc', maxStaff: 30, baseRent: 14000, baseUtilities: 4200, upgradeCost: 260000 },
+    { level: 4, name: 'Studio Campus', maxStaff: 60, baseRent: 48000, baseUtilities: 15000, upgradeCost: 1100000 }
   ],
 
   techTree: [
@@ -179,8 +179,17 @@ export const DATA_PACK = {
       title: 'Cấu trúc Bản đồ: Tuyến tính hay Thế giới Mở?',
       dialogue: 'Thị trường đang rất để ý quy mô bản đồ. Ta làm tuyến tính cô đọng hay bung Thế giới Mở đầy nhiệm vụ phụ?',
       choices: [
-        { id: 'linear', label: 'Tuyến tính chặt chẽ, ít Bug (Hồi sinh mạnh ở GĐ 6)', timeMod: 0, bugDelta: -5, hypeDelta: 0, audienceMult: 1.0, morale: 6, eraMods: [{ PW: 0.5 }, { PW: 0.5 }, { PW: 0.4 }, { GP: -0.4 }, { PW: 0.2 }, { PW: 0.6, GP: 0.4 }, { PW: 0.5 }] },
+        { id: 'linear', label: 'Tuyến tính chặt chẽ, ít Bug (Hồi sinh mạnh ở GĐ 6)', timeMod: 0, bugDelta: -5, hypeDelta: 0, audienceMult: 1.0, morale: 6, eraMods: [{ PW: 0.5 }, { PW: 0.5 }, { PW: 0.4 }, { GP: -0.4 }, { PW: 0.2 }, { GP: 0.6, GP: 0.4 }, { PW: 0.5 }] },
         { id: 'open_world', label: 'Thế giới Mở rộng lớn (+25% thời gian, siêu lời GĐ 3-4, rủi ro GĐ 6)', timeMod: 0.25, bugDelta: 16, hypeDelta: 18, audienceMult: 1.25, morale: -5, eraMods: [{ TB: -2.0 }, { TB: -1.5 }, { GP: 0.9, PW: 0.6 }, { GP: 1.0, PW: 0.5 }, { GP: 0.2, PW: -0.4 }, { GP: -1.0, PW: -0.8 }, { GP: -0.8, PW: -0.6 }] }
+      ]
+    },
+    {
+      id: 'pitch_fps_vs_visuals', department: 'engineering', milestone: 20, minEra: 2, maxEra: 6, categories: ['console', 'pc', 'hybrid', 'vr'],
+      title: 'Ưu tiên Tốc độ Khung hình (FPS) hay Hiệu ứng Nặng?',
+      dialogue: 'Khi viết engine khung cảnh, sếp muốn tụi em khóa tốc độ khung hình cực mượt và ít lỗi, hay dồn lực đẩy hiệu ứng hình ảnh cao nhất?',
+      choices: [
+        { id: 'perf_first', label: 'Ưu tiên Khung hình mượt & Ít lỗi (-6 Bug, tăng điểm kỹ thuật GĐ 4-7 & VR)', timeMod: 0.04, bugDelta: -6, hypeDelta: 3, audienceMult: 1.08, morale: 8, vrComfortDelta: 14, eraMods: [{}, {}, { TB: 0.2 }, { TB: 0.5, GP: 0.3 }, { TB: 0.7, GP: 0.5 }, { TB: 0.9, GP: 0.6 }, { TB: 0.9, GP: 0.6 }] },
+        { id: 'visual_heavy', label: 'Dồn sức Hiệu ứng & Độ phân giải (+8% thời gian, +6 Bug, mạnh GĐ 3-4)', timeMod: 0.08, bugDelta: 6, hypeDelta: 10, audienceMult: 1.12, morale: 5, vrComfortDelta: -10, eraMods: [{}, {}, { TB: 0.7, GP: 0.4 }, { TB: 0.6 }, { TB: -0.3, GP: -0.4 }, { TB: -0.6, GP: -0.5 }, { TB: -0.5, GP: -0.4 }] }
       ]
     },
 
@@ -192,6 +201,15 @@ export const DATA_PACK = {
       choices: [
         { id: 'yes_egg', label: 'Duyệt giấu Trứng Phục Sinh (+1 tuần, hồi sinh doanh số Tuần 3)', timeMod: 0.08, bugDelta: 4, hypeDelta: 5, audienceMult: 1.0, morale: 14, easterEgg: true, eraMods: [{ PW: 0.3 }, { PW: 0.4 }, { PW: 0.4, GP: 0.3 }, { GP: 0.4 }, { GP: 0.5 }, { GP: 0.5 }, { GP: 0.5 }] },
         { id: 'no_egg', label: 'Từ chối để giữ đúng tiến độ (-5 Morale)', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: -5, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+    {
+      id: 'pitch_chiptune_hook', department: 'design', milestone: 50, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Đầu tư Giai điệu Nhạc nền (Chiptune / OST)',
+      dialogue: 'Phần nhạc nền hiện tại khá đơn giản. Sếp có muốn dành thêm chút thời gian viết giai điệu bắt tai để người chơi ngân nga mãi không quên không?',
+      choices: [
+        { id: 'catchy_hook', label: 'Duyệt viết Giai điệu Bắt tai (+6% thời gian, +6 Hype, mạnh ở GĐ 1-3)', timeMod: 0.06, bugDelta: 0, hypeDelta: 6, audienceMult: 1.06, morale: 9, eraMods: [{ SC: 0.6, GP: 0.3 }, { SC: 0.7, GP: 0.4 }, { SC: 0.6, GP: 0.3 }, { SC: 0.4 }, { SC: 0.4 }, { SC: 0.4 }, { SC: 0.4 }] },
+        { id: 'minimal_sfx', label: 'Chỉ giữ tiếng bíp/hiệu ứng gọn nhẹ để tiết kiệm thời gian (-4% thời gian)', timeMod: -0.04, bugDelta: 0, hypeDelta: 0, audienceMult: 0.98, morale: 2, eraMods: [{ SC: 0.1 }, { SC: -0.2 }, { SC: -0.4 }, { SC: -0.5 }, { SC: -0.4 }, { SC: -0.4 }, { SC: -0.4 }] }
       ]
     },
     {
@@ -244,12 +262,30 @@ export const DATA_PACK = {
       ]
     },
     {
+      id: 'pitch_rom_bug_polish', department: 'engineering', milestone: 80, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Tối ưu Dung lượng & Ép Bug Trước Đóng Gói',
+      dialogue: 'Sắp chốt bản hoàn thiện rồi sếp ơi! Tụi em có thể dành thêm 10% thời gian nén dung lượng và ép sạch lỗi vặt trước khi xuất bản.',
+      choices: [
+        { id: 'squeeze_clean', label: 'Duyệt Nén & Ép Bug (+10% thời gian, -7 Bug, cộng TechByte & GamerPulse)', timeMod: 0.10, bugDelta: -7, hypeDelta: 4, audienceMult: 1.06, morale: 6, eraMods: [{ TB: 0.5, GP: 0.2 }, { TB: 0.5, GP: 0.3 }, { TB: 0.4 }, { TB: 0.4 }, { TB: 0.5 }, { TB: 0.6 }, { TB: 0.6 }] },
+        { id: 'ship_as_is', label: 'Giữ nguyên bản hiện tại để ra mắt đúng lịch (+3 Hype, +2 Bug)', timeMod: 0, bugDelta: 2, hypeDelta: 3, audienceMult: 1.0, morale: 3, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+    {
       id: 'pitch_drm_pc', department: 'engineering', milestone: 80, minEra: 2, maxEra: 6, categories: ['pc'],
       title: 'Bảo vệ Bản quyền (DRM) trên PC',
       dialogue: 'Bản PC có nguy cơ bị bẻ khóa ngay ngày đầu. Ta nên gắn DRM chạy ngầm hạng nặng hay thả tự do không DRM?',
       choices: [
         { id: 'heavy_drm', label: 'Gắn DRM Hạng nặng (+18% doanh thu chặn lậu, tụt FPS ở GĐ 5-6)', timeMod: 0.03, bugDelta: 6, hypeDelta: -8, audienceMult: 1.18, morale: -4, eraMods: [{}, {}, { TB: -0.2 }, { TB: -0.3 }, { TB: -1.0, GP: -0.6 }, { TB: -1.2, GP: -0.8 }, { TB: -1.0, GP: -0.7 }] },
         { id: 'no_drm', label: 'Tuyên bố Không DRM — Tin tưởng game thủ (+14 Hype, mất ít doanh thu ở GĐ 3)', timeMod: 0, bugDelta: 0, hypeDelta: 14, audienceMult: 0.92, morale: 10, eraMods: [{}, {}, { GP: 0.2 }, { GP: 0.4 }, { GP: 0.7 }, { GP: 0.8 }, { GP: 0.8 }] }
+      ]
+    },
+    {
+      id: 'pitch_mod_support', department: 'engineering', milestone: 80, minEra: 2, maxEra: 6, categories: ['pc', 'hybrid'],
+      title: 'Mở Hỗ trợ Mod & Công cụ Cộng đồng?',
+      dialogue: 'Mã nguồn cấu trúc khá sạch, tụi em có thể mở thêm bộ công cụ Mod cho người chơi tự làm màn/skin. Sếp có đồng ý không?',
+      choices: [
+        { id: 'open_mods', label: 'Mở Hỗ trợ Mod (+8% thời gian code, +12 Hype & kéo dài vòng đời bán)', timeMod: 0.08, bugDelta: 3, hypeDelta: 12, audienceMult: 1.14, morale: 10, extraWeeks: 6, eraMods: [{}, {}, { GP: 0.1 }, { GP: 0.4 }, { GP: 0.7 }, { GP: 0.8 }, { GP: 0.8 }] },
+        { id: 'closed_code', label: 'Khóa kín mã nguồn để tập trung bản gốc', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: 2, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
       ]
     },
     {

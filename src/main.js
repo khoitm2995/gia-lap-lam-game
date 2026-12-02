@@ -1,8 +1,8 @@
-// src/main.js (v1.2)
+// src/main.js (v1.4 — Đầy đủ tích hợp Chi phí Sản xuất & Điện nước/Vận hành)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
-import { ProjectEngine } from './engine/ProjectEngine.js';
+import { ProjectEngine, HEADCOUNT_RULES } from './engine/ProjectEngine.js';
 import { ReviewSalesEngine } from './engine/ReviewSalesEngine.js';
 import { SimulationEngine } from './engine/SimulationEngine.js';
 import { OfficeCanvas } from './render/OfficeCanvas.js';
@@ -167,6 +167,14 @@ function showCreateProjectModal() {
   const era = DATA_PACK.erasConfig.eras[st.clock.eraIndex];
   const ownedPlats = st.studio.ownedDevKits.map(id => DATA_PACK.platformsMap.get(id));
 
+  const calcDevCost = (scale, pids, isPort = false, primaryPlat = null) => {
+    const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
+    const baseCost = rule.baseDevCost ?? 1500;
+    const portMult = isPort ? (primaryPlat?.is_vr ? 0.55 : 0.35) : 1.0;
+    const crossGenMult = 1 + Math.max(0, pids.length - 1) * 0.25;
+    return Math.round(baseCost * era.I_era * portMult * crossGenMult);
+  };
+
   const html = `
     <div class="form-row">
       <div class="form-group">
@@ -176,7 +184,10 @@ function showCreateProjectModal() {
       <div class="form-group">
         <label>Quy mô dự án</label>
         <select id="inp-scale">
-          ${era.unlocked_scales.map(s => `<option value="${s}">${s.toUpperCase()}</option>`).join('')}
+          ${era.unlocked_scales.map(s => {
+            const c = calcDevCost(s, [ownedPlats[0]?.id].filter(Boolean), false, ownedPlats[0]);
+            return `<option value="${s}">${s.toUpperCase()} (Phí nền ~${formatMoney(c)})</option>`;
+          }).join('')}
         </select>
       </div>
     </div>
@@ -195,7 +206,7 @@ function showCreateProjectModal() {
       </div>
     </div>
     <div class="form-group">
-      <label>Chọn Hệ máy đã mua Dev Kit (Có thể chọn nhiều để Cross-Gen)</label>
+      <label>Chọn Hệ máy đã mua Dev Kit (Có thể chọn nhiều để Cross-Gen — mỗi máy thêm +25% phí sản xuất)</label>
       <div id="plat-checkboxes" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
         ${ownedPlats.map((p, idx) => {
           const share = ((st.market.platformShares[p.id] || 0) * 100).toFixed(1);
@@ -206,6 +217,7 @@ function showCreateProjectModal() {
         }).join('')}
       </div>
     </div>
+    <div id="cost-preview-box" class="alert-box info"></div>
     <div id="validation-area"></div>
     <div style="margin-top:12px;display:flex;gap:10px;justify-content:flex-end;">
       <button class="px-btn primary" id="btn-launch-proj">🚀 Khởi tạo Dự án Mới</button>
@@ -218,6 +230,7 @@ function showCreateProjectModal() {
         <select id="port-plat-sel">${ownedPlats.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</select>
         <button class="px-btn accent" id="btn-start-port">🔄 Bắt đầu Port</button>
       </div>
+      <div id="port-cost-preview" style="margin-top:6px;font-size:12px;color:var(--muted);"></div>
     ` : ''}
   `;
 
@@ -226,11 +239,23 @@ function showCreateProjectModal() {
   const runValidation = () => {
     const scale = $('inp-scale').value;
     const pids = [...modalBody.querySelectorAll('#plat-checkboxes input:checked')].map(i => i.value);
+    const devCost = calcDevCost(scale, pids, false, null);
+    const enoughCash = st.finance.cash >= devCost;
+
+    $('cost-preview-box').className = enoughCash ? 'alert-box info' : 'alert-box';
+    $('cost-preview-box').innerHTML = `
+      💰 <b>Chi phí Sản xuất Dự án:</b> <span style="color:${enoughCash ? 'var(--gold)' : 'var(--red)'};font-weight:700;">${formatMoney(devCost)}</span>
+      (Hệ số kỷ nguyên <b>${era.I_era.toFixed(1)}x</b>${pids.length > 1 ? ` • Cross-Gen <b>${pids.length}</b> máy: <b>+${(pids.length - 1) * 25}%</b>` : ''})
+      • Quỹ hiện tại: <b>${formatMoney(st.finance.cash)}</b>
+      ${!enoughCash ? `<br/>⚠ Thiếu <b>${formatMoney(devCost - st.finance.cash)}</b> để khởi tạo dự án này!` : ''}
+    `;
+
     const res = project.validateProjectStart(scale, pids);
     $('validation-area').innerHTML = res.ok
       ? `<div class="alert-box info">✅ Đủ điều kiện công nghệ lập trình & đồ họa để khởi tạo!</div>`
       : `<div class="alert-box">⛔ CHƯA ĐỦ ĐIỀU KIỆN HỆ MÁY:<br/>${res.errors.map(e => `• ${e}`).join('<br/>')}</div>`;
-    $('btn-launch-proj').disabled = !res.ok;
+
+    $('btn-launch-proj').disabled = !res.ok || !enoughCash;
   };
 
   $('inp-scale').addEventListener('change', runValidation);
@@ -240,7 +265,7 @@ function showCreateProjectModal() {
   $('btn-launch-proj').addEventListener('click', () => {
     sfx.playClickUI();
     const pids = [...modalBody.querySelectorAll('#plat-checkboxes input:checked')].map(i => i.value);
-    project.startProject({
+    const started = project.startProject({
       title: $('inp-title').value,
       scale: $('inp-scale').value,
       theme: $('inp-theme').value,
@@ -248,21 +273,37 @@ function showCreateProjectModal() {
       mechanic: $('inp-mech').value,
       platformIds: pids
     });
-    closeModal();
+    if (started !== false) closeModal();
   });
 
   const btnPort = $('btn-start-port');
   if (btnPort) {
+    const portGameSel = $('port-game-sel');
+    const portPlatSel = $('port-plat-sel');
+    const portCostEl = $('port-cost-preview');
+
+    const updatePortCost = () => {
+      const oldGame = st.releasedGames.find(g => g.id === portGameSel.value);
+      const targetPlat = DATA_PACK.platformsMap.get(portPlatSel.value);
+      if (!oldGame || !targetPlat) return;
+      const pCost = calcDevCost(oldGame.scale, [targetPlat.id], true, targetPlat);
+      portCostEl.innerHTML = `Phí sản xuất bản Port sang <b>${targetPlat.name}</b>: <b>${formatMoney(pCost)}</b> (Quỹ hiện tại: <b>${formatMoney(st.finance.cash)}</b>)`;
+    };
+
+    portGameSel.addEventListener('change', updatePortCost);
+    portPlatSel.addEventListener('change', updatePortCost);
+    updatePortCost();
+
     btnPort.addEventListener('click', () => {
       sfx.playClickUI();
-      const oldGame = st.releasedGames.find(g => g.id === $('port-game-sel').value);
-      const targetPid = $('port-plat-sel').value;
+      const oldGame = st.releasedGames.find(g => g.id === portGameSel.value);
+      const targetPid = portPlatSel.value;
       const check = project.validateProjectStart(oldGame.scale, [targetPid]);
       if (!check.ok) {
         $('validation-area').innerHTML = `<div class="alert-box">⛔ KHÔNG THỂ PORT:<br/>${check.errors.join('<br/>')}</div>`;
         return;
       }
-      project.startProject({
+      const started = project.startProject({
         title: `${oldGame.title} (${DATA_PACK.platformsMap.get(targetPid).name})`,
         scale: oldGame.scale,
         theme: oldGame.theme,
@@ -271,19 +312,17 @@ function showCreateProjectModal() {
         platformIds: [targetPid],
         isPortFrom: oldGame
       });
-      closeModal();
+      if (started !== false) closeModal();
     });
   }
 }
 
-// Liệt kê các hệ máy yêu cầu chứng chỉ techId
 function getPlatformsByTech(techId) {
   return DATA_PACK.platforms
     .filter(p => p.req_code_tech === techId || p.req_gfx_tech === techId || p.req_vr_tech === techId)
     .map(p => p.name);
 }
 
-// Lấy danh sách chứng chỉ có thể học cho nhân viên hiện tại
 function getTrainableTechsForStaff(staff, currentYear) {
   const allowedBranches =
     staff.department === 'engineering' ? ['code', 'vr_xr'] :
@@ -474,17 +513,32 @@ function showMarketModal() {
   }));
 }
 
-// 4. HỢP ĐỒNG GIA CÔNG & VAY VỐN
+// 4. HỢP ĐỒNG GIA CÔNG, VAY VỐN & CHI PHÍ VẬN HÀNH HẰNG THÁNG
 function showFinanceModal() {
   const st = store.getState();
   const era = reviewSales.getCurrentEra();
   const office = DATA_PACK.officeLevels[st.studio.officeLevel - 1];
+
   const salaries = st.staff.reduce((s, e) => s + sim.getStaffSalary(e), 0);
   const rent = Math.round(office.baseRent * era.I_era);
+  const staffUtility = st.staff.length * 180;
+  const utilities = Math.round(((office.baseUtilities ?? 300) + staffUtility) * era.I_era);
+  const loanMonthly = st.finance.loans.reduce((sum, l) => sum + (l.monthlyPayment || 0), 0);
+  const fixedMonthly = salaries + rent + utilities + loanMonthly;
 
-  openModal('Tài chính, Hợp đồng Gia công & Vay vốn', `
+  openModal('Tài chính, Chi phí Vận hành, Hợp đồng Gia công & Vay vốn', `
     <div class="alert-box info">
-      Chi phí cố định hàng tháng: Lương <b>${formatMoney(salaries)}</b> + Thuê văn phòng <b>${formatMoney(rent)}</b> | Khoản vay đang trả: <b>${st.finance.loans.length}</b>
+      <div style="font-size:14px;margin-bottom:6px;">
+        📊 <b>Tổng chi phí cố định hằng tháng (Chốt cuối Tháng):</b>
+        <span style="color:var(--gold);font-weight:700;font-size:15px;">${formatMoney(fixedMonthly)}/tháng</span>
+        (≈ <b>${formatMoney(Math.round(fixedMonthly / 4))}/tuần</b>)
+      </div>
+      <div>
+        • Lương nhân sự (${st.staff.length} người): <b>${formatMoney(salaries)}</b><br/>
+        • Thuê mặt bằng (${office.name}): <b>${formatMoney(rent)}</b><br/>
+        • Điện nước, Internet & Server/Thiết bị (nền ${formatMoney(Math.round((office.baseUtilities ?? 300) * era.I_era))} + ${st.staff.length} nhân sự × ${formatMoney(Math.round(180 * era.I_era))}): <b style="color:var(--blue);">${formatMoney(utilities)}</b><br/>
+        • Trả gốc & lãi vay (${st.finance.loans.length} khoản): <b>${formatMoney(loanMonthly)}</b>
+      </div>
     </div>
     <h4>Hợp đồng Gia công (Kiếm tiền mặt nhanh chống kẹt tiền)</h4>
     <div class="card-grid">

@@ -1,4 +1,4 @@
-// src/engine/ReviewSalesEngine.js (v1.2)
+// src/engine/ReviewSalesEngine.js (v1.4 — Cân bằng Doanh số + Đề cử Tháng 11 + GOTY hằng năm)
 import { HEADCOUNT_RULES } from './ProjectEngine.js';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -38,22 +38,19 @@ export class ReviewSalesEngine {
     if (!proj) return null;
 
     const era = this.getCurrentEra();
-    const rule = HEADCOUNT_RULES[proj.scale];
+    const rule = HEADCOUNT_RULES[proj.scale] || HEADCOUNT_RULES.indie;
     const genreObj = this.data.genresMap.get(proj.genre);
     const primaryPlat = this.data.platformsMap.get(proj.platformIds[0]);
 
-    // 1. Chuẩn hóa 4 trụ cột về thang 10.0 với lũy thừa 0.65
     const pillars = {};
     for (const key of ['code', 'art', 'design', 'audio']) {
       const expected = era.T_era * rule.scaleFactor * genreObj.weights[key];
       pillars[key] = clamp(10 * Math.pow(Math.max(0.01, proj.points[key] / expected), 0.65), 1.0, 10.0);
     }
 
-    // Visual Floor: nếu không có nhân sự đạt chuẩn đồ họa hệ máy, khóa trần Art = 4.5
     const hasQualArt = state.staff.some(s => s.certifiedTechs.includes(primaryPlat.req_gfx_tech));
     if (!hasQualArt) pillars.art = Math.min(4.5, pillars.art);
 
-    // 2. Synergy & Cult Classic
     const comboMatch = this.data.combosConfig.known_combos.find(
       c => c.theme === proj.theme && c.genre === proj.genre && c.mechanic === proj.mechanic
     );
@@ -67,7 +64,6 @@ export class ReviewSalesEngine {
 
     state.studio.discoveredCombos[`${proj.theme} + ${genreObj.name} + ${proj.mechanic}`] = synTier;
 
-    // 3. Bug Penalty, Legacy Penalty & VR Comfort Rating
     const kStrict = primaryPlat.strict_qa ? 1.25 : 1.0;
     const bugPenalty = Math.min(4.0, 0.045 * proj.bugs * kStrict);
     const isCrossGen = proj.platformIds.length > 1;
@@ -95,14 +91,12 @@ export class ReviewSalesEngine {
 
     const noise = () => (Math.random() * 0.4 - 0.2);
 
-    // 4. Điểm 4 Tạp chí độc lập
     const PW = clamp((0.50 * pillars.design + 0.25 * pillars.code + 0.15 * pillars.art + 0.10 * pillars.audio) * kSyn + proj.pitchMods.PW - 0.5 * bugPenalty + noise(), 1.0, 10.0);
     const TB = clamp((0.45 * pillars.art + 0.40 * pillars.code + 0.10 * pillars.design + 0.05 * pillars.audio) + proj.pitchMods.TB - 1.4 * bugPenalty - oldGenPenalty - vrPenalty + noise(), 1.0, 10.0);
     const SC = clamp((0.45 * pillars.design + 0.35 * pillars.audio + 0.15 * pillars.art + 0.05 * pillars.code) * Math.sqrt(kSyn) + proj.pitchMods.SC - 0.3 * bugPenalty + noise(), 1.0, 10.0);
     const GP = clamp((0.35 * pillars.design + 0.30 * pillars.art + 0.20 * pillars.code + 0.15 * pillars.audio) * kSyn + proj.pitchMods.GP - 0.8 * bugPenalty - repeatPenalty - overpricePenalty + noise(), 1.0, 10.0);
     const metascore = Number(((PW + TB + SC + GP) / 4).toFixed(1));
 
-    // 5. Tổng Lượng Bản Bán Tiềm năng
     let activeShareSum = 0;
     let avgNetMargin = 0;
     for (const pid of proj.platformIds) {
@@ -135,7 +129,7 @@ export class ReviewSalesEngine {
       era.M_era * activeShareSum * kScale * fReview * fHype * fPrice * kComp * proj.audienceMult
     ));
 
-    const maxSaleWeeks = (metascore >= 9.0 ? 24 : metascore >= 7.5 ? 16 : 10) + proj.extraWeeks;
+    const maxSaleWeeks = (metascore >= 9.0 ? 20 : metascore >= 7.5 ? 14 : 9) + proj.extraWeeks;
 
     const record = {
       id: proj.id,
@@ -191,9 +185,10 @@ export class ReviewSalesEngine {
 
       let units = 0;
       if (g.weeksOnSale === 1) {
-        units = Math.round(0.30 * g.totalPotentialUnits * (isHoliday ? 1.35 : 1.0));
+        units = Math.round(0.32 * g.totalPotentialUnits * (isHoliday ? 1.35 : 1.0));
       } else {
-        const retention = 0.55 + 0.035 * g.reviews.meta;
+        // Cân bằng tốc độ giữ khách qua từng tuần để tránh lạm phát doanh thu sớm
+        const retention = 0.42 + 0.032 * g.reviews.meta;
         let boost = 0;
         if (g.easterEgg && g.weeksOnSale >= 3 && g.weeksOnSale <= 5) {
           boost += 0.45;
@@ -238,13 +233,9 @@ export class ReviewSalesEngine {
     const studio = this.data.rivalStudios[(year * 7 + catIdx * 3 + slotIdx) % this.data.rivalStudios.length];
     const titleBase = RIVAL_GAME_TITLES[(year * 5 + catIdx * 4 + slotIdx * 2) % RIVAL_GAME_TITLES.length];
     const suffix = year >= 2000 && slotIdx === 0 ? ` ${((year - 2000) % 5) + 2}` : '';
-    return {
-      studio,
-      gameTitle: `${titleBase}${suffix}`
-    };
+    return { studio, gameTitle: `${titleBase}${suffix}` };
   }
 
-  // Công bố Danh sách Đề cử trước lễ trao giải 1 tháng (Tuần 4 Tháng 11)
   prepareGOTYNominations() {
     const state = this.store.getState();
     const year = state.clock.year;
@@ -257,7 +248,6 @@ export class ReviewSalesEngine {
       const score1 = Number(clamp(cat.baseThreshold + ((year + cIdx) % 15) * 0.1, 6.8, 9.6).toFixed(1));
       const score2 = Number(clamp(score1 - 0.3 - (cIdx % 3) * 0.1, 6.2, 9.2).toFixed(1));
 
-      // Tìm game của người chơi tốt nhất cho hạng mục này
       let bestPlayerGame = null;
       let bestPlayerScore = 0;
       for (const g of eligible) {
@@ -282,25 +272,18 @@ export class ReviewSalesEngine {
 
       contenders.sort((a, b) => b.score - a.score);
 
-      return {
-        id: cat.id,
-        category: cat.name,
-        prize: cat.prize,
-        contenders
-      };
+      return { id: cat.id, category: cat.name, prize: cat.prize, contenders };
     });
 
     state.currentNominations = { year, nominations };
     return state.currentNominations;
   }
 
-  // Lễ trao giải chính thức hằng năm (Tuần 4 Tháng 12)
   runGOTYCeremony() {
     const state = this.store.getState();
     const year = state.clock.year;
     const era = this.getCurrentEra();
 
-    // Tái sử dụng danh sách đề cử đã công bố từ tháng 11 (hoặc tạo mới nếu chưa có)
     const nomPack = (state.currentNominations && state.currentNominations.year === year)
       ? state.currentNominations
       : this.prepareGOTYNominations();

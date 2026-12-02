@@ -1,98 +1,126 @@
-// src/render/OfficeCanvas.js
+// src/render/OfficeCanvas.js (v1.4 — High-DPI Crisp Text + Sharp Pixel Art)
 import { SpriteFactory } from './SpriteFactory.js';
 
-const W = 480;
-const H = 270;
-const TILE_W = 40;
-const TILE_H = 20;
-
-function iso(gx, gy, ox = 240, oy = 64) {
-  return {
-    x: Math.floor(ox + (gx - gy) * (TILE_W / 2)),
-    y: Math.floor(oy + (gx + gy) * (TILE_H / 2))
-  };
-}
+const DEPT_COLORS = {
+  engineering: '#3b82f6',
+  art: '#ec4899',
+  design: '#eab308',
+  audio: '#a855f7',
+  qa: '#22c55e'
+};
 
 export class OfficeCanvas {
-  constructor(canvas, store, bus, dataPack = null) {
+  constructor(canvas, store, bus, dataPack) {
     this.canvas = canvas;
-    this.canvas.width = W;
-    this.canvas.height = H;
     this.ctx = canvas.getContext('2d');
-    this.ctx.imageSmoothingEnabled = false;
-
     this.store = store;
     this.bus = bus;
     this.data = dataPack;
     this.sprites = new SpriteFactory();
 
-    this.particles = [];
-    this.bubbles = [];
-    this.animTime = 0;
+    // Nâng độ phân giải nội bộ lên 960x540 để chữ cực nét, không bị vỡ pixel
+    this.W = 960;
+    this.H = 540;
+    this.canvas.width = this.W;
+    this.canvas.height = this.H;
 
-    // 12 vị trí bàn trên sàn Isometric
-    this.deskSlots = [
-      [1, 1], [3, 1], [1, 3], [3, 3],
-      [5, 1], [5, 3], [1, 5], [3, 5],
-      [5, 5], [7, 1], [7, 3], [7, 5]
-    ];
+    this.bubbles = [];
+    this.particles = [];
+    this.animTimer = 0;
+    this.desks = this._buildDeskLayout();
 
     this._bindEvents();
   }
 
+  _buildDeskLayout() {
+    // 12 vị trí bàn làm việc theo lưới Isometric cân đối trên sân khấu 960x540
+    const coords = [
+      { gx: 1.5, gy: 1.5 }, { gx: 3.3, gy: 1.5 }, { gx: 5.1, gy: 1.5 }, { gx: 6.9, gy: 1.5 },
+      { gx: 1.5, gy: 3.5 }, { gx: 3.3, gy: 3.5 }, { gx: 5.1, gy: 3.5 }, { gx: 6.9, gy: 3.5 },
+      { gx: 1.5, gy: 5.5 }, { gx: 3.3, gy: 5.5 }, { gx: 5.1, gy: 5.5 }, { gx: 6.9, gy: 5.5 }
+    ];
+    return coords.map((c, idx) => {
+      const iso = this._toIso(c.gx, c.gy);
+      return { slot: idx, x: iso.x, y: iso.y };
+    });
+  }
+
+  _toIso(gx, gy) {
+    const originX = this.W / 2;
+    const originY = 128;
+    const tileW = 48;
+    const tileH = 24;
+    return {
+      x: Math.round(originX + (gx - gy) * tileW),
+      y: Math.round(originY + (gx + gy) * tileH)
+    };
+  }
+
   _bindEvents() {
-    this.bus.on('POINTS_GENERATED', ({ deskSlot, type, amount }) => {
-      const [gx, gy] = this.deskSlots[deskSlot % this.deskSlots.length];
-      const pos = iso(gx, gy);
-      const colors = { code: '#60a5fa', art: '#f472b6', design: '#f4c639', audio: '#c084fc', bug_fix: '#4ade80' };
-      const icons = { code: '</>', art: 'ART', design: 'DES', audio: '♪', bug_fix: 'FIX' };
-      this.particles.push({
-        x: pos.x + (Math.random() * 12 - 6),
-        y: pos.y - 24,
-        text: `${icons[type] || ''} +${amount}`,
-        color: colors[type] || '#fff',
-        life: 1150
+    this.bus.on('IDEA_BUBBLE_SPAWNED', (b) => {
+      const desk = this.desks[b.deskSlot % this.desks.length];
+      if (!desk) return;
+      this.bubbles.push({
+        ...b,
+        x: desk.x,
+        y: desk.y - 68,
+        ttl: 6000
       });
     });
 
-    this.bus.on('IDEA_BUBBLE_SPAWNED', (b) => {
-      const [gx, gy] = this.deskSlots[b.deskSlot % this.deskSlots.length];
-      const pos = iso(gx, gy);
-      this.bubbles.push({ ...b, x: pos.x, y: pos.y - 36, ttl: 6000, maxTtl: 6000 });
+    this.bus.on('POINTS_GENERATED', ({ deskSlot, type, amount }) => {
+      const desk = this.desks[deskSlot % this.desks.length];
+      if (!desk) return;
+      const colorMap = {
+        code: '#60a5fa',
+        art: '#f472b6',
+        design: '#fbbf24',
+        audio: '#c084fc',
+        bug_fix: '#4ade80'
+      };
+      this.particles.push({
+        x: desk.x + (Math.random() * 24 - 12),
+        y: desk.y - 52,
+        text: type === 'bug_fix' ? `-${amount} Bug` : `+${amount}`,
+        color: colorMap[type] || '#ffffff',
+        ttl: 1200
+      });
     });
 
     this.canvas.addEventListener('click', (e) => {
       const rect = this.canvas.getBoundingClientRect();
-      const vx = ((e.clientX - rect.left) / rect.width) * W;
-      const vy = ((e.clientY - rect.top) / rect.height) * H;
+      const scaleX = this.W / rect.width;
+      const scaleY = this.H / rect.height;
+      const mx = (e.clientX - rect.left) * scaleX;
+      const my = (e.clientY - rect.top) * scaleY;
+
       for (let i = this.bubbles.length - 1; i >= 0; i--) {
         const b = this.bubbles[i];
-        if (Math.hypot(vx - b.x, vy - b.y) <= 14) {
+        const dist = Math.hypot(mx - b.x, my - b.y);
+        if (dist <= 26) {
           this.bubbles.splice(i, 1);
           this.bus.emit('IDEA_BUBBLE_CLICKED', b);
-          return;
+          break;
         }
       }
     });
   }
 
   update(dt, speed) {
-    this.animTime += dt * (speed > 0 ? 1 : 0.25);
+    if (speed > 0) this.animTimer += dt * (0.7 + speed * 0.25);
 
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      this.particles[i].y -= (18 * dt) / 1000;
-      this.particles[i].life -= dt;
-      if (this.particles[i].life <= 0) this.particles.splice(i, 1);
+    for (let i = this.bubbles.length - 1; i >= 0; i--) {
+      this.bubbles[i].ttl -= dt;
+      if (this.bubbles[i].ttl <= 0) {
+        const expired = this.bubbles.splice(i, 1)[0];
+        this.bus.emit('IDEA_BUBBLE_EXPIRED', expired);
+      }
     }
 
-    if (speed > 0) {
-      for (let i = this.bubbles.length - 1; i >= 0; i--) {
-        this.bubbles[i].ttl -= dt;
-        if (this.bubbles[i].ttl <= 0) {
-          const expired = this.bubbles.splice(i, 1)[0];
-          this.bus.emit('IDEA_BUBBLE_EXPIRED', expired);
-        }
-      }
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      this.particles[i].y -= dt * 0.028;
+      this.particles[i].ttl -= dt;
+      if (this.particles[i].ttl <= 0) this.particles.splice(i, 1);
     }
   }
 
@@ -100,242 +128,264 @@ export class OfficeCanvas {
     const ctx = this.ctx;
     const state = this.store.getState();
     const eraIdx = state.clock.eraIndex;
-    const officeLv = state.studio.officeLevel;
+    const officeLvl = state.studio.officeLevel;
+    const isWorking = !!state.activeProject;
+    const primaryPlat = isWorking && this.data
+      ? this.data.platformsMap.get(state.activeProject.platformIds[0])
+      : null;
+    const isVRProject = !!primaryPlat?.is_vr;
 
-    // 1. Phông nền đổi tông nhẹ theo kỷ nguyên (Ấm 80s -> Hiện đại 2020s)
-    const bgByEra = ['#181624', '#161929', '#141b2d', '#131d2b', '#111a28', '#0f172a', '#0c1222'];
-    ctx.fillStyle = bgByEra[eraIdx] || '#141726';
-    ctx.fillRect(0, 0, W, H);
+    ctx.clearRect(0, 0, this.W, this.H);
 
-    // 2. Sàn Isometric + Tường sau văn phòng
-    const gridSize = officeLv === 1 ? 5 : officeLv === 2 ? 7 : 8;
-    this._drawBackWalls(ctx, gridSize, officeLv);
-    this._drawFloor(ctx, gridSize, officeLv);
+    // 1. Nền phòng Isometric
+    this._drawRoom(ctx, officeLvl, eraIdx);
 
-    // 3. Nội thất trang trí (Tủ cúp GOTY, Máy pha cà phê, Tủ Server)
-    this._drawTrophyShelf(ctx, state.studio.gotyTrophies);
-    this._drawOfficeProps(ctx, officeLv);
+    // 2. Sắp xếp nhân viên theo chiều sâu Isometric (y tăng dần) để không bị đè hình
+    const visibleStaff = state.staff
+      .slice(0, 12)
+      .map(emp => {
+        const desk = this.desks[emp.deskSlot % this.desks.length];
+        return { emp, desk };
+      })
+      .sort((a, b) => a.desk.y - b.desk.y);
 
-    // Kiểm tra dự án hiện tại có phải hệ máy VR không
-    const isVRProject = !!(state.activeProject && this.data &&
-      state.activeProject.platformIds.some(pid => this.data.platformsMap.get(pid)?.is_vr));
-
-    // 4. Vẽ Bàn + Nhân vật 32x32 sắp xếp đúng chiều sâu Isometric (gx + gy)
-    const visibleStaff = state.staff.slice(0, 12).map(emp => {
-      const [gx, gy] = this.deskSlots[emp.deskSlot % this.deskSlots.length];
-      return { emp, gx, gy, depth: gx + gy };
-    }).sort((a, b) => a.depth - b.depth);
-
-    for (const item of visibleStaff) {
-      const pos = iso(item.gx, item.gy);
-      this._drawDeskWithChar(ctx, pos.x, pos.y, item.emp, !!state.activeProject, eraIdx, isVRProject);
+    // Vẽ bàn, nhân vật pixel sắc nét và bảng tên chữ nét căng
+    for (const { emp, desk } of visibleStaff) {
+      this._drawWorkstation(ctx, emp, desk, isWorking, eraIdx, isVRProject);
     }
 
-    // 5. Bong bóng Ý tưởng & Hạt điểm bay lên
-    this._drawBubbles(ctx);
-    this._drawParticles(ctx);
+    // 3. Bong bóng ý tưởng (Click được)
+    for (const b of this.bubbles) {
+      this._drawBubble(ctx, b);
+    }
+
+    // 4. Hạt điểm bay lên
+    for (const p of this.particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.ttl / 1000));
+      ctx.font = 'bold 14px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = '#090c16';
+      ctx.lineWidth = 3;
+      ctx.strokeText(p.text, p.x, p.y);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.restore();
+    }
+
+    // 5. Nhãn tên văn phòng góc dưới phải
+    const officeName = this.data?.officeLevels[officeLvl - 1]?.name || `Văn phòng Cấp ${officeLvl}`;
+    ctx.save();
+    ctx.font = '600 13px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.75)';
+    ctx.fillText(`🏢 ${officeName}`, this.W - 18, this.H - 14);
+    ctx.restore();
   }
 
-  _drawBackWalls(ctx, gridSize, officeLv) {
-    const top = iso(0, 0);
-    const left = iso(0, gridSize);
-    const right = iso(gridSize, 0);
-    const wallH = 38;
+  _drawRoom(ctx, officeLvl, eraIdx) {
+    const gridSize = officeLvl === 1 ? 7 : officeLvl === 2 ? 8 : 9;
+    const pTop = this._toIso(0, 0);
+    const pRight = this._toIso(gridSize, 0);
+    const pBottom = this._toIso(gridSize, gridSize);
+    const pLeft = this._toIso(0, gridSize);
 
     // Tường trái
-    ctx.fillStyle = officeLv === 1 ? '#2c293d' : '#25304a';
+    ctx.fillStyle = eraIdx >= 4 ? '#1e2640' : '#25293e';
     ctx.beginPath();
-    ctx.moveTo(top.x, top.y - TILE_H / 2);
-    ctx.lineTo(left.x, left.y - TILE_H / 2);
-    ctx.lineTo(left.x, left.y - TILE_H / 2 - wallH);
-    ctx.lineTo(top.x, top.y - TILE_H / 2 - wallH);
+    ctx.moveTo(pLeft.x, pLeft.y);
+    ctx.lineTo(pTop.x, pTop.y);
+    ctx.lineTo(pTop.x, pTop.y - 84);
+    ctx.lineTo(pLeft.x, pLeft.y - 84);
     ctx.closePath();
     ctx.fill();
 
     // Tường phải
-    ctx.fillStyle = officeLv === 1 ? '#232033' : '#1e273e';
+    ctx.fillStyle = eraIdx >= 4 ? '#181f36' : '#1e2236';
     ctx.beginPath();
-    ctx.moveTo(top.x, top.y - TILE_H / 2);
-    ctx.lineTo(right.x, right.y - TILE_H / 2);
-    ctx.lineTo(right.x, right.y - TILE_H / 2 - wallH);
-    ctx.lineTo(top.x, top.y - TILE_H / 2 - wallH);
+    ctx.moveTo(pTop.x, pTop.y);
+    ctx.lineTo(pRight.x, pRight.y);
+    ctx.lineTo(pRight.x, pRight.y - 84);
+    ctx.lineTo(pTop.x, pTop.y - 84);
     ctx.closePath();
     ctx.fill();
 
-    // Cửa sổ nhỏ phát sáng trên tường phải
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(top.x + 26, top.y - 26, 22, 12);
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(top.x + 36, top.y - 26, 2, 12);
-  }
-
-  _drawFloor(ctx, gridSize, officeLv) {
-    const palA = ['#332e47', '#2b3552', '#26394f', '#2d4054'][officeLv - 1];
-    const palB = ['#2a263b', '#232c45', '#1f3042', '#253647'][officeLv - 1];
-
+    // Sàn gạch caro Isometric
     for (let gx = 0; gx < gridSize; gx++) {
       for (let gy = 0; gy < gridSize; gy++) {
-        const p = iso(gx, gy);
-        ctx.fillStyle = (gx + gy) % 2 === 0 ? palA : palB;
+        const c1 = this._toIso(gx, gy);
+        const c2 = this._toIso(gx + 1, gy);
+        const c3 = this._toIso(gx + 1, gy + 1);
+        const c4 = this._toIso(gx, gy + 1);
+        ctx.fillStyle = (gx + gy) % 2 === 0 ? '#2b314a' : '#23283d';
         ctx.beginPath();
-        ctx.moveTo(p.x, p.y - TILE_H / 2);
-        ctx.lineTo(p.x + TILE_W / 2, p.y);
-        ctx.lineTo(p.x, p.y + TILE_H / 2);
-        ctx.lineTo(p.x - TILE_W / 2, p.y);
+        ctx.moveTo(c1.x, c1.y);
+        ctx.lineTo(c2.x, c2.y);
+        ctx.lineTo(c3.x, c3.y);
+        ctx.lineTo(c4.x, c4.y);
         ctx.closePath();
         ctx.fill();
       }
     }
-  }
 
-  _drawDeskWithChar(ctx, x, y, emp, hasProject, eraIdx, isVRProject) {
-    // 1. Ghế xoay sau lưng nhân vật
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(x - 6, y - 8, 12, 10);
+    // Viền sàn
+    ctx.strokeStyle = '#3f4b73';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pTop.x, pTop.y);
+    ctx.lineTo(pRight.x, pRight.y);
+    ctx.lineTo(pBottom.x, pBottom.y);
+    ctx.lineTo(pLeft.x, pLeft.y);
+    ctx.closePath();
+    ctx.stroke();
 
-    // 2. Nhân vật Pixel Art 32x32 (vẽ chính giữa bàn)
-    if (!emp.training) {
-      let frame = 'idle';
-      if (emp.stamina < 30) {
-        frame = 'tired';
-      } else if (hasProject) {
-        frame = (Math.floor(this.animTime / 200 + emp.deskSlot) % 2 === 0) ? 'type1' : 'type2';
-      }
-      const sprite = this.sprites.getCharacterSprite(emp, frame, isVRProject && hasProject);
-      ctx.drawImage(sprite, Math.floor(x - 16), Math.floor(y - 28));
-    } else {
-      ctx.fillStyle = '#f4c639';
-      ctx.font = 'bold 7px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('🎓 ĐI HỌC', x, y - 16);
-    }
-
-    // 3. Mặt bàn gỗ phía trước (tạo chiều sâu như nhân vật đang ngồi sau bàn)
-    ctx.fillStyle = '#5c3d28';
-    ctx.fillRect(x - 14, y - 2, 28, 7);
-    ctx.fillStyle = '#8b5e3c';
-    ctx.fillRect(x - 14, y - 4, 28, 3);
-
-    // 4. Màn hình máy tính tiến hóa theo kỷ nguyên
-    const screenGlow = (hasProject && !emp.training)
-      ? (Math.floor(this.animTime / 350 + emp.deskSlot) % 2 === 0 ? '#6ee7b7' : '#38bdf8')
-      : '#334155';
-
-    if (eraIdx <= 2) {
-      // GĐ 1-3 (1977-2005): Màn hình CRT vỏ kem cổ điển
-      ctx.fillStyle = '#d6d3c4';
-      ctx.fillRect(x - 6, y - 11, 12, 8);
-      ctx.fillStyle = screenGlow;
-      ctx.fillRect(x - 4, y - 10, 8, 5);
-    } else if (eraIdx <= 4) {
-      // GĐ 4-5 (2006-2022): Màn hình phẳng LCD kép
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(x - 10, y - 11, 9, 6);
-      ctx.fillRect(x + 1, y - 11, 9, 6);
-      ctx.fillStyle = screenGlow;
-      ctx.fillRect(x - 9, y - 10, 7, 4);
-      ctx.fillRect(x + 2, y - 10, 7, 4);
-    } else {
-      // GĐ 6-7 (2023+): Màn hình Ultrawide + Đèn viền RGB
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(x - 11, y - 11, 22, 7);
-      ctx.fillStyle = screenGlow;
-      ctx.fillRect(x - 10, y - 10, 20, 5);
-      ctx.fillStyle = '#ec4899';
-      ctx.fillRect(x - 10, y - 4, 20, 1);
-    }
-
-    // 5. Nhãn tên ngắn gọn dưới chân bàn
-    ctx.fillStyle = '#0b0d17';
-    ctx.fillRect(x - 14, y + 6, 28, 8);
-    ctx.fillStyle = emp.stamina < 30 ? '#f87171' : '#e2e8f0';
-    ctx.font = '7px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(emp.name.split(' ').pop(), x, y + 12);
-  }
-
-  _drawTrophyShelf(ctx, count) {
-    ctx.fillStyle = '#3b2b20';
-    ctx.fillRect(14, 22, 84, 20);
-    ctx.fillStyle = '#5c4331';
-    ctx.fillRect(16, 24, 80, 16);
-    ctx.fillStyle = '#f4c639';
-    ctx.font = 'bold 7px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(`TỦ CÚP GOTY (${count})`, 16, 18);
-
-    const shown = Math.min(9, count);
-    const shine = Math.floor(this.animTime / 400) % 2 === 0;
-    for (let i = 0; i < shown; i++) {
-      ctx.fillStyle = '#eab308';
-      ctx.fillRect(20 + i * 8, 29, 5, 8);
-      ctx.fillStyle = shine ? '#fef08a' : '#fde047';
-      ctx.fillRect(21 + i * 8, 30, 2, 4);
-    }
-  }
-
-  _drawOfficeProps(ctx, officeLv) {
-    // Chậu cây Pixel góc trên
-    ctx.fillStyle = '#9a3412';
-    ctx.fillRect(236, 36, 8, 7);
-    ctx.fillStyle = '#15803d';
-    ctx.fillRect(234, 26, 12, 10);
+    // Trang trí: Chậu cây, Cửa sổ trời & Kệ cúp GOTY
+    ctx.fillStyle = '#854d0e';
+    ctx.fillRect(pTop.x - 10, pTop.y - 44, 20, 22);
+    ctx.fillStyle = '#16a34a';
+    ctx.fillRect(pTop.x - 18, pTop.y - 68, 36, 26);
     ctx.fillStyle = '#4ade80';
-    ctx.fillRect(236, 24, 8, 6);
+    ctx.fillRect(pTop.x - 10, pTop.y - 76, 20, 12);
 
-    // Tủ Server nhấp nháy từ Văn phòng Cấp 2 trở lên
-    if (officeLv >= 2) {
+    // Cửa sổ
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(pTop.x + 56, pTop.y - 54, 24, 32);
+    ctx.fillRect(pTop.x + 86, pTop.y - 40, 24, 32);
+
+    // Kệ cúp GOTY (nếu đã đạt giải)
+    const trophies = this.store.getState().studio.gotyTrophies || 0;
+    if (trophies > 0) {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(pTop.x - 95, pTop.y - 26, 56, 7);
+      const count = Math.min(4, trophies);
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(pTop.x - 90 + i * 13, pTop.y - 38, 8, 12);
+      }
+    }
+  }
+
+  _drawWorkstation(ctx, emp, desk, isWorking, eraIdx, isVRProject) {
+    const isTraining = !!emp.training;
+    const isTired = emp.stamina < 30;
+
+    // 1. Nhân vật Pixel 32x32 phóng to 2x (64x64px) sắc cạnh
+    if (!isTraining) {
+      let frame = 'idle';
+      if (isTired) frame = 'tired';
+      else if (isWorking) frame = Math.floor(this.animTimer / 220) % 2 === 0 ? 'type1' : 'type2';
+
+      const sprite = this.sprites.getCharacterSprite(emp, frame, isWorking && isVRProject);
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sprite, Math.round(desk.x - 32), Math.round(desk.y - 58), 64, 64);
+      ctx.restore();
+    }
+
+    // 2. Bàn làm việc
+    ctx.fillStyle = '#784824';
+    ctx.fillRect(desk.x - 34, desk.y - 10, 68, 16);
+    ctx.fillStyle = '#573317';
+    ctx.fillRect(desk.x - 34, desk.y + 6, 68, 10);
+    ctx.strokeStyle = '#1e130a';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(desk.x - 34, desk.y - 10, 68, 26);
+
+    // 3. Màn hình máy tính theo kỷ nguyên
+    if (eraIdx <= 1) {
+      // CRT dày thập niên 70-80
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(desk.x - 14, desk.y - 28, 28, 20);
+      ctx.fillStyle = isWorking && !isTraining ? '#22c55e' : '#334155';
+      ctx.fillRect(desk.x - 10, desk.y - 25, 20, 14);
+    } else if (eraIdx <= 3) {
+      // Màn hình phẳng LCD
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(390, 24, 20, 32);
+      ctx.fillRect(desk.x - 18, desk.y - 30, 36, 20);
+      ctx.fillStyle = isWorking && !isTraining ? '#38bdf8' : '#0f172a';
+      ctx.fillRect(desk.x - 15, desk.y - 27, 30, 14);
+    } else {
+      // Màn hình đôi siêu rộng RGB (GĐ 5-7)
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(392, 26, 16, 28);
-      const blink = Math.floor(this.animTime / 250) % 2 === 0;
-      ctx.fillStyle = blink ? '#22c55e' : '#38bdf8';
-      ctx.fillRect(394, 29, 3, 2);
-      ctx.fillStyle = blink ? '#f43f5e' : '#22c55e';
-      ctx.fillRect(394, 35, 3, 2);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(394, 41, 10, 2);
+      ctx.fillRect(desk.x - 24, desk.y - 32, 48, 22);
+      ctx.fillStyle = isWorking && !isTraining ? '#818cf8' : '#1e293b';
+      ctx.fillRect(desk.x - 21, desk.y - 29, 42, 16);
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(desk.x - 24, desk.y - 32, 48, 22);
     }
+
+    // 4. Bảng tên nhân viên độ phân giải cao (Chữ nét căng, có chấm màu phòng ban)
+    const label = isTraining ? `${emp.name} (Đi học)` : emp.name;
+    ctx.save();
+    ctx.font = 'bold 12px "Segoe UI", Arial, sans-serif';
+    const textW = ctx.measureText(label).width;
+    const pillW = Math.max(66, textW + 24);
+    const pillH = 22;
+    const pillX = Math.round(desk.x - pillW / 2);
+    const pillY = Math.round(desk.y + 18);
+
+    // Nền thẻ tên bo góc tối màu tương phản cao
+    ctx.fillStyle = 'rgba(11, 15, 28, 0.92)';
+    this._roundRect(ctx, pillX, pillY, pillW, pillH, 5);
+    ctx.fill();
+
+    ctx.strokeStyle = isTraining ? '#38bdf8' : (DEPT_COLORS[emp.department] || '#64748b');
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Chấm tròn màu phòng ban bên trái tên
+    ctx.fillStyle = isTraining ? '#38bdf8' : (DEPT_COLORS[emp.department] || '#cbd5e1');
+    ctx.beginPath();
+    ctx.arc(pillX + 10, pillY + pillH / 2, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Chữ tên nhân vật sắc nét
+    ctx.fillStyle = isTraining ? '#7dd3fc' : '#f8fafc';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, pillX + 18, pillY + pillH / 2 + 0.5);
+    ctx.restore();
   }
 
-  _drawBubbles(ctx) {
-    for (const b of this.bubbles) {
-      const bob = Math.sin(this.animTime / 140) * 2.5;
-      const by = Math.floor(b.y + bob);
-      const bg = b.kind === 'idea_yellow' ? '#facc15' : b.kind === 'tech_blue' ? '#60a5fa' : b.kind === 'art_pink' ? '#f472b6' : '#ef4444';
+  _drawBubble(ctx, b) {
+    const bob = Math.sin(this.animTimer / 160) * 4;
+    const y = b.y + bob;
+    const palette = {
+      idea_yellow: { bg: '#fbbf24', border: '#fef08a', icon: '💡' },
+      tech_blue:   { bg: '#3b82f6', border: '#bfdbfe', icon: '⚙️' },
+      art_pink:    { bg: '#ec4899', border: '#fbcfe8', icon: '🎨' },
+      red_crisis:  { bg: '#ef4444', border: '#fecaca', icon: '⚠️' }
+    };
+    const style = palette[b.kind] || palette.idea_yellow;
 
-      // Khung bong bóng có đuôi nhọn Pixel
-      ctx.fillStyle = '#090b12';
-      ctx.fillRect(b.x - 10, by - 10, 20, 20);
-      ctx.fillRect(b.x - 2, by + 10, 4, 3);
-      ctx.fillStyle = bg;
-      ctx.fillRect(b.x - 8, by - 8, 16, 16);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(b.x, y, 20, 0, Math.PI * 2);
+    ctx.fillStyle = style.bg;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = style.border;
+    ctx.stroke();
 
-      // Ký hiệu rõ nét
-      ctx.fillStyle = '#111';
-      ctx.font = 'bold 9px monospace';
-      ctx.textAlign = 'center';
-      const symbol = b.kind === 'red_crisis' ? '!' : b.kind === 'idea_yellow' ? '★' : b.kind === 'tech_blue' ? '#' : '♦';
-      ctx.fillText(symbol, b.x, by + 3);
-
-      // Thanh đếm ngược 6s
-      const ratio = Math.max(0, b.ttl / b.maxTtl);
-      ctx.fillStyle = '#000';
-      ctx.fillRect(b.x - 9, by + 14, 18, 3);
-      ctx.fillStyle = ratio < 0.3 ? '#ef4444' : '#fff';
-      ctx.fillRect(b.x - 9, by + 14, Math.floor(18 * ratio), 3);
-    }
-  }
-
-  _drawParticles(ctx) {
-    ctx.font = 'bold 8px monospace';
+    ctx.font = '16px "Segoe UI Emoji", Arial, sans-serif';
     ctx.textAlign = 'center';
-    for (const p of this.particles) {
-      ctx.fillStyle = '#000';
-      ctx.fillText(p.text, Math.floor(p.x) + 1, Math.floor(p.y) + 1);
-      ctx.fillStyle = p.color;
-      ctx.fillText(p.text, Math.floor(p.x), Math.floor(p.y));
-    }
+    ctx.textBaseline = 'middle';
+    ctx.fillText(style.icon, b.x, y + 1);
+    ctx.restore();
+  }
+
+  _roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
   }
 }
