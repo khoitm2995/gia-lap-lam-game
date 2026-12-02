@@ -1,0 +1,386 @@
+{
+  "dynamic_ai_template": {
+    "system_instruction": "Bạn là một nhân viên thuộc phòng {{department}} có tính cách {{staff_trait}}. Hãy viết 2 câu thoại ngắn tự nhiên bằng tiếng Việt để trình bày đề xuất '{{pitch_topic}}' cho tựa game tên '{{game_title}}' (chủ đề {{theme}}, thể loại {{genre}}) đang phát triển trên hệ máy {{platform_name}} vào năm {{current_year}}."
+  },
+  "pitch_cards": [
+    {
+      "id": "pitch_protagonist",
+      "department": "design",
+      "milestone_percent": 20,
+      "trigger": {
+        "min_era": 0,
+        "max_era": 6,
+        "platform_categories": ["console", "pc", "handheld", "hybrid", "mobile", "vr"],
+        "preferred_trait": null
+      },
+      "title": "Định hướng Nhân vật Chính",
+      "default_dialogue": "Sếp muốn định hình nhân vật chính của dự án này theo hướng nào để hút đúng tệp người chơi?",
+      "choices": [
+        {
+          "id": "male_fixed",
+          "label": "Nhân vật Nam cố định",
+          "time_mod_pct": 0.0,
+          "budget_mod_pct": 0.0,
+          "bug_delta": 0,
+          "hype_delta": 0,
+          "sales_audience_mult": 1.0,
+          "staff_morale_delta": 5,
+          "era_review_mods": [
+            { "GP": 0.2 }, { "GP": 0.2 }, { "GP": 0.1 }, { "GP": 0.0 }, { "GP": 0.0 }, { "GP": 0.0 }, { "GP": 0.0 }
+          ]
+        },
+        {
+          "id": "female_fixed",
+          "label": "Nhân vật Nữ biểu tượng",
+          "time_mod_pct": 0.0,
+          "budget_mod_pct": 0.0,
+          "bug_delta": 0,
+          "hype_delta": 6,
+          "sales_audience_mult": 1.05,
+          "staff_morale_delta": 8,
+          "era_review_mods": [
+            { "GP": 0.4, "SC": 0.3 }, { "GP": 0.5, "SC": 0.4 }, { "GP": 0.5, "SC": 0.4 },
+            { "SC": 0.3 }, { "SC": 0.2 }, { "SC": 0.2 }, { "SC": 0.2 }
+          ]
+        },
+        {
+          "id": "custom_gender",
+          "label": "Cho người chơi tự chọn Nam/Nữ & Tùy biến",
+          "time_mod_pct": 0.10,
+          "budget_mod_pct": 0.15,
+          "bug_delta": 4,
+          "hype_delta": 10,
+          "sales_audience_mult": 1.20,
+          "staff_morale_delta": 10,
+          "era_review_mods": [
+            { "TB": -0.2 }, { "PW": 0.3 }, { "PW": 0.5, "GP": 0.4 },
+            { "PW": 0.5, "GP": 0.5 }, { "PW": 0.5, "GP": 0.6 }, { "PW": 0.5, "GP": 0.6 }, { "PW": 0.5, "GP": 0.6 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pitch_easter_eggs",
+      "department": "engineering",
+      "milestone_percent": 50,
+      "trigger": {
+        "min_era": 0,
+        "max_era": 6,
+        "platform_categories": ["console", "pc", "handheld", "hybrid", "mobile", "vr"],
+        "preferred_trait": "creative"
+      },
+      "title": "Thêm Trứng Phục Sinh (Easter Eggs)",
+      "default_dialogue": "Em muốn giấu một căn phòng bí mật và mã cheat cà khịa tựa game cũ của studio mình. Cho em xin thêm 1 tuần nhé sếp?",
+      "choices": [
+        {
+          "id": "approve_easter_egg",
+          "label": "Duyệt giấu Trứng Phục Sinh",
+          "time_mod_pct": 0.06,
+          "budget_mod_pct": 0.03,
+          "bug_delta": 4,
+          "hype_delta": 4,
+          "post_launch_event": {
+            "id": "evt_easter_egg_found",
+            "trigger_week": 3,
+            "sales_boost": 0.45,
+            "duration_weeks": 3,
+            "old_ip_sales_boost": 0.30
+          },
+          "staff_morale_delta": 15,
+          "era_review_mods": [
+            { "PW": 0.3 }, { "PW": 0.4 }, { "PW": 0.4, "GP": 0.3 },
+            { "GP": 0.4 }, { "GP": 0.5 }, { "GP": 0.5 }, { "GP": 0.5 }
+          ]
+        },
+        {
+          "id": "reject_easter_egg",
+          "label": "Từ chối để bám sát tiến độ",
+          "time_mod_pct": 0.0,
+          "budget_mod_pct": 0.0,
+          "bug_delta": 0,
+          "hype_delta": 0,
+          "staff_morale_delta": -5,
+          "era_review_mods": [
+            {}, {}, {}, {}, {}, {}, {}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pitch_lore_hints",
+      "department": "design",
+      "milestone_percent": 80,
+      "trigger": {
+        "min_era": 1,
+        "max_era": 6,
+        "platform_categories": ["console", "pc", "handheld", "hybrid", "vr"],
+        "preferred_trait": "perfectionist"
+      },
+      "title": "Cài Gợi ý Ẩn (Lore Hints) hay Hệ thống Trợ giúp?",
+      "default_dialogue": "Sắp chốt bản hoàn thiện rồi, sếp muốn tụi em đầu tư vào bí mật ẩn mở đường cho Phần 2 hay làm nút gợi ý cho người mới?",
+      "choices": [
+        {
+          "id": "secret_ending_hints",
+          "label": "Cài Hint ẩn & Đoạn kết mở cho Phần 2",
+          "time_mod_pct": 0.08,
+          "budget_mod_pct": 0.08,
+          "bug_delta": 2,
+          "hype_delta": 5,
+          "sequel_hype_bonus": 0.35,
+          "staff_morale_delta": 12,
+          "era_review_mods": [
+            {}, { "SC": 0.3 }, { "SC": 0.5 }, { "SC": 0.5 }, { "SC": 0.6, "GP": 0.3 }, { "SC": 0.6, "GP": 0.4 }, { "SC": 0.6, "GP": 0.4 }
+          ]
+        },
+        {
+          "id": "casual_ingame_hint",
+          "label": "Làm Hệ thống Gợi ý Đường đi cho người mới",
+          "time_mod_pct": 0.05,
+          "budget_mod_pct": 0.04,
+          "bug_delta": 1,
+          "hype_delta": 2,
+          "sales_audience_mult": 1.15,
+          "staff_morale_delta": 5,
+          "era_review_mods": [
+            {}, { "PW": -0.3 }, { "PW": -0.2 }, { "GP": 0.3 }, { "GP": 0.3, "PW": -0.1 }, { "GP": 0.4 }, { "GP": 0.4 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pitch_world_structure",
+      "department": "design",
+      "milestone_percent": 20,
+      "trigger": {
+        "min_era": 2,
+        "max_era": 6,
+        "platform_categories": ["console", "pc", "hybrid"],
+        "preferred_trait": "ambitious"
+      },
+      "title": "Cấu trúc Bản đồ: Tuyến tính hay Thế giới Mở?",
+      "default_dialogue": "Thị trường đang bàn tán rất nhiều về quy mô bản đồ. Sếp muốn làm từng màn cô đọng hay bung ra Thế giới Mở đầy nhiệm vụ phụ?",
+      "choices": [
+        {
+          "id": "tight_linear",
+          "label": "Tuyến tính cô đọng, trau chuốt nhịp độ",
+          "time_mod_pct": 0.0,
+          "budget_mod_pct": 0.0,
+          "bug_delta": -5,
+          "hype_delta": 0,
+          "staff_morale_delta": 6,
+          "era_review_mods": [
+            { "PW": 0.5 }, { "PW": 0.5 }, { "PW": 0.4 }, { "GP": -0.4 }, { "PW": 0.2 }, { "PW": 0.6, "GP": 0.4 }, { "PW": 0.5 }
+          ]
+        },
+        {
+          "id": "bloated_open_world",
+          "label": "Thế giới Mở rộng lớn với hàng trăm điểm thu thập",
+          "time_mod_pct": 0.25,
+          "budget_mod_pct": 0.30,
+          "bug_delta": 18,
+          "hype_delta": 18,
+          "sales_audience_mult": 1.25,
+          "staff_morale_delta": -6,
+          "era_review_mods": [
+            { "TB": -2.0 }, { "TB": -1.5 }, { "GP": 0.9, "PW": 0.6 },
+            { "GP": 1.0, "PW": 0.5 }, { "GP": 0.2, "PW": -0.4 }, { "GP": -1.0, "PW": -0.8 }, { "GP": -0.8, "PW": -0.6 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pitch_monetization_lootbox",
+      "department": "marketing",
+      "milestone_percent": 80,
+      "trigger": {
+        "min_era": 3,
+        "max_era": 6,
+        "platform_categories": ["console", "pc", "mobile"],
+        "preferred_trait": "pragmatic"
+      },
+      "title": "Mô hình Kiếm tiền Hậu phát hành",
+      "default_dialogue": "Ban kinh doanh đề xuất nhét thêm Hộp quà Quay thưởng (Loot Box) vào game để tăng mạnh dòng tiền sau mở bán. Sếp có duyệt không?",
+      "choices": [
+        {
+          "id": "expansion_pack",
+          "label": "Chỉ bán Bản Mở rộng Lớn (Expansion Pack)",
+          "time_mod_pct": 0.0,
+          "budget_mod_pct": 0.0,
+          "bug_delta": 0,
+          "hype_delta": 5,
+          "revenue_bonus_mult": 1.15,
+          "staff_morale_delta": 10,
+          "era_review_mods": [
+            {}, {}, { "GP": 0.3 }, { "GP": 0.3 }, { "GP": 0.5 }, { "GP": 0.6 }, { "GP": 0.6 }
+          ]
+        },
+        {
+          "id": "add_lootboxes",
+          "label": "Tích hợp Hộp quà May rủi (Loot Box)",
+          "time_mod_pct": 0.04,
+          "budget_mod_pct": 0.02,
+          "bug_delta": 2,
+          "hype_delta": -10,
+          "revenue_bonus_mult": 1.55,
+          "fan_change_pct_from_era_5": -0.40,
+          "goty_disqualified_from_era_5": true,
+          "staff_morale_delta": -15,
+          "era_review_mods": [
+            {}, {}, {}, { "GP": -0.2 }, { "GP": -2.5, "PW": -1.0 }, { "GP": -2.8, "PW": -1.2 }, { "GP": -2.5, "PW": -1.0 }
+          ]
+        },
+        {
+          "id": "free_updates",
+          "label": "Cam kết Cập nhật Nội dung Miễn phí",
+          "time_mod_pct": 0.05,
+          "budget_mod_pct": 0.08,
+          "bug_delta": -4,
+          "hype_delta": 15,
+          "long_tail_extra_weeks": 12,
+          "staff_morale_delta": 14,
+          "era_review_mods": [
+            {}, {}, {}, { "GP": 0.3 }, { "GP": 0.8 }, { "GP": 0.9 }, { "GP": 0.9 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pitch_drm_pc",
+      "department": "engineering",
+      "milestone_percent": 80,
+      "trigger": {
+        "min_era": 2,
+        "max_era": 6,
+        "platform_categories": ["pc"],
+        "preferred_trait": null
+      },
+      "title": "Bảo vệ Bản quyền (DRM) trên PC",
+      "default_dialogue": "Bản PC có nguy cơ bị bẻ khóa ngay ngày đầu. Ta nên gắn phần mềm chống lậu hạng nặng hay thả tự do không DRM?",
+      "choices": [
+        {
+          "id": "heavy_drm",
+          "label": "Gắn DRM Chạy ngầm Hạng nặng",
+          "time_mod_pct": 0.03,
+          "budget_mod_pct": 0.06,
+          "bug_delta": 6,
+          "hype_delta": -8,
+          "pc_piracy_saved_mult": 1.22,
+          "staff_morale_delta": -4,
+          "era_review_mods": [
+            {}, {}, { "TB": -0.2 }, { "TB": -0.3 }, { "TB": -1.0, "GP": -0.6 }, { "TB": -1.2, "GP": -0.8 }, { "TB": -1.0, "GP": -0.7 }
+          ]
+        },
+        {
+          "id": "no_drm",
+          "label": "Tuyên bố Không DRM — Tin tưởng người chơi",
+          "time_mod_pct": 0.0,
+          "budget_mod_pct": 0.0,
+          "bug_delta": 0,
+          "hype_delta": 14,
+          "pc_piracy_loss_by_era": [0.0, 0.0, 0.45, 0.25, 0.10, 0.05, 0.05],
+          "staff_morale_delta": 10,
+          "era_review_mods": [
+            {}, {}, { "GP": 0.2 }, { "GP": 0.4 }, { "GP": 0.7 }, { "GP": 0.8 }, { "GP": 0.8 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pitch_vr_locomotion_mr",
+      "department": "design",
+      "milestone_percent": 50,
+      "trigger": {
+        "min_era": 4,
+        "max_era": 6,
+        "platform_categories": ["vr"],
+        "preferred_trait": null
+      },
+      "title": "Cơ chế Di chuyển VR & Thực tế Hỗn hợp (MR)",
+      "default_dialogue": "Với bản VR này, sếp muốn khóa cơ chế Dịch chuyển (chống say) hay mở Di chuyển tự do và tận dụng Camera xuyên thấu phòng thật?",
+      "choices": [
+        {
+          "id": "vr_teleport_only",
+          "label": "Dịch chuyển Tức thời (An toàn, chống say)",
+          "time_mod_pct": 0.0,
+          "budget_mod_pct": 0.0,
+          "bug_delta": 0,
+          "hype_delta": 0,
+          "vr_comfort_delta": 22,
+          "sales_audience_mult": 1.15,
+          "staff_morale_delta": 4,
+          "era_review_mods": [
+            {}, {}, {}, {}, { "PW": -0.3, "TB": 0.4 }, { "PW": -0.4, "TB": 0.3 }, { "PW": -0.4, "TB": 0.3 }
+          ]
+        },
+        {
+          "id": "vr_smooth_motion",
+          "label": "Di chuyển Tự do Toàn diện (Chiều lòng fan cứng)",
+          "time_mod_pct": 0.06,
+          "budget_mod_pct": 0.05,
+          "bug_delta": 5,
+          "hype_delta": 8,
+          "vr_comfort_delta": -15,
+          "sales_audience_mult": 1.0,
+          "staff_morale_delta": 8,
+          "era_review_mods": [
+            {}, {}, {}, {}, { "PW": 0.6 }, { "PW": 0.6 }, { "PW": 0.6 }
+          ]
+        },
+        {
+          "id": "vr_mixed_reality_mode",
+          "label": "Thêm Chế độ Mixed Reality (Quái vật phá tường phòng thật)",
+          "time_mod_pct": 0.14,
+          "budget_mod_pct": 0.12,
+          "bug_delta": 8,
+          "hype_delta": 25,
+          "vr_comfort_delta": 15,
+          "sales_audience_mult": 1.25,
+          "staff_morale_delta": 14,
+          "era_review_mods": [
+            {}, {}, {}, {}, { "TB": -0.5 }, { "TB": 0.8, "GP": 0.7 }, { "TB": 0.9, "GP": 0.8 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pitch_trend_genai_art",
+      "department": "marketing",
+      "milestone_percent": 50,
+      "trigger": {
+        "min_era": 5,
+        "max_era": 6,
+        "platform_categories": ["console", "pc", "mobile", "hybrid", "vr"],
+        "preferred_trait": "pragmatic"
+      },
+      "title": "Dùng AI Tạo sinh Thay thế Khâu Vẽ Đồ họa?",
+      "default_dialogue": "Chi phí đội Art đang tăng rất mạnh. Nếu thay 70% tranh minh họa và lồng tiếng bằng AI tạo sinh, ta sẽ cắt giảm ngay 40% ngân sách!",
+      "choices": [
+        {
+          "id": "use_genai_replace",
+          "label": "Duyệt thay bằng AI để cắt 40% chi phí",
+          "time_mod_pct": -0.20,
+          "budget_mod_pct": -0.40,
+          "bug_delta": 0,
+          "hype_delta": -18,
+          "lock_best_art_nomination": true,
+          "staff_morale_delta": -25,
+          "era_review_mods": [
+            {}, {}, {}, {}, {}, { "GP": -1.5, "SC": -1.0, "PW": -0.5 }, { "GP": -0.8, "SC": -0.6 }
+          ]
+        },
+        {
+          "id": "human_crafted_only",
+          "label": "Cam kết 100% Họa sĩ & Nghệ sĩ thực hiện",
+          "time_mod_pct": 0.0,
+          "budget_mod_pct": 0.0,
+          "bug_delta": 0,
+          "hype_delta": 12,
+          "staff_morale_delta": 18,
+          "era_review_mods": [
+            {}, {}, {}, {}, {}, { "GP": 0.5, "SC": 0.4 }, { "GP": 0.4, "SC": 0.4 }
+          ]
+        }
+      ]
+    }
+  ]
+}
