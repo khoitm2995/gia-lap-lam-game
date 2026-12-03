@@ -1,15 +1,15 @@
-// src/data/gameData.js (v2.8.4 — Trần nhân sự 5/15/30/60 + Buff tiện ích 4 cấp văn phòng + 25 thẻ Đề xuất)
+// src/data/gameData.js (v2.8.8 — 3 nhánh chứng chỉ chuyên môn Audio/Design/QA + Tăng mốc T_era siết độ khó)
 export const DATA_PACK = {
   erasConfig: {
     starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 },
     eras: [
-      { id: 'era_1', index: 0, name: 'GĐ 1: Khai hoang 8-bit', start_year: 1977, end_year: 1984, I_era: 1.0, P_era: 20, T_era: 115, M_era: 22000, unlocked_scales: ['indie'] },
-      { id: 'era_2', index: 1, name: 'GĐ 2: Hoàng kim Pixel', start_year: 1985, end_year: 1993, I_era: 1.5, P_era: 35, T_era: 280, M_era: 110000, unlocked_scales: ['indie', 'aa'] },
-      { id: 'era_3', index: 2, name: 'GĐ 3: Cách mạng 3D', start_year: 1994, end_year: 2005, I_era: 2.3, P_era: 45, T_era: 680, M_era: 480000, unlocked_scales: ['indie', 'aa', 'aaa'] },
-      { id: 'era_4', index: 3, name: 'GĐ 4: HD, Mobile & DLC', start_year: 2006, end_year: 2015, I_era: 3.5, P_era: 55, T_era: 1550, M_era: 1350000, unlocked_scales: ['indie', 'aa', 'aaa'] },
-      { id: 'era_5', index: 4, name: 'GĐ 5: Hybrid & VR', start_year: 2016, end_year: 2022, I_era: 4.8, P_era: 60, T_era: 3300, M_era: 2600000, unlocked_scales: ['indie', 'aa', 'aaa'] },
-      { id: 'era_6', index: 5, name: 'GĐ 6: Khủng hoảng AAA & XR', start_year: 2023, end_year: 2026, I_era: 6.5, P_era: 70, T_era: 5900, M_era: 3600000, unlocked_scales: ['indie', 'aa', 'aaa'] },
-      { id: 'era_7', index: 6, name: 'GĐ 7: Endgame Tương lai', start_year: 2027, end_year: 9999, I_era: 6.5, P_era: 75, T_era: 5900, M_era: 4200000, unlocked_scales: ['indie', 'aa', 'aaa'] }
+      { id: 'era_1', index: 0, name: 'GĐ 1: Khai hoang 8-bit', start_year: 1977, end_year: 1984, I_era: 1.0, P_era: 20, T_era: 180, M_era: 22000, unlocked_scales: ['indie'] },
+      { id: 'era_2', index: 1, name: 'GĐ 2: Hoàng kim Pixel', start_year: 1985, end_year: 1993, I_era: 1.5, P_era: 35, T_era: 420, M_era: 110000, unlocked_scales: ['indie', 'aa'] },
+      { id: 'era_3', index: 2, name: 'GĐ 3: Cách mạng 3D', start_year: 1994, end_year: 2005, I_era: 2.3, P_era: 45, T_era: 980, M_era: 480000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_4', index: 3, name: 'GĐ 4: HD, Mobile & DLC', start_year: 2006, end_year: 2015, I_era: 3.5, P_era: 55, T_era: 2200, M_era: 1350000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_5', index: 4, name: 'GĐ 5: Hybrid & VR', start_year: 2016, end_year: 2022, I_era: 4.8, P_era: 60, T_era: 4600, M_era: 2600000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_6', index: 5, name: 'GĐ 6: Khủng hoảng AAA & XR', start_year: 2023, end_year: 2026, I_era: 6.5, P_era: 70, T_era: 8000, M_era: 3600000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_7', index: 6, name: 'GĐ 7: Endgame Tương lai', start_year: 2027, end_year: 9999, I_era: 6.5, P_era: 75, T_era: 8500, M_era: 4200000, unlocked_scales: ['indie', 'aa', 'aaa'] }
     ]
   },
 
@@ -63,7 +63,7 @@ export const DATA_PACK = {
       unlock_year: 1983,
       stats: { code: 35, opt: 30, art: 72, design: 94, audio: 65, qa: 50 },
       traits: ['creative', 'team_inspirer'],
-      certifiedTechs: ['gfx_8bit_tile'],
+      certifiedTechs: ['design_arcade_loop'],
       salaryMult: 1.35
     },
     {
@@ -75,7 +75,7 @@ export const DATA_PACK = {
       unlock_year: 1987,
       stats: { code: 20, opt: 20, art: 40, design: 68, audio: 95, qa: 35 },
       traits: ['sound_wizard', 'acoustic_maestro'],
-      certifiedTechs: [],
+      certifiedTechs: ['audio_8bit_chiptune'],
       salaryMult: 1.25
     },
     {
@@ -111,7 +111,7 @@ export const DATA_PACK = {
       unlock_year: 2000,
       stats: { code: 40, opt: 35, art: 78, design: 96, audio: 82, qa: 55 },
       traits: ['narrative_architect', 'trend_setter'],
-      certifiedTechs: ['gfx_highpoly_3d'],
+      certifiedTechs: ['design_arcade_loop', 'design_level_narrative', 'design_3d_camera_ux'],
       salaryMult: 1.40
     },
     {
@@ -123,7 +123,7 @@ export const DATA_PACK = {
       unlock_year: 2005,
       stats: { code: 60, opt: 70, art: 30, design: 52, audio: 25, qa: 94 },
       traits: ['bug_slayer', 'qa_perfectionist'],
-      certifiedTechs: ['code_directx'],
+      certifiedTechs: ['qa_manual_testing', 'qa_automated_script'],
       salaryMult: 1.20
     },
     {
@@ -188,6 +188,7 @@ export const DATA_PACK = {
   ],
 
   techTree: [
+    // Nhánh Lập trình (Engineering)
     { id: 'code_asm_6502', branch: 'code', name: 'Assembly 6502/6507', unlock_year: 1977, prerequisites: [], base_cost: 4500, weeks: 3, difficulty_mult: 1.0, department: 'engineering' },
     { id: 'code_basic', branch: 'code', name: 'BASIC & Machine Code', unlock_year: 1977, prerequisites: [], base_cost: 4000, weeks: 3, difficulty_mult: 0.9, department: 'engineering' },
     { id: 'code_z80_68k', branch: 'code', name: 'Z80 & Motorola 68000', unlock_year: 1988, prerequisites: ['code_asm_6502'], base_cost: 6000, weeks: 4, difficulty_mult: 1.1, department: 'engineering' },
@@ -201,6 +202,7 @@ export const DATA_PACK = {
     { id: 'code_modern_x86', branch: 'code', name: 'Modern C++ / C# Engine', unlock_year: 2010, prerequisites: ['code_directx'], base_cost: 8500, weeks: 4, difficulty_mult: 1.1, department: 'engineering' },
     { id: 'code_lowlevel_api', branch: 'code', name: 'C++20 & Vulkan/DX12', unlock_year: 2020, prerequisites: ['code_modern_x86'], base_cost: 11000, weeks: 6, difficulty_mult: 1.5, department: 'engineering' },
 
+    // Nhánh Đồ họa (Art)
     { id: 'gfx_2bit_vector', branch: 'graphics', name: '2-bit Block & Vector', unlock_year: 1977, prerequisites: [], base_cost: 3500, weeks: 2, difficulty_mult: 0.9, department: 'art' },
     { id: 'gfx_8bit_tile', branch: 'graphics', name: '8-bit Tilemap & Sprite', unlock_year: 1983, prerequisites: ['gfx_2bit_vector'], base_cost: 5000, weeks: 3, difficulty_mult: 1.0, department: 'art' },
     { id: 'gfx_16bit_parallax', branch: 'graphics', name: '16-bit Parallax & 32-bit Pixel', unlock_year: 1988, prerequisites: ['gfx_8bit_tile'], base_cost: 6500, weeks: 4, difficulty_mult: 1.1, department: 'art' },
@@ -211,10 +213,28 @@ export const DATA_PACK = {
     { id: 'gfx_pbr_1080p', branch: 'graphics', name: 'Full HD PBR & Dynamic Res', unlock_year: 2010, prerequisites: ['gfx_hd_shader'], base_cost: 10000, weeks: 5, difficulty_mult: 1.3, department: 'art' },
     { id: 'gfx_4k_raytracing', branch: 'graphics', name: '4K, Ray Tracing & AI Upscale', unlock_year: 2020, prerequisites: ['gfx_pbr_1080p'], base_cost: 12500, weeks: 6, difficulty_mult: 1.5, department: 'art' },
 
+    // Nhánh VR/XR (Engineering)
     { id: 'vr_stereo_basic', branch: 'vr_xr', name: 'Stereoscopic 3D Sơ khai', unlock_year: 1995, prerequisites: ['code_cpp_3d'], base_cost: 7000, weeks: 4, difficulty_mult: 1.4, department: 'engineering' },
     { id: 'vr_6dof_90fps', branch: 'vr_xr', name: 'OpenVR, 6DoF & 90 FPS', unlock_year: 2016, prerequisites: ['code_modern_x86'], base_cost: 10500, weeks: 5, difficulty_mult: 1.5, department: 'engineering' },
     { id: 'vr_mobile_xr', branch: 'vr_xr', name: 'Standalone Mobile XR', unlock_year: 2020, prerequisites: ['vr_6dof_90fps'], base_cost: 9500, weeks: 5, difficulty_mult: 1.4, department: 'engineering' },
-    { id: 'vr_spatial_mr', branch: 'vr_xr', name: 'Foveated Render & Mixed Reality', unlock_year: 2023, prerequisites: ['vr_mobile_xr'], base_cost: 13500, weeks: 6, difficulty_mult: 1.6, department: 'engineering' }
+    { id: 'vr_spatial_mr', branch: 'vr_xr', name: 'Foveated Render & Mixed Reality', unlock_year: 2023, prerequisites: ['vr_mobile_xr'], base_cost: 13500, weeks: 6, difficulty_mult: 1.6, department: 'engineering' },
+
+    // Nhánh Chuyên môn Âm thanh (Audio — cộng % điểm Âm thanh mỗi tuần)
+    { id: 'audio_8bit_chiptune', branch: 'audio', name: 'Chiptune 8-bit & SFX', unlock_year: 1977, prerequisites: [], base_cost: 3200, weeks: 2, difficulty_mult: 1.0, department: 'audio', outputBonus: 0.12 },
+    { id: 'audio_16bit_midi', branch: 'audio', name: 'MIDI & FM Synth 16-bit', unlock_year: 1988, prerequisites: ['audio_8bit_chiptune'], base_cost: 5200, weeks: 3, difficulty_mult: 1.1, department: 'audio', outputBonus: 0.15 },
+    { id: 'audio_cd_3d', branch: 'audio', name: 'Âm thanh CD & 3D Surround', unlock_year: 1995, prerequisites: ['audio_16bit_midi'], base_cost: 7500, weeks: 4, difficulty_mult: 1.2, department: 'audio', outputBonus: 0.18 },
+    { id: 'audio_dolby_spatial', branch: 'audio', name: 'Dolby Atmos & Spatial Audio', unlock_year: 2008, prerequisites: ['audio_cd_3d'], base_cost: 9800, weeks: 5, difficulty_mult: 1.3, department: 'audio', outputBonus: 0.22 },
+
+    // Nhánh Chuyên môn Thiết kế (Design — cộng % điểm Thiết kế mỗi tuần)
+    { id: 'design_arcade_loop', branch: 'design', name: 'Vòng lặp Arcade & Cân bằng', unlock_year: 1977, prerequisites: [], base_cost: 3400, weeks: 2, difficulty_mult: 1.0, department: 'design', outputBonus: 0.12 },
+    { id: 'design_level_narrative', branch: 'design', name: 'Thiết kế Màn chơi & Cốt truyện', unlock_year: 1985, prerequisites: ['design_arcade_loop'], base_cost: 5400, weeks: 3, difficulty_mult: 1.1, department: 'design', outputBonus: 0.15 },
+    { id: 'design_3d_camera_ux', branch: 'design', name: 'Camera 3D & Trải nghiệm UX', unlock_year: 1995, prerequisites: ['design_level_narrative'], base_cost: 7800, weeks: 4, difficulty_mult: 1.2, department: 'design', outputBonus: 0.18 },
+    { id: 'design_liveops_systems', branch: 'design', name: 'Hệ thống Thế giới Mở & LiveOps', unlock_year: 2012, prerequisites: ['design_3d_camera_ux'], base_cost: 10200, weeks: 5, difficulty_mult: 1.3, department: 'design', outputBonus: 0.22 },
+
+    // Nhánh Chuyên môn Kiểm thử (QA — cộng % tốc độ dọn lỗi & kéo Thu hút)
+    { id: 'qa_manual_testing', branch: 'qa', name: 'Quy trình Kiểm thử Thủ công', unlock_year: 1977, prerequisites: [], base_cost: 3000, weeks: 2, difficulty_mult: 1.0, department: 'qa', outputBonus: 0.15 },
+    { id: 'qa_automated_script', branch: 'qa', name: 'Kiểm thử Tự động (Automated QA)', unlock_year: 1992, prerequisites: ['qa_manual_testing'], base_cost: 6200, weeks: 3, difficulty_mult: 1.15, department: 'qa', outputBonus: 0.20 },
+    { id: 'qa_telemetry_stress', branch: 'qa', name: 'Đo đạc Telemetry & Stress Test', unlock_year: 2006, prerequisites: ['qa_automated_script'], base_cost: 8800, weeks: 4, difficulty_mult: 1.25, department: 'qa', outputBonus: 0.25 }
   ],
 
   platforms: [
@@ -379,9 +399,7 @@ export const DATA_PACK = {
     ]
   },
 
-  // 25 THẺ ĐỀ XUẤT PHỦ ĐỦ 5 PHÒNG BAN (Lập trình, Đồ họa, Thiết kế, Âm thanh, Kiểm thử) TỪ NĂM 1977
   pitchCards: [
-    // ===== PHÒNG LẬP TRÌNH (ENGINEERING) =====
     {
       id: 'pitch_camera_layout', department: 'engineering', milestone: 20, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile'],
       title: 'Cấu trúc Màn hình & Tốc độ Xử lý',
@@ -446,8 +464,6 @@ export const DATA_PACK = {
         { id: 'closed_code', label: 'Khóa kín mã nguồn để tập trung bản gốc', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: 2, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
       ]
     },
-
-    // ===== PHÒNG ĐỒ HỌA (ART) =====
     {
       id: 'pitch_art_palette', department: 'art', milestone: 20, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
       title: 'Phong cách Mỹ thuật & Bảng màu',
@@ -493,8 +509,6 @@ export const DATA_PACK = {
         { id: 'keep_anim', label: 'Giữ hoạt ảnh hiện tại để ra mắt sớm (-3 Hài lòng)', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: -3, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
       ]
     },
-
-    // ===== PHÒNG THIẾT KẾ (DESIGN) =====
     {
       id: 'pitch_protagonist', department: 'design', milestone: 20, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
       title: 'Định hướng Nhân vật Chính',
@@ -551,8 +565,6 @@ export const DATA_PACK = {
         { id: 'casual_hint', label: 'Thêm Gợi ý đường đi cho người mới (+15% khách đại chúng)', timeMod: 0.05, bugDelta: 1, hypeDelta: 2, audienceMult: 1.15, morale: 5, eraMods: [{ PW: -0.3 }, { PW: -0.3 }, { PW: -0.2 }, { GP: 0.3 }, { GP: 0.3, PW: -0.1 }, { GP: 0.4 }, { GP: 0.4 }] }
       ]
     },
-
-    // ===== PHÒNG ÂM THANH (AUDIO) =====
     {
       id: 'pitch_audio_focus', department: 'audio', milestone: 20, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
       title: 'Định hướng Âm thanh: Hiệu ứng Đã tai hay Nhạc nền?',
@@ -580,8 +592,6 @@ export const DATA_PACK = {
         { id: 'static_music', label: 'Dùng nhạc lặp cố định cho gọn nhẹ', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: -2, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
       ]
     },
-
-    // ===== PHÒNG KIỂM THỬ (QA) =====
     {
       id: 'pitch_age_rating', department: 'qa', milestone: 20, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile'],
       title: 'Định hướng Độ tuổi & Kiểm duyệt Nội dung',
