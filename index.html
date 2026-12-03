@@ -3,73 +3,89 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pixel Studio Tycoon — MVP (1977–2027+)</title>
-  <link rel="stylesheet" href="css/pixel-theme.css" />
+  <title>Giả Lập Làm Game — Lịch Sử Ngành Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <div id="app">
-    <!-- TOP HUD -->
-    <header class="hud-top pixel-box">
-      <div class="hud-group">
-        <span class="badge era-badge" id="hud-era">GĐ 1: Khai hoang</span>
-        <span class="hud-stat" id="hud-date">T1 / Tuần 1 — 1977</span>
+    <!-- THANH HUD PHÍA TRÊN -->
+    <header class="top-hud">
+      <div class="hud-left">
+        <div class="era-badge" id="hud-era">GĐ 1: Khai hoang 8-bit</div>
+        <div class="date-display" id="hud-date">Tháng 1 / Tuần 1 — Năm 1977</div>
       </div>
-      <div class="hud-group">
-        <span class="hud-stat money" id="hud-cash">$35,000</span>
-        <span class="hud-stat" id="hud-staff-count">Nhân sự: 2/4</span>
-        <span class="hud-stat" id="hud-fans">Fan: 0</span>
-        <span class="hud-stat" id="hud-rep">Uy tín: 10</span>
-        <span class="hud-stat gold" id="hud-trophies">GOTY: 0</span>
+
+      <div class="hud-center">
+        <div class="speed-group">
+          <button class="px-btn speed-btn active" id="btn-speed-0">⏸ Đang dừng (0x)</button>
+          <button class="px-btn speed-btn" id="btn-speed-1">▶ Bắt Đầu (1x)</button>
+          <button class="px-btn speed-btn" id="btn-speed-2">2x</button>
+          <button class="px-btn speed-btn" id="btn-speed-4">4x</button>
+        </div>
       </div>
-      <div class="hud-group controls">
-        <button class="px-btn" id="btn-speed-0" title="Tạm dừng">⏸</button>
-        <button class="px-btn active" id="btn-speed-1" title="Tốc độ 1x">1x</button>
-        <button class="px-btn" id="btn-speed-2" title="Tốc độ 2x">2x</button>
-        <button class="px-btn" id="btn-speed-4" title="Tốc độ 4x">4x</button>
-	<button class="px-btn" id="btn-mute" title="Bật/Tắt âm thanh 8-bit">🔊 SFX</button>
-        <button class="px-btn accent" id="btn-save">Lưu</button>
-        <button class="px-btn danger" id="btn-reset">Mới</button>
+
+      <div class="hud-right">
+        <button class="px-btn util-btn" id="btn-mute">🔊 Âm thanh</button>
+        <button class="px-btn util-btn" id="btn-save">💾 Lưu</button>
+        <button class="px-btn danger util-btn" id="btn-reset">↺ Chơi lại</button>
       </div>
     </header>
 
-    <!-- INDUSTRY NEWS TICKER -->
-    <div class="news-bar">
-      <span class="news-tag">BẢN TIN NGÀNH</span>
-      <div class="news-text" id="news-ticker">Chào mừng đến năm 1977! Thị trường Atari 2600 đang bùng nổ. Hãy click vào Bong bóng Ý tưởng trên đầu nhân viên khi làm game!</div>
-    </div>
+    <!-- THANH CHỈ SỐ CÔNG TY -->
+    <section class="stats-strip">
+      <div class="hud-pill cash-pill">
+        <span class="pill-icon">💰</span>
+        <span id="hud-cash">$30,000</span>
+      </div>
+      <span class="hud-pill" id="hud-staff-count">Nhân sự: 2/4</span>
+      <span class="hud-pill" id="hud-fans">Người hâm mộ: 120</span>
+      <span class="hud-pill" id="hud-rep">Uy tín: 15</span>
+      <span class="hud-pill gold-pill" id="hud-trophies">Cúp năm: 0</span>
+    </section>
 
-    <!-- MAIN STAGE -->
-    <main class="stage-wrap">
-      <canvas id="office-canvas"></canvas>
+    <!-- KHU VỰC SÂN KHẤU VĂN PHÒNG CHÍNH -->
+    <main class="stage-wrapper">
+      <div class="canvas-frame">
+        <canvas id="office-canvas" width="960" height="540"></canvas>
 
-      <!-- FLOATING ACTIVE PROJECT HUD -->
-      <aside class="project-hud pixel-box hidden" id="active-project-panel"></aside>
+        <!-- BẢNG TIẾN ĐỘ DỰ ÁN NỔI GÓC TRÊN TRÁI -->
+        <aside id="active-project-panel" class="floating-project hidden"></aside>
+      </div>
 
-      <!-- TOAST NOTIFICATIONS -->
-      <div id="toast-container"></div>
+      <!-- THANH TIN TỨC NGÀNH GAME -->
+      <div class="news-bar">
+        <span class="news-tag">TIN TỨC</span>
+        <div class="news-text" id="news-ticker">1977: Thị trường game gia đình bùng nổ với Atari 2600!</div>
+      </div>
     </main>
 
-    <!-- BOTTOM ACTION BAR -->
-    <footer class="hud-bottom pixel-box">
-      <button class="px-btn primary" id="btn-new-game">🎮 Tạo / Port Game</button>
-      <button class="px-btn" id="btn-staff">👥 Nhân sự & Đào tạo</button>
-      <button class="px-btn" id="btn-market">📊 Thị phần & Hệ máy</button>
-      <button class="px-btn" id="btn-finance">💼 Gia công & Vay vốn</button>
-      <button class="px-btn" id="btn-history">🏆 Lịch sử & Wiki</button>
+    <!-- THANH CÔNG CỤ HÀNH ĐỘNG DƯỚI CÙNG -->
+    <footer class="bottom-dock">
+      <button class="px-btn primary dock-btn" id="btn-new-game">🚀 Tạo Game</button>
+      <button class="px-btn dock-btn" id="btn-staff">👥 Nhân sự</button>
+      <button class="px-btn dock-btn" id="btn-market">🖥️ Thị phần</button>
+      <button class="px-btn dock-btn" id="btn-finance">🏦 Tài chính</button>
+      <button class="px-btn dock-btn" id="btn-history">🏆 Lịch sử & Giải</button>
     </footer>
   </div>
 
-  <!-- MODAL OVERLAY -->
+  <!-- CỬA SỔ MODAL CHUNG -->
   <div id="modal-overlay" class="modal-overlay hidden">
-    <div class="modal-window pixel-box">
+    <div class="modal-window">
       <div class="modal-header">
-        <h2 id="modal-title">Tiêu đề</h2>
-        <button class="px-btn danger" id="btn-close-modal">✕</button>
+        <h3 id="modal-title">Tiêu đề</h3>
+        <button id="btn-close-modal" class="px-btn danger close-btn">✕ Đóng</button>
       </div>
-      <div class="modal-body" id="modal-body"></div>
+      <div id="modal-body" class="modal-body"></div>
     </div>
   </div>
 
-  <script type="module" src="src/main.js"></script>
+  <!-- THÔNG BÁO TOAST -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>

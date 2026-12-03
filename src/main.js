@@ -1,4 +1,4 @@
-// src/main.js (v2.6 — Việt hóa toàn bộ vị trí/phòng ban, chỉ số, quy mô & giao diện)
+// src/main.js (v2.4 — Việt hóa toàn bộ chỉ số, vị trí phòng ban, chế độ & quy mô)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -10,71 +10,13 @@ import { BoxArtFactory } from './render/BoxArtFactory.js';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { resolvePitchDialogue } from './services/PitchDialogueService.js';
 
-// ================= TỪ ĐIỂN VIỆT HÓA CHỈ SỐ, VỊ TRÍ & QUY MÔ =================
-const DEPT_LABELS_VI = {
-  engineering: 'Lập trình',
-  art: 'Đồ họa',
-  design: 'Thiết kế',
-  audio: 'Âm thanh',
-  qa: 'Kiểm thử (QA)'
-};
-
-const SCALE_LABELS_VI = {
-  indie: 'Độc lập (Indie)',
-  aa: 'Tầm trung (AA)',
-  aaa: 'Bom tấn (AAA)'
-};
-
-const CATEGORY_LABELS_VI = {
-  console: 'Máy Console',
-  pc: 'Máy tính (PC)',
-  handheld: 'Máy cầm tay',
-  hybrid: 'Máy lai (Hybrid)',
-  mobile: 'Di động',
-  vr: 'Thực tế ảo (VR/XR)'
-};
-
-const BRANCH_LABELS_VI = {
-  code: 'Lập trình',
-  graphics: 'Đồ họa',
-  vr_xr: 'VR / XR'
-};
-
-function getDeptLabel(dept) {
-  return DEPT_LABELS_VI[dept] || 'Nhân sự';
-}
-
-function getScaleLabel(scale) {
-  return SCALE_LABELS_VI[scale] || (scale ? scale.toUpperCase() : 'Độc lập');
-}
-
-function getCategoryLabel(cat, isVr = false) {
-  if (isVr || cat === 'vr') return 'Thực tế ảo (VR/XR)';
-  return CATEGORY_LABELS_VI[cat] || (cat ? cat.toUpperCase() : 'Hệ máy');
-}
-
-function getBranchLabel(branch) {
-  return BRANCH_LABELS_VI[branch] || (branch ? branch.toUpperCase() : 'Công nghệ');
-}
-
-function formatStaffStatsVi(stats = {}) {
-  return [
-    `Lập trình: <b>${stats.code ?? 0}</b>`,
-    `Tối ưu: <b>${stats.opt ?? 0}</b>`,
-    `Đồ họa: <b>${stats.art ?? 0}</b>`,
-    `Thiết kế: <b>${stats.design ?? 0}</b>`,
-    `Âm thanh: <b>${stats.audio ?? 0}</b>`,
-    `Kiểm thử: <b>${stats.qa ?? 0}</b>`
-  ].join(' • ');
-}
-
 // ================= KHỞI TẠO HỆ THỐNG =================
 const bus = new EventBus();
 const store = new Store(createInitialState('normal', DATA_PACK), bus);
 store.load();
 
+// Mở đầu luôn tạm dừng (0x), đợi người chơi bấm Bắt Đầu
 store.getState().meta.speed = 0;
-store.getState().meta.pausedByModal = false;
 
 const sfx = new SoundEngine();
 const market = new MarketEngine(store, DATA_PACK, bus);
@@ -84,6 +26,53 @@ const sim = new SimulationEngine(store, DATA_PACK, market, project, reviewSales,
 const canvas = new OfficeCanvas(document.getElementById('office-canvas'), store, bus, DATA_PACK);
 const boxArt = new BoxArtFactory();
 const loop = new GameLoop(store, sim, canvas);
+
+// ================= BẢNG DỊCH TIẾNG VIỆT CHO CHỈ SỐ & VỊ TRÍ =================
+const DEPT_VI = {
+  engineering: 'Lập trình',
+  art: 'Đồ họa',
+  design: 'Thiết kế',
+  audio: 'Âm thanh',
+  qa: 'Kiểm thử (QA)'
+};
+
+const SCALE_VI = {
+  indie: 'Độc lập (Indie)',
+  aa: 'Tầm trung (AA)',
+  aaa: 'Bom tấn (AAA)'
+};
+
+const MODE_VI = {
+  offline: 'Chơi đơn (Offline)',
+  lan: 'Mạng LAN',
+  online: 'Trực tuyến (Online)',
+  hybrid: 'Kết hợp (Hybrid)'
+};
+
+const CATEGORY_VI = {
+  console: 'Máy chơi game (Console)',
+  pc: 'Máy tính (PC)',
+  handheld: 'Máy cầm tay',
+  hybrid: 'Máy lai (Hybrid)',
+  mobile: 'Di động',
+  vr: 'Thực tế ảo (VR/XR)'
+};
+
+function getDeptLabel(dept) {
+  return DEPT_VI[dept] || dept;
+}
+
+function getScaleLabel(scale) {
+  return SCALE_VI[scale] || (scale || '').toUpperCase();
+}
+
+function getPlayModeLabel(modeId) {
+  return MODE_VI[modeId || 'offline'] || DATA_PACK.playModesMap?.get(modeId || 'offline')?.name || 'Chơi đơn (Offline)';
+}
+
+function getGenderLabel(gender) {
+  return gender === 'female' ? 'Nữ' : 'Nam';
+}
 
 // ================= BỘ VẼ HỆ MÁY PIXEL CHI TIẾT =================
 const platformArtCache = new Map();
@@ -257,146 +246,70 @@ function renderTraitsHtml(traits = []) {
   }).join('');
 }
 
-// ================= DOM & MODAL HELPERS (TỰ DỪNG / CHẠY TIẾP THỜI GIAN) =================
+// ================= DOM & MODAL HELPERS =================
 const $ = (id) => document.getElementById(id);
 const modalOverlay = $('modal-overlay');
 const modalTitle = $('modal-title');
 const modalBody = $('modal-body');
 
 let activePitchToken = 0;
-let modalDepth = 0;
-let speedBeforeModal = null;
-
-function pauseForModal(lockClose = false) {
-  const st = store.getState();
-  if (modalDepth === 0) {
-    speedBeforeModal = st.meta.speed;
-    st.meta.speed = 0;
-  }
-  modalDepth++;
-  st.meta.pausedByModal = true;
-  $('btn-close-modal').style.display = lockClose ? 'none' : 'inline-block';
-  modalOverlay.classList.remove('hidden');
-  renderHUD();
-}
 
 function openModal(title, html, lockClose = false) {
+  store.getState().meta.pausedByModal = true;
   modalTitle.textContent = title;
   modalBody.innerHTML = html;
-  pauseForModal(lockClose);
+  $('btn-close-modal').style.display = lockClose ? 'none' : 'inline-block';
+  modalOverlay.classList.remove('hidden');
 }
 
-function closeModal(forceAll = false) {
+function closeModal() {
   activePitchToken++;
-  if (forceAll) {
-    modalDepth = 0;
-  } else {
-    modalDepth = Math.max(0, modalDepth - 1);
-  }
-
-  const st = store.getState();
-  if (modalDepth === 0) {
-    modalOverlay.classList.add('hidden');
-    st.meta.pausedByModal = false;
-    if (speedBeforeModal !== null && speedBeforeModal > 0 && !st.meta.gameOver) {
-      st.meta.speed = speedBeforeModal;
-    }
-    speedBeforeModal = null;
-  }
+  modalOverlay.classList.add('hidden');
+  store.getState().meta.pausedByModal = false;
   renderHUD();
 }
 
 $('btn-close-modal').addEventListener('click', () => {
   sfx.playClickUI();
-  closeModal(false);
+  closeModal();
 });
 
-// ================= ĐẶT & ĐỔI TÊN CÔNG TY =================
-function openCompanyNameModal(mode = 'init') {
-  const isInit = mode === 'init';
-  const isRestart = mode === 'restart';
+// ================= ĐẶT TÊN CÔNG TY ĐẦU GAME =================
+function showStudioNamingModal() {
   const st = store.getState();
-  const currentName = st.studio.name || 'PixelForge Studio';
-  const suggestions = ['PixelForge Studio', 'An Sương Interactive', 'Nam Việt Digital', 'Starlight Games'];
+  const currentName = st.studio.name || 'Xưởng Game Việt';
 
-  const introText = isRestart
-    ? 'Bắt đầu hành trình mới từ năm <b>1977</b>! Hãy đặt tên cho studio game của bạn.'
-    : isInit
-      ? 'Trước khi bước vào thế giới phát triển game từ năm <b>1977</b>, hãy đặt tên cho <b>Công ty / Studio</b> của bạn.'
-      : 'Nhập tên mới cho <b>Công ty / Studio</b> của bạn (tên mới sẽ cập nhật trên HUD, biển hiệu văn phòng, danh sách game và lễ trao giải GOTY).';
+  openModal('🏢 THÀNH LẬP CÔNG TY LÀM GAME (1977)', `
+    <div class="alert-box info">
+      Chào mừng bạn bước vào kỷ nguyên khai hoang ngành công nghiệp game! Hãy đặt tên cho <b>Công ty của riêng bạn</b> — tên này sẽ được gắn trên biển hiệu văn phòng và bảng vàng giải thưởng năm.
+    </div>
+    <div class="form-group" style="margin-top:12px;">
+      <label for="inp-studio-name">Tên Công ty (Tối đa 28 ký tự)</label>
+      <input id="inp-studio-name" type="text" maxlength="28" value="${currentName}" placeholder="Nhập tên công ty của bạn..." />
+    </div>
+    <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+      <button class="px-btn primary" id="btn-confirm-studio-name" style="width:100%;">🚀 Xác nhận & Khai trương Văn phòng</button>
+    </div>
+  `, true);
 
-  const buttonText = isInit || isRestart ? '🚀 Xác nhận & Bắt đầu (1x)' : '💾 Lưu tên công ty';
-
-  openModal(
-    isRestart ? '🏢 Thành lập Công ty Game Mới' : isInit ? '🏢 Chào mừng — Đặt Tên Công ty Làm Game' : '✏️ Đổi Tên Công ty Làm Game',
-    `
-      <div class="alert-box info">${introText}</div>
-      <div class="form-group" style="margin-top:10px;">
-        <label>Tên Công ty / Studio</label>
-        <input id="inp-company-name" type="text" maxlength="40" value="${currentName.replace(/"/g, '&quot;')}" placeholder="Ví dụ: PixelForge Studio..." />
-      </div>
-      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-        <small style="color:var(--muted)">Gợi ý nhanh:</small>
-        ${suggestions.map(s => `<button type="button" class="px-btn btn-suggest-name" data-name="${s}" style="padding:3px 8px;font-size:11px;">${s}</button>`).join('')}
-      </div>
-      <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:8px;">
-        ${!isInit && !isRestart ? `<button type="button" class="px-btn" id="btn-cancel-rename">Hủy</button>` : ''}
-        <button class="px-btn primary" id="btn-confirm-company-name">${buttonText}</button>
-      </div>
-    `,
-    isInit || isRestart
-  );
-
-  const inputEl = $('inp-company-name');
-  inputEl?.focus();
-  inputEl?.select();
-
-  modalBody.querySelectorAll('.btn-suggest-name').forEach(btn => {
-    btn.addEventListener('click', () => {
-      sfx.playClickUI();
-      if (inputEl) {
-        inputEl.value = btn.dataset.name;
-        inputEl.focus();
-      }
-    });
-  });
-
-  $('btn-cancel-rename')?.addEventListener('click', () => {
-    sfx.playClickUI();
-    closeModal(true);
-  });
-
+  const inp = $('inp-studio-name');
   const submitName = () => {
-    const raw = (inputEl?.value || '').trim();
-    const finalName = raw || currentName || 'PixelForge Studio';
-    const curState = store.getState();
-    const oldName = curState.studio.name;
-
-    curState.studio.name = finalName;
-    curState.meta.needsCompanyName = false;
+    const cleanName = (inp.value || '').trim().slice(0, 28) || 'Xưởng Game Việt';
+    st.studio.name = cleanName;
+    st.meta.studioNamed = true;
+    project.addNote(`Khai trương công ty "${cleanName}" tại Gara năm 1977!`, 'good');
     sfx.playCash();
-
-    if (isInit || isRestart) {
-      curState.news = `Chào mừng ${finalName} bước vào ngành game năm ${curState.clock.year}! Chúc studio phát triển rực rỡ.`;
-      speedBeforeModal = 1;
-      closeModal(true);
-      bus.emit('TOAST', { text: `Đã thành lập công ty: ${finalName}!`, kind: 'good' });
-    } else {
-      if (oldName !== finalName) {
-        curState.news = `Studio đổi tên từ "${oldName}" thành "${finalName}".`;
-        bus.emit('TOAST', { text: `Đã đổi tên công ty thành ${finalName}!`, kind: 'good' });
-      }
-      closeModal(true);
-    }
+    closeModal();
   };
 
-  $('btn-confirm-company-name')?.addEventListener('click', submitName);
-  inputEl?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      submitName();
-    }
+  $('btn-confirm-studio-name').addEventListener('click', submitName);
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submitName();
   });
+  setTimeout(() => {
+    inp.focus();
+    inp.select();
+  }, 30);
 }
 
 // ================= ĐẤU NỐI SỰ KIỆN, NOTE & ÂM THANH =================
@@ -423,7 +336,19 @@ bus.on('TOAST', ({ text, kind }) => {
   setTimeout(() => el.remove(), 4500);
 });
 
-// ================= NÚT NOTE (ẤN VÀO MỚI HIỆN MODAL) =================
+// ================= CHỈ SỐ HOANG MANG TRÊN HUD & NÚT NOTE =================
+function ensureAnxietyBadge() {
+  if ($('hud-anxiety')) return $('hud-anxiety');
+  const repEl = $('hud-rep');
+  if (!repEl || !repEl.parentElement) return null;
+  const badge = document.createElement('span');
+  badge.id = 'hud-anxiety';
+  badge.className = repEl.className || 'hud-pill';
+  badge.style.cssText = 'margin-left:6px;font-weight:600;';
+  repEl.parentElement.insertBefore(badge, repEl.nextSibling);
+  return badge;
+}
+
 function ensureNoteButton() {
   if ($('btn-studio-note')) return $('btn-studio-note');
   const host = $('btn-history')?.parentElement || $('active-project-panel')?.parentElement || document.body;
@@ -432,7 +357,7 @@ function ensureNoteButton() {
   btn.id = 'btn-studio-note';
   btn.className = 'px-btn accent';
   btn.style.cssText = 'margin-top:8px;width:100%;';
-  btn.textContent = '📝 Note (0)';
+  btn.textContent = '📝 Ghi chú (0)';
   btn.addEventListener('click', () => {
     sfx.playClickUI();
     showNotesModal();
@@ -444,7 +369,7 @@ function ensureNoteButton() {
 function updateNoteButton() {
   const btn = ensureNoteButton();
   const count = (store.getState().logs || []).length;
-  btn.textContent = `📝 Note (${count})`;
+  btn.textContent = `📝 Ghi chú (${count})`;
 }
 
 function showNotesModal() {
@@ -461,7 +386,7 @@ function showNotesModal() {
 
   openModal('Sổ Ghi Chú Thay Đổi & Sự Kiện Bong Bóng', `
     <div style="margin-bottom:10px;display:flex;justify-content:flex-end;">
-      <button class="px-btn danger" id="btn-clear-notes">Xóa Note</button>
+      <button class="px-btn danger" id="btn-clear-notes">Xóa ghi chú</button>
     </div>
     ${html}
   `);
@@ -470,42 +395,20 @@ function showNotesModal() {
     sfx.playClickUI();
     store.getState().logs = [];
     updateNoteButton();
-    closeModal(true);
     showNotesModal();
   });
 }
 
 bus.on('LOG_UPDATED', updateNoteButton);
 
-// ================= NÚT ĐỔI TÊN TRÊN HUD & CẬP NHẬT HUD =================
-function ensureRenameCompanyButton() {
-  if ($('btn-rename-company')) return $('btn-rename-company');
-  const eraEl = $('hud-era');
-  if (!eraEl || !eraEl.parentElement) return null;
-
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.id = 'btn-rename-company';
-  btn.className = 'px-btn';
-  btn.style.cssText = 'padding:2px 7px;font-size:11px;margin-left:6px;vertical-align:middle;';
-  btn.title = 'Đổi tên công ty làm game';
-  btn.textContent = '✏️ Đổi tên';
-  btn.addEventListener('click', () => {
-    sfx.playClickUI();
-    openCompanyNameModal('rename');
-  });
-
-  eraEl.insertAdjacentElement('afterend', btn);
-  return btn;
-}
-
+// ================= CẬP NHẬT HUD =================
 function renderHUD() {
   const st = store.getState();
   const era = DATA_PACK.erasConfig.eras[st.clock.eraIndex];
   const office = DATA_PACK.officeLevels[st.studio.officeLevel - 1];
+  const anx = Math.round(st.studio.anxiety || 0);
 
-  $('hud-era').textContent = `${st.studio.name} • ${era.name}`;
-  ensureRenameCompanyButton();
+  $('hud-era').textContent = era.name;
   $('hud-date').textContent = `Tháng ${st.clock.month} / Tuần ${st.clock.week} — Năm ${st.clock.year}`;
 
   const cashEl = $('hud-cash');
@@ -513,10 +416,19 @@ function renderHUD() {
   cashEl.classList.toggle('negative', st.finance.cash < 0);
 
   $('hud-staff-count').textContent = `Nhân sự: ${st.staff.length}/${office.maxStaff}`;
-  $('hud-fans').textContent = `Fan: ${st.studio.fans.toLocaleString()}`;
+  $('hud-fans').textContent = `Người hâm mộ: ${st.studio.fans.toLocaleString()}`;
   $('hud-rep').textContent = `Uy tín: ${st.studio.reputation}`;
-  $('hud-trophies').textContent = `GOTY: ${st.studio.gotyTrophies}`;
+  $('hud-trophies').textContent = `Cúp năm: ${st.studio.gotyTrophies}`;
   $('news-ticker').textContent = st.news;
+
+  const anxBadge = ensureAnxietyBadge();
+  if (anxBadge) {
+    anxBadge.textContent = `Hoang mang: ${anx}%`;
+    anxBadge.style.color = anx >= 40 ? '#f87171' : anx >= 15 ? '#fbbf24' : '#4ade80';
+    anxBadge.title = anx > 0
+      ? `Điểm lên chậm -${Math.round(anx * 0.45)}% | Tỷ lệ Lỗi +${Math.round(anx * 0.8)}% | Thời gian game mới +${Math.round(anx * 0.3)}%`
+      : 'Nội bộ ổn định, không bị ảnh hưởng tâm lý.';
+  }
 
   const curSpeed = st.meta.speed;
   [0, 1, 2, 4].forEach(s => {
@@ -532,16 +444,15 @@ function renderHUD() {
     const p = st.activeProject;
     const pct = Math.min(100, Math.round((p.weeksElapsed / p.totalWeeks) * 100));
     const platNames = p.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ');
-    const netLabel = DATA_PACK.networkModesMap?.get(p.networkMode || 'offline')?.name || 'Ngoại tuyến (Offline)';
     pPanel.classList.remove('hidden');
     pPanel.innerHTML = `
       <strong style="color:var(--gold);font-size:14px;">${p.title}</strong>
       <span class="tag">${getScaleLabel(p.scale)}</span>
-      <span class="tag">${netLabel}</span>
+      <span class="tag">${getPlayModeLabel(p.playMode)}</span>
       ${p.isPolishMode ? '<span class="polish-badge">DỌN LỖI</span>' : ''}<br/>
-      <small style="color:var(--muted)">Hệ máy: ${platNames}</small>
+      <small style="color:var(--muted)">Hệ máy: ${platNames} • ${p.mechanic}</small>
       <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-      <div>Tiến độ: <b>${pct}%</b> (${p.weeksElapsed}/${p.totalWeeks} tuần) | Thu hút (Hype): <b>${Math.round(p.hype)}</b></div>
+      <div>Tiến độ: <b>${pct}%</b> (${p.weeksElapsed}/${p.totalWeeks} tuần) | Thu hút: <b>${Math.round(p.hype)}</b></div>
       <div class="pillar-grid">
         <span style="color:var(--blue)">Lập trình: ${p.points.code}</span>
         <span style="color:var(--pink)">Đồ họa: ${p.points.art}</span>
@@ -549,6 +460,7 @@ function renderHUD() {
         <span style="color:var(--purple)">Âm thanh: ${p.points.audio}</span>
       </div>
       <div style="margin-top:5px;font-weight:600;color:${p.bugs > 15 ? 'var(--red)' : 'var(--green)'}">Lỗi tồn đọng: ${p.bugs}</div>
+      ${anx > 0 ? `<div style="margin-top:4px;font-size:12px;color:#f87171;">⚠ Nội bộ hoang mang ${anx}%: Điểm -${Math.round(anx * 0.45)}% • Lỗi +${Math.round(anx * 0.8)}%</div>` : ''}
     `;
   } else {
     pPanel.classList.add('hidden');
@@ -572,7 +484,7 @@ const btnMute = $('btn-mute');
 if (btnMute) {
   btnMute.addEventListener('click', () => {
     const isMuted = sfx.toggleMute();
-    btnMute.textContent = isMuted ? '🔇 Tắt' : '🔊 Âm thanh';
+    btnMute.textContent = isMuted ? '🔇 Tắt tiếng' : '🔊 Âm thanh';
     if (!isMuted) sfx.playClickUI();
   });
 }
@@ -585,15 +497,13 @@ $('btn-save').addEventListener('click', () => {
 $('btn-reset').addEventListener('click', () => {
   sfx.playClickUI();
   if (confirm('Tạo lại công ty mới từ năm 1977?')) {
-    const nextState = createInitialState('normal', DATA_PACK);
-    nextState.meta.speed = 0;
-    nextState.meta.needsCompanyName = true;
-    store.reset(nextState);
+    store.reset(createInitialState('normal', DATA_PACK));
+    store.getState().meta.speed = 0;
     market.recalculateShares();
     sim.refreshCandidates();
     sim.refreshContracts();
     renderHUD();
-    openCompanyNameModal('restart');
+    showStudioNamingModal();
   }
 });
 
@@ -608,30 +518,27 @@ function showCreateProjectModal() {
   const year = st.clock.year;
   const era = DATA_PACK.erasConfig.eras[st.clock.eraIndex];
   const ownedPlats = st.studio.ownedDevKits.map(id => DATA_PACK.platformsMap.get(id));
+  const anx = st.studio.anxiety || 0;
+  const timeAnxietyMult = 1 + anx * 0.003;
 
-  const calcDevCost = (scale, pids, mechName, netId, isPort = false, primaryPlat = null) => {
+  const calcDevCostAndWeeks = (scale, pids, mechId, modeId, isPort = false, primaryPlat = null) => {
     const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
+    const mech = DATA_PACK.mechanicsMap.get(mechId) || DATA_PACK.combosConfig.mechanics[0];
+    const mode = DATA_PACK.playModesMap.get(modeId) || DATA_PACK.playModes[0];
     const baseCost = rule.baseDevCost ?? 1500;
-    const mechObj = DATA_PACK.mechanicsMap?.get(mechName) || { costMult: 1.0 };
-    const netObj = DATA_PACK.networkModesMap?.get(netId) || { costMult: 1.0 };
     const portMult = isPort ? (primaryPlat?.is_vr ? 0.55 : 0.35) : 1.0;
     const crossGenMult = 1 + Math.max(0, pids.length - 1) * 0.25;
-    return Math.round(baseCost * era.I_era * portMult * crossGenMult * (mechObj.costMult || 1.0) * (netObj.costMult || 1.0));
+    const cost = Math.round(baseCost * era.I_era * portMult * crossGenMult * mech.cost_mult * mode.cost_mult);
+    const weeks = Math.max(6, Math.round(rule.baseWeeks * portMult * crossGenMult * mech.time_mult * mode.time_mult * timeAnxietyMult));
+    return { cost, weeks, mech, mode };
   };
 
-  const mechOptionsHtml = DATA_PACK.combosConfig.mechanics.map(m => {
-    const lockedYear = year < m.unlock_year;
-    const lockHint = lockedYear ? ` (🔒 Từ năm ${m.unlock_year})` : (m.min_scale !== 'indie' ? ` [Cần ${getScaleLabel(m.min_scale)}]` : '');
-    return `<option value="${m.name}" ${lockedYear ? 'disabled' : ''}>${m.name}${lockHint}</option>`;
-  }).join('');
-
-  const netOptionsHtml = DATA_PACK.networkModes.map(n => {
-    const locked = year < n.unlock_year;
-    const lockHint = locked ? ` (🔒 Từ năm ${n.unlock_year})` : '';
-    return `<option value="${n.id}" ${locked ? 'disabled' : ''}>${n.name}${lockHint}</option>`;
-  }).join('');
-
   const html = `
+    ${anx > 0 ? `
+      <div class="alert-box" style="margin-bottom:10px;">
+        ⚠ <b>Cảnh báo Tâm lý Nội bộ (Hoang mang ${Math.round(anx)}%):</b> Do vừa sa thải nhân sự, dự án mới sẽ bị kéo dài thêm <b>+${Math.round(anx * 0.3)}% thời gian</b>, điểm lên chậm <b>-${Math.round(anx * 0.45)}%</b> và dễ sinh lỗi <b>+${Math.round(anx * 0.8)}%</b>.
+      </div>
+    ` : ''}
     <div class="form-row">
       <div class="form-group">
         <label>Tên Game (tự đặt)</label>
@@ -644,26 +551,47 @@ function showCreateProjectModal() {
         </select>
       </div>
       <div class="form-group">
-        <label>Chế độ Kết nối (Ngoại tuyến / Mạng LAN / Trực tuyến / Lai)</label>
-        <select id="inp-network">${netOptionsHtml}</select>
+        <label>Chế độ chơi (Mạng / Kết nối)</label>
+        <select id="inp-playmode">
+          ${DATA_PACK.playModes.map(pm => {
+            const locked = year < pm.unlock_year;
+            return `<option value="${pm.id}" ${locked ? 'disabled' : ''}>${getPlayModeLabel(pm.id)}${locked ? ` 🔒 (Mở từ ${pm.unlock_year})` : ''}</option>`;
+          }).join('')}
+        </select>
       </div>
     </div>
+
     <div class="form-row">
       <div class="form-group">
-        <label>Chủ đề (32 lựa chọn)</label>
+        <label>Chủ đề (${DATA_PACK.combosConfig.themes.length} chủ đề)</label>
         <select id="inp-theme">${DATA_PACK.combosConfig.themes.map(t => `<option>${t}</option>`).join('')}</select>
       </div>
       <div class="form-group">
-        <label>Thể loại (16 lựa chọn)</label>
-        <select id="inp-genre">${DATA_PACK.combosConfig.genres.map(g => `<option value="${g.id}">${g.name}</option>`).join('')}</select>
+        <label>Thể loại (${DATA_PACK.combosConfig.genres.length} thể loại)</label>
+        <select id="inp-genre">
+          ${DATA_PACK.combosConfig.genres.map(g => {
+            const locked = g.unlock_year && year < g.unlock_year;
+            return `<option value="${g.id}" ${locked ? 'disabled' : ''}>${g.name}${locked ? ` 🔒 (${g.unlock_year}+)` : ''}</option>`;
+          }).join('')}
+        </select>
       </div>
       <div class="form-group">
-        <label>Cơ chế Gameplay (Mở dần theo năm & quy mô)</label>
-        <select id="inp-mech">${mechOptionsHtml}</select>
+        <label>Cơ chế Gameplay (Mở theo năm & công nghệ)</label>
+        <select id="inp-mech">
+          ${DATA_PACK.combosConfig.mechanics.map(m => {
+            const lockedYear = year < m.unlock_year;
+            const scaleTag = m.min_scale !== 'indie' ? ` • ${getScaleLabel(m.min_scale)}+` : '';
+            const techTag = m.req_tech ? ` • Cần ${DATA_PACK.techMap.get(m.req_tech)?.name}` : '';
+            return `<option value="${m.id}" ${lockedYear ? 'disabled' : ''}>${m.name}${lockedYear ? ` 🔒 (${m.unlock_year}+)` : ` (${m.unlock_year}+${scaleTag}${techTag})`}</option>`;
+          }).join('')}
+        </select>
       </div>
     </div>
+
+    <div id="mode-mech-info" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
+
     <div class="form-group">
-      <label>Chọn Hệ máy đã mua Dev Kit (Có thể chọn nhiều để phát hành đa hệ — mỗi máy thêm +25% phí sản xuất)</label>
+      <label>Chọn Hệ máy đã mua Bộ phát triển (Có thể chọn nhiều để phát hành đa hệ — mỗi máy thêm +25% chi phí)</label>
       <div id="plat-checkboxes" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
         ${ownedPlats.map((p, idx) => {
           const share = ((st.market.platformShares[p.id] || 0) * 100).toFixed(1);
@@ -685,7 +613,7 @@ function showCreateProjectModal() {
       <hr style="margin:14px 0;border-color:var(--border)"/>
       <h4>Hoặc Chuyển hệ (Port) game cũ sang Hệ máy mới đã mua:</h4>
       <div class="form-row" style="margin-top:6px;">
-        <select id="port-game-sel">${st.releasedGames.slice(0, 8).map(g => `<option value="${g.id}">${g.title} (${g.reviews.meta}/10)</option>`).join('')}</select>
+        <select id="port-game-sel">${st.releasedGames.slice(0, 8).map(g => `<option value="${g.id}">${g.title} [${getPlayModeLabel(g.playMode)}] (${g.reviews.meta}/10)</option>`).join('')}</select>
         <select id="port-plat-sel">${ownedPlats.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</select>
         <button class="px-btn accent" id="btn-start-port">🔄 Bắt đầu Chuyển hệ</button>
       </div>
@@ -693,53 +621,58 @@ function showCreateProjectModal() {
     ` : ''}
   `;
 
-  openModal('Khởi tạo Dự án Game / Chuyển Hệ Đa Nền Tảng', html);
+  openModal(`Khởi tạo Dự án Game — Năm ${year}`, html);
 
   const runValidation = () => {
     const scale = $('inp-scale').value;
-    const mechName = $('inp-mech').value;
-    const netId = $('inp-network').value;
+    const mechId = $('inp-mech').value;
+    const modeId = $('inp-playmode').value;
+    const genreId = $('inp-genre').value;
     const pids = [...modalBody.querySelectorAll('#plat-checkboxes input:checked')].map(i => i.value);
-    const devCost = calcDevCost(scale, pids, mechName, netId, false, null);
+    const { cost: devCost, weeks, mech, mode } = calcDevCostAndWeeks(scale, pids, mechId, modeId, false, null);
     const enoughCash = st.finance.cash >= devCost;
-    const netObj = DATA_PACK.networkModesMap?.get(netId);
+
+    $('mode-mech-info').innerHTML = `
+      • <b>${getPlayModeLabel(mode.id)}:</b> ${mode.desc}<br/>
+      • <b>${mech.name}:</b> ${mech.desc} (Hệ số phí <b>${mech.cost_mult}x</b> • Thời gian <b>${mech.time_mult}x</b>)
+    `;
 
     $('cost-preview-box').className = enoughCash ? 'alert-box info' : 'alert-box';
     $('cost-preview-box').innerHTML = `
-      💰 <b>Chi phí Sản xuất Dự án:</b> <span style="color:${enoughCash ? 'var(--gold)' : 'var(--red)'};font-weight:700;">${formatMoney(devCost)}</span>
-      • Chế độ: <b>${netObj?.name || 'Ngoại tuyến (Offline)'}</b>
-      (Kỷ nguyên <b>${era.I_era.toFixed(1)}x</b>${pids.length > 1 ? ` • Đa hệ <b>${pids.length}</b> máy` : ''})
-      • Quỹ: <b>${formatMoney(st.finance.cash)}</b>
+      💰 <b>Chi phí Sản xuất:</b> <span style="color:${enoughCash ? 'var(--gold)' : 'var(--red)'};font-weight:700;">${formatMoney(devCost)}</span>
+      • ⏱ <b>Thời gian dự kiến:</b> <b>${weeks} tuần</b>
+      • Quỹ hiện tại: <b>${formatMoney(st.finance.cash)}</b>
       ${!enoughCash ? `<br/>⚠ Thiếu <b>${formatMoney(devCost - st.finance.cash)}</b> để khởi tạo dự án này!` : ''}
     `;
 
-    const res = project.validateProjectStart(scale, pids, mechName, netId);
+    const res = project.validateProjectStart(scale, pids, mechId, modeId, genreId);
     $('validation-area').innerHTML = res.ok
-      ? `<div class="alert-box info">✅ Đủ điều kiện kỹ thuật, cơ chế & hệ máy để khởi tạo!</div>`
-      : `<div class="alert-box">⛔ CHƯA ĐỦ ĐIỀU KIỆN:<br/>${res.errors.map(e => `• ${e}`).join('<br/>')}</div>`;
+      ? `<div class="alert-box info">✅ Đủ điều kiện công nghệ, phần cứng & kỹ thuật cho năm ${year}!</div>`
+      : `<div class="alert-box">⛔ CHƯA ĐỦ ĐIỀU KIỆN KHỞI TẠO:<br/>${res.errors.map(e => `• ${e}`).join('<br/>')}</div>`;
 
     $('btn-launch-proj').disabled = !res.ok || !enoughCash;
   };
 
-  $('inp-scale').addEventListener('change', runValidation);
-  $('inp-mech').addEventListener('change', runValidation);
-  $('inp-network').addEventListener('change', runValidation);
+  ['inp-scale', 'inp-mech', 'inp-playmode', 'inp-genre'].forEach(id => $(id).addEventListener('change', runValidation));
   modalBody.querySelectorAll('#plat-checkboxes input').forEach(i => i.addEventListener('change', runValidation));
   runValidation();
 
   $('btn-launch-proj').addEventListener('click', () => {
     sfx.playClickUI();
     const pids = [...modalBody.querySelectorAll('#plat-checkboxes input:checked')].map(i => i.value);
+    const mechId = $('inp-mech').value;
+    const mechObj = DATA_PACK.mechanicsMap.get(mechId);
     const started = project.startProject({
       title: $('inp-title').value,
       scale: $('inp-scale').value,
       theme: $('inp-theme').value,
       genre: $('inp-genre').value,
-      mechanic: $('inp-mech').value,
-      networkMode: $('inp-network').value,
+      mechanic: mechObj?.name || mechId,
+      mechanicId: mechId,
+      playMode: $('inp-playmode').value,
       platformIds: pids
     });
-    if (started !== false) closeModal(true);
+    if (started !== false) closeModal();
   });
 
   const btnPort = $('btn-start-port');
@@ -752,8 +685,9 @@ function showCreateProjectModal() {
       const oldGame = st.releasedGames.find(g => g.id === portGameSel.value);
       const targetPlat = DATA_PACK.platformsMap.get(portPlatSel.value);
       if (!oldGame || !targetPlat) return;
-      const pCost = calcDevCost(oldGame.scale, [targetPlat.id], oldGame.mechanic, oldGame.networkMode || 'offline', true, targetPlat);
-      portCostEl.innerHTML = `Phí sản xuất bản Chuyển hệ sang <b>${targetPlat.name}</b>: <b>${formatMoney(pCost)}</b> (Quỹ hiện tại: <b>${formatMoney(st.finance.cash)}</b>)`;
+      const mechId = oldGame.mechanicId || DATA_PACK.combosConfig.mechanics.find(m => m.name === oldGame.mechanic)?.id || 'mech_highscore';
+      const { cost: pCost, weeks } = calcDevCostAndWeeks(oldGame.scale, [targetPlat.id], mechId, oldGame.playMode || 'offline', true, targetPlat);
+      portCostEl.innerHTML = `Phí sản xuất bản Chuyển hệ sang <b>${targetPlat.name}</b>: <b>${formatMoney(pCost)}</b> (${weeks} tuần • Quỹ hiện tại: <b>${formatMoney(st.finance.cash)}</b>)`;
     };
 
     portGameSel.addEventListener('change', updatePortCost);
@@ -764,7 +698,8 @@ function showCreateProjectModal() {
       sfx.playClickUI();
       const oldGame = st.releasedGames.find(g => g.id === portGameSel.value);
       const targetPid = portPlatSel.value;
-      const check = project.validateProjectStart(oldGame.scale, [targetPid], oldGame.mechanic, oldGame.networkMode || 'offline');
+      const mechId = oldGame.mechanicId || DATA_PACK.combosConfig.mechanics.find(m => m.name === oldGame.mechanic)?.id || 'mech_highscore';
+      const check = project.validateProjectStart(oldGame.scale, [targetPid], mechId, oldGame.playMode || 'offline', oldGame.genre);
       if (!check.ok) {
         $('validation-area').innerHTML = `<div class="alert-box">⛔ KHÔNG THỂ CHUYỂN HỆ:<br/>${check.errors.join('<br/>')}</div>`;
         return;
@@ -775,11 +710,12 @@ function showCreateProjectModal() {
         theme: oldGame.theme,
         genre: oldGame.genre,
         mechanic: oldGame.mechanic,
-        networkMode: oldGame.networkMode || 'offline',
+        mechanicId: mechId,
+        playMode: oldGame.playMode || 'offline',
         platformIds: [targetPid],
         isPortFrom: oldGame
       });
-      if (started !== false) closeModal(true);
+      if (started !== false) closeModal();
     });
   }
 }
@@ -817,6 +753,7 @@ function showStaffModal(activeTab = 'team') {
   const era = reviewSales.getCurrentEra();
   const office = DATA_PACK.officeLevels[st.studio.officeLevel - 1];
   const nextOffice = DATA_PACK.officeLevels[st.studio.officeLevel];
+  const anx = Math.round(st.studio.anxiety || 0);
 
   let content = `
     <div class="tabs">
@@ -824,6 +761,13 @@ function showStaffModal(activeTab = 'team') {
       <button class="px-btn ${activeTab === 'hire' ? 'active' : ''}" id="tab-hire">Tuyển dụng (${st.candidates.length})</button>
       ${nextOffice ? `<button class="px-btn accent" id="btn-up-office">⬆ Nâng cấp ${nextOffice.name} (${formatMoney(nextOffice.upgradeCost)})</button>` : ''}
     </div>
+    ${anx > 0 ? `
+      <div class="alert-box" style="margin-bottom:10px;">
+        ⚠ <b>Chỉ số Hoang mang Nội bộ: ${anx}%</b> (Giảm dần theo tuần) — Ảnh hưởng hiện tại:
+        Điểm lên chậm <b>-${Math.round(anx * 0.45)}%</b> • Dễ sinh lỗi <b>+${Math.round(anx * 0.8)}%</b> • Thời gian game mới <b>+${Math.round(anx * 0.3)}%</b>.<br/>
+        <small>Mẹo: Đào tạo người cũ để giữ ổn định tâm lý nội bộ thay vì sa thải nhân sự gắn bó lâu năm (≥ 2 năm).</small>
+      </div>
+    ` : ''}
   `;
 
   if (activeTab === 'team') {
@@ -834,6 +778,7 @@ function showStaffModal(activeTab = 'team') {
       const availTraits = getTrainableTraitsForStaff(s);
       const certNames = s.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
       const fastMult = (s.traits || []).includes('fast_learner') ? 0.70 : 1.0;
+      const isVet = (s.yearsAtCompany || 0) >= 2;
 
       const trainingLabel = s.training
         ? (s.training.type === 'tech'
@@ -843,7 +788,7 @@ function showStaffModal(activeTab = 'team') {
               : s.training.type === 'workshop'
                 ? 'Luyện kỹ năng +5'
                 : s.training.type === 'masterclass'
-                  ? 'Khóa nâng trần +12'
+                  ? 'Khóa nâng cao +12 Giới hạn'
                   : s.training.type)
         : '';
 
@@ -852,17 +797,18 @@ function showStaffModal(activeTab = 'team') {
           <div class="staff-card-top">
             <img class="pixel-portrait" src="${portrait}" alt="${s.name}" />
             <div style="flex:1;">
-              <h4 style="margin:0;">${s.name}</h4>
-              <span class="tag">${getDeptLabel(s.department)} • Hạng ${s.rank}</span>
-              <div>Lương: <b>${formatMoney(salary)}/th</b> | Trần chỉ số: <b>${s.cap}</b></div>
+              <h4 style="margin:0;">${s.name} <small style="color:var(--muted)">(${getGenderLabel(s.gender)})</small></h4>
+              <span class="tag">${getDeptLabel(s.department)} • Bậc ${s.rank}</span>
+              <span class="tag ${isVet ? 'ok' : ''}">Thâm niên: ${s.yearsAtCompany || 0} năm${isVet ? ' • Cốt cán' : ''}</span>
+              <div>Lương: <b>${formatMoney(salary)}/tháng</b> | Giới hạn: <b>${s.cap}</b></div>
             </div>
           </div>
           <div style="margin:4px 0 6px;">${renderTraitsHtml(s.traits)}</div>
-          <div>Chỉ số: ${formatStaffStatsVi(s.stats)}</div>
+          <div>Chỉ số: Lập trình <b>${s.stats.code}</b> • Đồ họa <b>${s.stats.art}</b> • Thiết kế <b>${s.stats.design}</b> • Âm thanh <b>${s.stats.audio}</b> • Kiểm thử <b>${s.stats.qa}</b></div>
           <div>Thể lực: <b>${s.stamina}%</b> • Hài lòng: <b>${s.morale}%</b></div>
           <div style="margin:5px 0;">Chứng chỉ hiện có: ${certNames.length ? certNames.map(n => `<span class="tag ok">${n}</span>`).join('') : '<span class="tag">Chưa có</span>'}</div>
           ${s.training
-            ? `<div class="alert-box info">🎓 Đang đào tạo <b>${trainingLabel}</b> (Còn ${s.training.weeksLeft} tuần)</div>`
+            ? `<div class="alert-box info">🎓 Đang đi học <b>${trainingLabel}</b> (Còn ${s.training.weeksLeft} tuần)</div>`
             : `
               <div class="train-box">
                 <div class="train-box-title">🎓 Học Chứng chỉ Hệ máy Mới</div>
@@ -895,9 +841,9 @@ function showStaffModal(activeTab = 'team') {
 
               <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
                 <button class="px-btn btn-workshop" data-id="${s.id}">Luyện kỹ năng +5 (${formatMoney(1200 * era.I_era)} • ${Math.max(1, Math.round(2 * fastMult))} tuần)</button>
-                <button class="px-btn btn-master" data-id="${s.id}">Khóa chuyên sâu +12 Trần chỉ số (${formatMoney(22000 * era.I_era)} • ${Math.max(3, Math.round(8 * fastMult))} tuần)</button>
+                <button class="px-btn btn-master" data-id="${s.id}">Khóa nâng cao +12 Giới hạn (${formatMoney(22000 * era.I_era)} • ${Math.max(3, Math.round(8 * fastMult))} tuần)</button>
                 ${st.staff.length > 1
-                  ? `<button class="px-btn danger btn-fire" data-id="${s.id}" data-name="${s.name}" style="margin-top:2px;">🚪 Sa thải nhân viên</button>`
+                  ? `<button class="px-btn danger btn-fire" data-id="${s.id}" style="margin-top:2px;">🚪 Sa thải nhân viên</button>`
                   : ''}
               </div>
             `}
@@ -913,13 +859,13 @@ function showStaffModal(activeTab = 'team') {
           <div class="staff-card-top">
             <img class="pixel-portrait" src="${portrait}" alt="${c.name}" />
             <div>
-              <h4 style="margin:0;">${c.name}</h4>
-              <span class="tag">${getDeptLabel(c.department)} • Hạng ${c.rank}</span>
-              <div>Phí ký HĐ: <b>${formatMoney(c.signingBonus)}</b></div>
+              <h4 style="margin:0;">${c.name} <small style="color:var(--muted)">(${getGenderLabel(c.gender)})</small></h4>
+              <span class="tag">${getDeptLabel(c.department)} • Bậc ${c.rank}</span>
+              <div>Phí ký hợp đồng: <b>${formatMoney(c.signingBonus)}</b></div>
             </div>
           </div>
           <div style="margin:4px 0 6px;">${renderTraitsHtml(c.traits)}</div>
-          <div>${formatStaffStatsVi(c.stats)}</div>
+          <div>Lập trình <b>${c.stats.code}</b> • Đồ họa <b>${c.stats.art}</b> • Thiết kế <b>${c.stats.design}</b> • Âm thanh <b>${c.stats.audio}</b> • Kiểm thử <b>${c.stats.qa}</b></div>
           <div style="margin:5px 0;">Chứng chỉ có sẵn: ${readyCerts.length ? readyCerts.map(n => `<span class="tag ok">${n}</span>`).join('') : '<span class="tag">Chưa có</span>'}</div>
           <button class="px-btn primary btn-hire" data-id="${c.id}" style="width:100%;margin-top:6px;">Tuyển nhân viên</button>
         </div>
@@ -929,41 +875,36 @@ function showStaffModal(activeTab = 'team') {
 
   openModal('Quản trị Nhân sự, Đào tạo Chứng chỉ & Tuyển dụng', content);
 
-  const rerenderStaff = (tab) => {
-    closeModal(true);
-    showStaffModal(tab);
-  };
-
-  $('tab-team').addEventListener('click', () => { sfx.playClickUI(); rerenderStaff('team'); });
-  $('tab-hire').addEventListener('click', () => { sfx.playClickUI(); rerenderStaff('hire'); });
+  $('tab-team').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('team'); });
+  $('tab-hire').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('hire'); });
 
   const upBtn = $('btn-up-office');
   if (upBtn) upBtn.addEventListener('click', () => {
     const r = sim.upgradeOffice();
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff(activeTab);
+    showStaffModal(activeTab);
   });
 
   modalBody.querySelectorAll('.btn-hire').forEach(btn => btn.addEventListener('click', () => {
     const r = sim.hireCandidate(btn.dataset.id);
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff('hire');
+    showStaffModal('hire');
   }));
 
   modalBody.querySelectorAll('.btn-workshop').forEach(btn => btn.addEventListener('click', () => {
     const r = sim.startTraining(btn.dataset.id, 'workshop');
     if (r.ok) sfx.playClickUI();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff('team');
+    showStaffModal('team');
   }));
 
   modalBody.querySelectorAll('.btn-master').forEach(btn => btn.addEventListener('click', () => {
     const r = sim.startTraining(btn.dataset.id, 'masterclass');
     if (r.ok) sfx.playClickUI();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff('team');
+    showStaffModal('team');
   }));
 
   modalBody.querySelectorAll('.btn-learn-tech').forEach(btn => btn.addEventListener('click', () => {
@@ -971,7 +912,7 @@ function showStaffModal(activeTab = 'team') {
     const r = sim.startTraining(btn.dataset.id, 'tech', sel.value, true);
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff('team');
+    showStaffModal('team');
   }));
 
   modalBody.querySelectorAll('.btn-learn-trait').forEach(btn => btn.addEventListener('click', () => {
@@ -979,15 +920,25 @@ function showStaffModal(activeTab = 'team') {
     const r = sim.startTraining(btn.dataset.id, 'trait', sel.value, false);
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff('team');
+    showStaffModal('team');
   }));
 
   modalBody.querySelectorAll('.btn-fire').forEach(btn => btn.addEventListener('click', () => {
     sfx.playClickUI();
-    if (!confirm(`Sa thải ${btn.dataset.name}? (Trợ cấp 50% lương tháng & giảm 5% Hài lòng tập thể)`)) return;
+    const emp = st.staff.find(x => x.id === btn.dataset.id);
+    if (!emp) return;
+    const imp = sim.getFireImpactPreview(emp);
+    const delayWarn = (st.activeProject && imp.projectDelayWeeks > 0)
+      ? `\n• Dự án hiện tại bị trễ thêm +${imp.projectDelayWeeks} tuần!`
+      : '';
+    const warnText = imp.isVeteran
+      ? `⚠ CẢNH BÁO SA THẢI NHÂN SỰ LÂU NĂM!\n${emp.name} đã gắn bó ${imp.tenure} năm.\nSa thải sẽ gây ra:\n• Toàn đội Hoang mang +${imp.anxietyGain}% (điểm lên chậm hơn, dễ sinh lỗi & tốn nhiều thời gian hơn)\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp nghỉ việc 80% lương tháng${delayWarn}\n\nBạn có chắc chắn muốn sa thải thay vì giữ lại đào tạo?`
+      : `Sa thải ${emp.name} (Thâm niên ${imp.tenure} năm)?\n• Hoang mang nội bộ +${imp.anxietyGain}%\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp 50% lương tháng`;
+
+    if (!confirm(warnText)) return;
     const r = sim.fireStaff(btn.dataset.id);
     if (!r.ok) bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff('team');
+    showStaffModal('team');
   }));
 }
 
@@ -1011,7 +962,7 @@ function showMarketModal() {
           <div class="plat-cell">
             <img class="platform-art-img" src="${artUrl}" alt="${p.name}" />
             <div>
-              <b>${p.name}</b> ${p.is_vr ? '<span class="tag vr">VR/XR</span>' : ''}<br/>
+              <b>${p.name}</b> ${p.is_vr ? '<span class="tag vr">Thực tế ảo</span>' : ''}<br/>
               <small style="color:var(--muted)">Ra mắt: ${p.release_year}</small>
             </div>
           </div>
@@ -1028,7 +979,7 @@ function showMarketModal() {
   openModal(`Bảng So sánh Thị phần Hệ máy — Năm ${st.clock.year}`, `
     <p style="color:var(--muted);margin-bottom:8px;">Làm game độc quyền trên hệ máy có trạng thái Thoái trào / Lỗi thời sẽ bị giảm 25% đến 90% doanh thu.</p>
     <table class="px-table">
-      <thead><tr><th>Hệ máy</th><th>Thị phần</th><th>Vòng đời</th><th>Yêu cầu Chứng chỉ</th><th>Biên Ròng</th><th>Bộ phát triển (Dev Kit)</th></tr></thead>
+      <thead><tr><th>Hệ máy</th><th>Thị phần</th><th>Vòng đời</th><th>Yêu cầu Chứng chỉ</th><th>Biên ròng</th><th>Bộ phát triển</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   `);
@@ -1037,7 +988,6 @@ function showMarketModal() {
     const r = sim.buyDevKit(btn.dataset.id);
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    closeModal(true);
     showMarketModal();
   }));
 }
@@ -1064,7 +1014,7 @@ function showFinanceModal() {
       <div>
         • Lương nhân sự (${st.staff.length} người): <b>${formatMoney(salaries)}</b><br/>
         • Thuê mặt bằng (${office.name}): <b>${formatMoney(rent)}</b><br/>
-        • Điện nước, Mạng & Máy chủ/Thiết bị (nền ${formatMoney(Math.round((office.baseUtilities ?? 300) * era.I_era))} + ${st.staff.length} nhân sự × ${formatMoney(Math.round(180 * era.I_era))}): <b style="color:var(--blue);">${formatMoney(utilities)}</b><br/>
+        • Điện nước, Mạng & Thiết bị (nền ${formatMoney(Math.round((office.baseUtilities ?? 300) * era.I_era))} + ${st.staff.length} nhân sự × ${formatMoney(Math.round(180 * era.I_era))}): <b style="color:var(--blue);">${formatMoney(utilities)}</b><br/>
         • Trả gốc & lãi vay (${st.finance.loans.length} khoản): <b>${formatMoney(loanMonthly)}</b>
       </div>
     </div>
@@ -1088,35 +1038,29 @@ function showFinanceModal() {
     </div>
   `);
 
-  const rerenderFinance = () => {
-    closeModal(true);
-    showFinanceModal();
-  };
-
   modalBody.querySelectorAll('.btn-accept-ct').forEach(btn => btn.addEventListener('click', () => {
     const r = sim.acceptContract(btn.dataset.id);
     if (r.ok) sfx.playClickUI();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderFinance();
+    showFinanceModal();
   }));
-  $('btn-loan-6').addEventListener('click', () => { sim.takeLoan(6); sfx.playCash(); rerenderFinance(); });
-  $('btn-loan-18').addEventListener('click', () => { sim.takeLoan(18); sfx.playCash(); rerenderFinance(); });
+  $('btn-loan-6').addEventListener('click', () => { sim.takeLoan(6); sfx.playCash(); showFinanceModal(); });
+  $('btn-loan-18').addEventListener('click', () => { sim.takeLoan(18); sfx.playCash(); showFinanceModal(); });
 }
 
 function showHistoryModal() {
   const st = store.getState();
   const gamesHtml = st.releasedGames.length ? `
     <table class="px-table">
-      <thead><tr><th>Bìa</th><th>Tên Game</th><th>Năm</th><th>Hệ máy</th><th>Điểm đánh giá</th><th>Lượt mua</th><th>Doanh thu Ròng</th><th>Giải thưởng</th></tr></thead>
+      <thead><tr><th>Bìa</th><th>Tên Game</th><th>Năm</th><th>Hệ máy</th><th>Điểm đánh giá</th><th>Lượt bán</th><th>Doanh thu ròng</th><th>Giải thưởng</th></tr></thead>
       <tbody>
         ${st.releasedGames.map(g => {
           const primaryPlat = DATA_PACK.platformsMap.get(g.platformIds[0]);
           const coverUrl = boxArt.getBoxArtDataURL(g, primaryPlat);
-          const netLabel = DATA_PACK.networkModesMap?.get(g.networkMode || 'offline')?.name || 'Ngoại tuyến (Offline)';
           return `
             <tr>
               <td><img class="box-art-img sm" src="${coverUrl}" alt="${g.title}" /></td>
-              <td><b>${g.title}</b><br/><small style="color:var(--muted)">${getScaleLabel(g.scale)} • ${netLabel} • ${g.theme}</small></td>
+              <td><b>${g.title}</b><br/><small style="color:var(--muted)">${getScaleLabel(g.scale)} • ${getPlayModeLabel(g.playMode)} • ${g.theme}</small></td>
               <td>${g.year}</td>
               <td>${g.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ')}</td>
               <td><b style="color:var(--gold)">${g.reviews.meta}/10</b></td>
@@ -1144,52 +1088,41 @@ function showHistoryModal() {
   const wikiEntries = Object.entries(st.studio.discoveredCombos);
   const wikiHtml = wikiEntries.length
     ? wikiEntries.map(([k, v]) => `<span class="tag ${v === 'gold' || v === 'cult_classic' ? 'ok' : ''}">${k}: ${v.toUpperCase()}</span>`).join('')
-    : '<p style="color:var(--muted)">Phát hành game để mở khóa độ tương thích Combo trong Sổ tay Studio.</p>';
+    : '<p style="color:var(--muted)">Phát hành game để mở khóa độ tương thích Combo trong Sổ tay.</p>';
 
-  openModal(`Lịch sử Phát hành của ${st.studio.name}, Bảng Vàng GOTY & Sổ tay Studio`, `
+  openModal('Lịch sử Phát hành, Bảng Vàng Giải Năm & Sổ Tay Combo', `
     <h4>Thư viện Game đã phát hành</h4>
     ${gamesHtml}
     <h4 style="margin-top:16px;">Kết quả Giải thưởng hằng năm (5 năm gần nhất)</h4>
     ${gotyHtml}
-    <h4 style="margin-top:16px;">Sổ tay Studio (Tổ hợp đã khám phá)</h4>
+    <h4 style="margin-top:16px;">Sổ tay Công ty (Combo đã khám phá)</h4>
     <div style="margin-top:6px;">${wikiHtml}</div>
   `);
 }
 
 // ================= POPUP SỰ KIỆN TỰ ĐỘNG =================
 
-function bindQuickDevKitButtons() {
-  modalBody.querySelectorAll('.btn-quick-devkit').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const r = sim.buyDevKit(btn.dataset.id);
-      if (r.ok) {
-        sfx.playCash();
-        btn.outerHTML = '<span class="tag ok" style="margin-top:8px;display:inline-block;">✅ Đã mua bộ phát triển thành công</span>';
-      } else {
-        sfx.playClickUI();
-        bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-      }
-    });
-  });
-}
+bus.on('NEW_YEAR_PLATFORMS', ({ year, platforms }) => {
+  sfx.playPitchAlert();
+  const st = store.getState();
 
-function renderNewPlatformCardsHtml(platforms, ownedDevKits) {
-  return platforms.map(p => {
+  const cardsHtml = platforms.map(p => {
     const platObj = DATA_PACK.platformsMap.get(p.id);
     const artUrl = getPlatformArtDataURL(platObj);
-    const owned = ownedDevKits.includes(p.id);
+    const owned = st.studio.ownedDevKits.includes(p.id);
+    const catLabel = CATEGORY_VI[p.category] || p.category.toUpperCase();
 
     return `
-      <div class="card" style="margin-bottom:10px;">
+      <div class="card" style="margin-bottom:12px;">
         <div class="plat-cell" style="margin-bottom:8px;">
           <img class="platform-art-img" src="${artUrl}" alt="${p.name}" />
           <div style="flex:1;">
-            <h4 style="margin:0;">${p.name} <span class="tag ${p.isVR ? 'vr' : ''}">${getCategoryLabel(p.category, p.isVR)}</span></h4>
+            <h4 style="margin:0;">${p.name} ${p.isVR ? '<span class="tag vr">Thực tế ảo</span>' : `<span class="tag">${catLabel}</span>`}</h4>
             <small style="color:var(--muted)">Thị phần đỉnh tham chiếu: <b>${p.peakShare}%</b> • Biên lợi nhuận ròng: <b>${p.netMargin}%</b></small>
           </div>
         </div>
         <div style="font-size:13px;line-height:1.55;">
-          • <b>Phí mua Bộ phát triển (Dev Kit):</b> <b style="color:var(--gold)">${formatMoney(p.devKitCost)}</b> ${owned ? '<span class="tag ok">Đã sở hữu</span>' : ''}<br/>
+          • <b>Phí mua Bộ phát triển:</b> <b style="color:var(--gold)">${formatMoney(p.devKitCost)}</b> ${owned ? '<span class="tag ok">Đã sở hữu</span>' : ''}<br/>
           • <b>Chứng chỉ Lập trình yêu cầu:</b> <span class="tag">${p.reqCode}</span>${p.reqVr ? ` + <span class="tag vr">${p.reqVr}</span>` : ''}<br/>
           • <b>Chứng chỉ Đồ họa yêu cầu:</b> <span class="tag">${p.reqGfx}</span><br/>
           • <b>Nhân sự tối thiểu theo quy mô:</b> <span style="color:var(--muted)">${p.headcountHint}</span>
@@ -1202,107 +1135,31 @@ function renderNewPlatformCardsHtml(platforms, ownedDevKits) {
       </div>
     `;
   }).join('');
-}
-
-bus.on('NEW_YEAR_PLATFORMS', ({ year, platforms }) => {
-  sfx.playPitchAlert();
-  const st = store.getState();
 
   openModal(`🆕 THÔNG BÁO HỆ MÁY MỚI ĐẦU NĂM ${year}`, `
     <div class="alert-box info">
-      Bước sang <b>Năm ${year}</b>, ngành game xuất hiện nền tảng mới! Hãy kiểm tra kỹ <b>chứng chỉ cần đào tạo cho nhân sự</b> và <b>chi phí Bộ phát triển (Dev Kit)</b> trước khi lên kế hoạch làm game.
+      Bước sang <b>Năm ${year}</b>, ngành game xuất hiện nền tảng mới! Hãy kiểm tra kỹ <b>chứng chỉ cần đào tạo cho nhân sự</b> và <b>chi phí Bộ phát triển</b> trước khi lên kế hoạch làm game.
     </div>
-    ${renderNewPlatformCardsHtml(platforms, st.studio.ownedDevKits)}
+    ${cardsHtml}
     <button class="px-btn accent" id="btn-close-new-year" style="width:100%;margin-top:8px;">Đã nắm rõ điều kiện — Tiếp tục năm ${year}</button>
   `, true);
 
-  bindQuickDevKitButtons();
+  modalBody.querySelectorAll('.btn-quick-devkit').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = sim.buyDevKit(btn.dataset.id);
+      if (r.ok) {
+        sfx.playCash();
+        btn.outerHTML = '<span class="tag ok" style="margin-top:8px;display:inline-block;">✅ Đã mua Bộ phát triển thành công</span>';
+      } else {
+        sfx.playClickUI();
+        bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+      }
+    });
+  });
+
   $('btn-close-new-year').addEventListener('click', () => {
     sfx.playClickUI();
-    closeModal(true);
-  });
-});
-
-bus.on('NEW_YEAR_DIGEST', (digest) => {
-  sfx.playPitchAlert();
-  const st = store.getState();
-  const { year, platforms, networkModes, mechanics, techs, legendaries } = digest;
-
-  const sections = [];
-
-  if (platforms.length) {
-    sections.push(`
-      <h4 style="margin-top:8px;">🕹️ Hệ máy mới ra mắt (${platforms.length})</h4>
-      ${renderNewPlatformCardsHtml(platforms, st.studio.ownedDevKits)}
-    `);
-  }
-
-  if (networkModes.length) {
-    sections.push(`
-      <h4 style="margin-top:10px;">🌐 Chế độ Kết nối mới mở khóa (${networkModes.length})</h4>
-      ${networkModes.map(n => `
-        <div class="card" style="margin-bottom:8px;">
-          <b>${n.name}</b> <span class="tag ok">Phí ${n.costPct >= 0 ? '+' : ''}${n.costPct}% • Thời gian ${n.timePct >= 0 ? '+' : ''}${n.timePct}%</span>
-          <div style="color:var(--muted);font-size:12px;margin-top:3px;">${n.desc}${n.extraWeeks ? ` • Kéo dài vòng đời bán +${n.extraWeeks} tuần.` : ''}</div>
-        </div>
-      `).join('')}
-    `);
-  }
-
-  if (mechanics.length) {
-    sections.push(`
-      <h4 style="margin-top:10px;">⚙️ Cơ chế Gameplay mới mở khóa (${mechanics.length})</h4>
-      ${mechanics.map(m => `
-        <div class="card" style="margin-bottom:8px;">
-          <b>${m.name}</b>
-          <span class="tag">Quy mô tối thiểu: ${getScaleLabel(m.minScale.toLowerCase())}</span>
-          <span class="tag">Phí ${m.costPct >= 0 ? '+' : ''}${m.costPct}% • Thời gian ${m.timePct >= 0 ? '+' : ''}${m.timePct}%</span>
-          ${m.reqNet ? `<span class="tag vr">Cần mạng: ${m.reqNet}</span>` : ''}
-        </div>
-      `).join('')}
-    `);
-  }
-
-  if (techs.length) {
-    sections.push(`
-      <h4 style="margin-top:10px;">🎓 Chứng chỉ Công nghệ mới có thể đào tạo (${techs.length})</h4>
-      <div class="card-grid">
-        ${techs.map(t => `
-          <div class="card">
-            <b>${t.name}</b><br/>
-            <span class="tag">${getDeptLabel(t.department.toLowerCase())}</span> <span class="tag">${getBranchLabel(t.branch.toLowerCase())}</span>
-            <div style="font-size:12px;color:var(--muted);margin-top:4px;">Học ~${t.weeks} tuần • Phí nền ${formatMoney(t.baseCost)}</div>
-          </div>
-        `).join('')}
-      </div>
-    `);
-  }
-
-  if (legendaries.length) {
-    sections.push(`
-      <h4 style="margin-top:10px;">🌟 Nhân sự Huyền thoại bắt đầu xuất hiện (${legendaries.length})</h4>
-      ${legendaries.map(l => `
-        <div class="card" style="margin-bottom:8px;">
-          <b style="color:var(--gold);">${l.name}</b>
-          <span class="tag">${getDeptLabel(l.department.toLowerCase())} • Hạng ${l.rank} • Trần chỉ số ${l.cap}</span>
-          <div style="font-size:12px;color:var(--muted);margin-top:3px;">Có cơ hội xuất hiện trong danh sách Tuyển dụng từ năm ${year}.</div>
-        </div>
-      `).join('')}
-    `);
-  }
-
-  openModal(`📣 TỔNG HỢP ĐIỂM MỚI ĐẦU NĂM ${year}`, `
-    <div class="alert-box info">
-      Chào mừng <b>${st.studio.name}</b> sang <b>Năm ${year}</b>! Dưới đây là toàn bộ <b>hệ máy, chế độ mạng, cơ chế gameplay, chứng chỉ và nhân sự huyền thoại</b> mới xuất hiện trong năm nay.
-    </div>
-    ${sections.join('')}
-    <button class="px-btn accent" id="btn-close-year-digest" style="width:100%;margin-top:12px;">Đã nắm rõ — Bắt đầu năm ${year}</button>
-  `, true);
-
-  bindQuickDevKitButtons();
-  $('btn-close-year-digest').addEventListener('click', () => {
-    sfx.playClickUI();
-    closeModal(true);
+    closeModal();
   });
 });
 
@@ -1316,7 +1173,7 @@ bus.on('PITCH_TRIGGERED', async ({ card, project: proj, pitcher }) => {
   const genreName = DATA_PACK.genresMap.get(proj.genre)?.name || proj.genre;
   const portraitUrl = pitcher ? canvas.sprites.getPortraitDataURL(pitcher, 'idle', !!primaryPlat?.is_vr) : '';
   const speakerTitle = pitcher
-    ? `${pitcher.name} (Phòng ${getDeptLabel(pitcher.department)} — Hạng ${pitcher.rank})`
+    ? `${pitcher.name} (Phòng ${getDeptLabel(pitcher.department)} — Bậc ${pitcher.rank})`
     : `Phòng ${getDeptLabel(card.department)}`;
   const currentToken = ++activePitchToken;
 
@@ -1342,7 +1199,7 @@ bus.on('PITCH_TRIGGERED', async ({ card, project: proj, pitcher }) => {
   modalBody.querySelectorAll('.pitch-choice').forEach(btn => btn.addEventListener('click', () => {
     sfx.playClickUI();
     project.applyPitchChoice(card.choices[Number(btn.dataset.idx)], eraIdx);
-    closeModal(true);
+    closeModal();
   }));
 
   const dynamicText = await resolvePitchDialogue(card, {
@@ -1368,15 +1225,15 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
   const previewCover = boxArt.getBoxArtDataURL(proj, primaryPlat);
 
   const bugWarning = proj.bugs >= 10
-    ? `<div class="alert-box">⚠ Cảnh báo: Dự án còn <b>${proj.bugs} Lỗi (Bug)</b>! Nếu phát hành ngay sẽ bị tạp chí TechByte trừ điểm nặng${primaryPlat.is_vr ? ' và nguy cơ hoàn tiền 20% do say VR' : ''}. Nên chọn <b>Hoãn 4 tuần</b> để Lập trình & Kiểm thử quét sạch lỗi.</div>`
+    ? `<div class="alert-box">⚠ Cảnh báo: Dự án còn <b>${proj.bugs} Lỗi</b>! Nếu phát hành ngay sẽ bị tạp chí Đánh giá Kỹ thuật trừ điểm nặng${primaryPlat.is_vr ? ' và nguy cơ hoàn tiền 20% do say Thực tế ảo' : ''}. Nên chọn <b>Hoãn 4 tuần</b> để Lập trình + Kiểm thử quét sạch lỗi.</div>`
     : `<div class="alert-box info">✅ Dự án rất sạch lỗi (${proj.bugs} Lỗi), đã sẵn sàng lên kệ!</div>`;
 
   openModal(`Hoàn tất sản xuất: ${proj.title}`, `
     <div class="release-flex">
       <img class="box-art-img" src="${previewCover}" alt="${proj.title}" />
       <div style="flex:1;">
-        <p><b>Hệ máy:</b> ${proj.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ')}</p>
-        <p><b>Chỉ số Thu hút (Hype):</b> ${Math.round(proj.hype)}/100 | <b>Số lần đã hoãn:</b> ${proj.delayCount || 0}</p>
+        <p><b>Hệ máy:</b> ${proj.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ')} • <b>Chế độ:</b> ${getPlayModeLabel(proj.playMode)}</p>
+        <p><b>Cơ chế:</b> ${proj.mechanic} | <b>Thu hút:</b> ${Math.round(proj.hype)}/100 | <b>Số lần đã hoãn:</b> ${proj.delayCount || 0}</p>
         ${bugWarning}
         <div class="form-row" style="margin-top:8px;">
           <div class="form-group">
@@ -1395,7 +1252,7 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
   $('btn-delay-proj').addEventListener('click', () => {
     sfx.playClickUI();
     project.delayProject(4);
-    closeModal(true);
+    closeModal();
   });
 
   $('btn-confirm-release').addEventListener('click', () => {
@@ -1410,24 +1267,24 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
         <div style="flex:1;">
           <div style="font-size:24px;color:var(--gold);font-weight:700;">ĐIỂM TỔNG HỢP: ${rec.reviews.meta} / 10</div>
           <div class="alert-box info" style="margin-top:6px;">
-            Độ khớp Tổ hợp: <b>${rec.synergy.toUpperCase()}</b> | Lỗi lúc ra mắt: <b>${rec.bugsAtLaunch}</b><br/>
+            Độ khớp Tổ hợp: <b>${rec.synergy.toUpperCase()}</b> | Chế độ: <b>${getPlayModeLabel(rec.playMode)}</b> | Lỗi mở bán: <b>${rec.bugsAtLaunch}</b><br/>
             Ước tính cầu thị trường: <b>~${rec.totalPotentialUnits.toLocaleString()} bản</b>
-            ${rec.isVR ? `<br/>Độ Êm VR: <b>${rec.vrComfort}/100</b> ${rec.vrRefundRate > 0 ? '(⚠ Gây chóng mặt: Hoàn tiền 20%!)' : '(✅ Rất mượt)'}` : ''}
+            ${rec.isVR ? `<br/>Độ Êm Thực tế ảo: <b>${rec.vrComfort}/100</b> ${rec.vrRefundRate > 0 ? '(⚠ Gây chóng mặt: Hoàn tiền 20%!)' : '(✅ Rất mượt)'}` : ''}
           </div>
         </div>
       </div>
       <div class="card-grid">
-        <div class="card"><h4>PixelWeekly (Lối chơi)</h4><b style="font-size:18px">${rec.reviews.PW}/10</b></div>
-        <div class="card"><h4>TechByte (Kỹ thuật/Đồ họa)</h4><b style="font-size:18px">${rec.reviews.TB}/10</b></div>
-        <div class="card"><h4>StoryCraft (Cốt truyện/Âm thanh)</h4><b style="font-size:18px">${rec.reviews.SC}/10</b></div>
-        <div class="card"><h4>GamerPulse (Thị hiếu)</h4><b style="font-size:18px">${rec.reviews.GP}/10</b></div>
+        <div class="card"><h4>Lối chơi & Thiết kế</h4><b style="font-size:18px">${rec.reviews.PW}/10</b></div>
+        <div class="card"><h4>Đồ họa & Tối ưu Lỗi</h4><b style="font-size:18px">${rec.reviews.TB}/10</b></div>
+        <div class="card"><h4>Cốt truyện & Âm thanh</h4><b style="font-size:18px">${rec.reviews.SC}/10</b></div>
+        <div class="card"><h4>Thị hiếu Người chơi</h4><b style="font-size:18px">${rec.reviews.GP}/10</b></div>
       </div>
       <button class="px-btn accent" id="btn-done-review" style="width:100%;margin-top:12px;">Bắt đầu bán ra thị trường!</button>
     `, true);
 
     $('btn-done-review').addEventListener('click', () => {
       sfx.playCash();
-      closeModal(true);
+      closeModal();
     });
   });
 });
@@ -1437,7 +1294,7 @@ bus.on('GOTY_NOMINATIONS', ({ year, nominations }) => {
 
   const html = `
     <div class="alert-box info">
-      📢 Ban tổ chức công bố danh sách các tựa game được đề cử cho giải <b>Game của Năm (GOTY) ${year}</b>! Lễ trao giải chính thức sẽ diễn ra vào cuối <b>Tháng 12/${year}</b>.
+      📢 Ban tổ chức công bố danh sách các tựa game được đề cử cho giải thưởng năm <b>${year}</b>! Lễ trao giải chính thức sẽ diễn ra vào cuối <b>Tháng 12/${year}</b>.
     </div>
     ${nominations.map(nom => `
       <div class="card" style="margin-bottom:10px;">
@@ -1445,7 +1302,7 @@ bus.on('GOTY_NOMINATIONS', ({ year, nominations }) => {
         <ul style="margin-left:18px;margin-top:4px;">
           ${nom.contenders.map(c => `
             <li style="margin:3px 0;color:${c.isPlayer ? 'var(--gold)' : '#f1f5f9'}">
-              <b>${c.name}</b> — <span>${c.studio}${c.isPlayer ? ' (Studio của bạn)' : ''}</span> (Điểm chuẩn: <b>${c.score}</b>)
+              <b>${c.name}</b> — <span>${c.studio}${c.isPlayer ? ' (Công ty của bạn)' : ''}</span> (Điểm chuẩn: <b>${c.score}</b>)
             </li>
           `).join('')}
         </ul>
@@ -1454,10 +1311,10 @@ bus.on('GOTY_NOMINATIONS', ({ year, nominations }) => {
     <button class="px-btn primary" id="btn-close-nom" style="width:100%;margin-top:8px;">Tiếp tục sang Tháng 12/${year}</button>
   `;
 
-  openModal(`📋 Đề cử Game Của Năm (GOTY) ${year} (Trước giải 1 tháng)`, html, true);
+  openModal(`📋 Đề cử Giải Thưởng Năm ${year} (Trước giải 1 tháng)`, html, true);
   $('btn-close-nom').addEventListener('click', () => {
     sfx.playClickUI();
-    closeModal(true);
+    closeModal();
   });
 });
 
@@ -1465,7 +1322,7 @@ bus.on('GOTY_CEREMONY', ({ year, results }) => {
   const wonAny = results.some(r => r.playerWon);
   sfx.playGOTYFanfare(wonAny);
 
-  openModal(`🏆 LỄ TRAO GIẢI GAME CỦA NĂM (GOTY) ${year}`, `
+  openModal(`🏆 LỄ TRAO GIẢI GAME OF THE YEAR ${year}`, `
     <table class="px-table">
       <thead><tr><th>Hạng mục</th><th>Game Thắng giải</th><th>Hãng phát triển</th><th>Các đề cử khác</th><th>Tiền thưởng</th></tr></thead>
       <tbody>
@@ -1485,28 +1342,26 @@ bus.on('GOTY_CEREMONY', ({ year, results }) => {
 
   $('btn-close-goty').addEventListener('click', () => {
     sfx.playClickUI();
-    closeModal(true);
+    closeModal();
   });
 });
 
 bus.on('GAME_OVER', () => {
   sfx.playCrisisFail();
-  openModal('💀 PHÁ SẢN (KẾT THÚC GAME)', `
+  openModal('💀 PHÁ SẢN (GAME OVER)', `
     <p>Công ty đã duy trì quỹ âm liên tiếp 12 tuần và buộc phải tuyên bố phá sản.</p>
     <button class="px-btn danger" id="btn-restart-over" style="margin-top:10px;">Chơi lại từ năm 1977</button>
   `, true);
 
   $('btn-restart-over').addEventListener('click', () => {
     sfx.playClickUI();
-    const nextState = createInitialState('normal', DATA_PACK);
-    nextState.meta.speed = 0;
-    nextState.meta.needsCompanyName = true;
-    store.reset(nextState);
+    store.reset(createInitialState('normal', DATA_PACK));
+    store.getState().meta.speed = 0;
     market.recalculateShares();
     sim.refreshCandidates();
     sim.refreshContracts();
-    closeModal(true);
-    openCompanyNameModal('restart');
+    closeModal();
+    showStudioNamingModal();
   });
 });
 
@@ -1521,6 +1376,6 @@ $('btn-history').addEventListener('click', () => { sfx.playClickUI(); showHistor
 renderHUD();
 loop.start();
 
-if (store.getState().meta.needsCompanyName) {
-  openCompanyNameModal('init');
+if (!store.getState().meta.studioNamed) {
+  showStudioNamingModal();
 }
