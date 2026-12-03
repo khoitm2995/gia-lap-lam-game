@@ -1,4 +1,4 @@
-// src/engine/ReviewSalesEngine.js (v2.1 — Combo 4 yếu tố Chủ đề + Thể loại + Cơ chế + Mạng + TGA)
+// src/engine/ReviewSalesEngine.js (v2.1 — Cộng hưởng 4 chiều Chủ đề + Thể loại + Cơ chế + Chế độ chơi & Tối ưu doanh số)
 import { HEADCOUNT_RULES } from './ProjectEngine.js';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -41,8 +41,8 @@ export class ReviewSalesEngine {
     const rule = HEADCOUNT_RULES[proj.scale] || HEADCOUNT_RULES.indie;
     const genreObj = this.data.genresMap.get(proj.genre);
     const primaryPlat = this.data.platformsMap.get(proj.platformIds[0]);
-    const netMode = proj.networkMode || 'offline';
-    const netObj = this.data.networkModesMap?.get(netMode) || { id: 'offline', name: 'Offline' };
+    const playModeId = proj.playMode || 'offline';
+    const modeObj = this.data.playModesMap?.get(playModeId) || { id: 'offline', name: 'Offline (Chơi đơn)' };
 
     const pillars = {};
     for (const key of ['code', 'art', 'design', 'audio']) {
@@ -53,31 +53,47 @@ export class ReviewSalesEngine {
     const hasQualArt = state.staff.some(s => s.certifiedTechs.includes(primaryPlat.req_gfx_tech));
     if (!hasQualArt) pillars.art = Math.min(4.5, pillars.art);
 
-    // Tính độ khớp Combo 4 yếu tố: Chủ đề + Thể loại + Cơ chế + Chế độ Kết nối
+    // Đánh giá cộng hưởng 4 chiều: Chủ đề + Thể loại + Cơ chế + Chế độ chơi
     const comboMatch = this.data.combosConfig.known_combos.find(
       c => c.theme === proj.theme && c.genre === proj.genre && c.mechanic === proj.mechanic
     );
     let synTier = comboMatch ? comboMatch.tier : 'neutral';
-    let kSyn = this.data.combosConfig.synergy_multipliers[synTier];
+    let kSyn = this.data.combosConfig.synergy_multipliers[synTier] || 1.0;
 
     if (synTier === 'clash' && pillars.design >= 8.2 && Math.random() < 0.25) {
       synTier = 'cult_classic';
       kSyn = this.data.combosConfig.synergy_multipliers.cult_classic;
     }
 
-    // Cộng/trừ điểm tương thích theo Chế độ Kết nối (Offline / LAN / Online / Hybrid)
-    if (comboMatch?.preferred_net) {
-      if (comboMatch.preferred_net.includes(netMode)) kSyn += 0.05;
-      else if (netMode === 'offline' && comboMatch.preferred_net.every(n => n !== 'offline')) kSyn -= 0.08;
-    } else {
-      if (proj.genre === 'moba_br' && (netMode === 'online' || netMode === 'hybrid')) kSyn += 0.08;
-      if (proj.genre === 'moba_br' && netMode === 'offline') kSyn -= 0.18;
-      if (['fighting', 'racing', 'sports', 'fps'].includes(proj.genre) && netMode !== 'offline') kSyn += 0.04;
+    // Thưởng/Phạt khớp Chế độ chơi (Offline / LAN / Online / Hybrid) với Thể loại & Combo
+    let modeSalesBonus = 1.0;
+    if (comboMatch?.preferredModes) {
+      if (comboMatch.preferredModes.includes(playModeId)) {
+        kSyn += 0.05;
+        modeSalesBonus = 1.18;
+      } else if (genreObj.idealModes && !genreObj.idealModes.includes(playModeId)) {
+        kSyn -= 0.06;
+        modeSalesBonus = 0.85;
+      }
+    } else if (genreObj.idealModes) {
+      if (genreObj.idealModes.includes(playModeId)) {
+        kSyn += 0.03;
+        modeSalesBonus = 1.08;
+      } else {
+        kSyn -= 0.07;
+        modeSalesBonus = 0.82;
+      }
+    }
+
+    // Online / Hybrid hưởng lợi thêm ở kỷ nguyên Internet phát triển mạnh (GĐ 4 trở đi)
+    if ((playModeId === 'online' || playModeId === 'hybrid') && era.index >= 3) {
+      modeSalesBonus *= 1.10;
     }
 
     if (primaryPlat.is_vr && comboMatch?.vr_bonus) kSyn += comboMatch.vr_bonus;
 
-    state.studio.discoveredCombos[`${proj.theme} + ${genreObj.name} + ${proj.mechanic} (${netObj.name})`] = synTier;
+    const wikiLabel = `${proj.theme} + ${genreObj.name} + ${proj.mechanic} [${modeObj.name}]`;
+    state.studio.discoveredCombos[wikiLabel] = synTier;
 
     const kStrict = primaryPlat.strict_qa ? 1.25 : 1.0;
     const bugPenalty = Math.min(4.0, 0.045 * proj.bugs * kStrict);
@@ -98,8 +114,8 @@ export class ReviewSalesEngine {
       }
     }
 
-    // Cho phép làm game chung Chủ đề + Thể loại nếu khác chế độ kết nối (Offline vs Online/LAN/Hybrid)
-    const comboKey = `${proj.theme}|${proj.genre}|${netMode}`;
+    // Cùng Chủ đề + Thể loại nhưng khác chế độ chơi (Offline vs Online/LAN/Hybrid) KHÔNG bị phạt trùng lặp
+    const comboKey = `${proj.theme}|${proj.genre}|${playModeId}`;
     const repeatPenalty = (state.studio.lastThemeGenre === comboKey && state.clock.year - state.studio.lastThemeGenreYear < 2) ? 0.6 : 0;
     const alpha = proj.scale === 'indie' ? (era.index === 0 ? 1.0 : 0.40) : (proj.scale === 'aa' ? 0.70 : 1.0);
     const refPrice = Math.round(era.P_era * alpha);
@@ -109,7 +125,7 @@ export class ReviewSalesEngine {
 
     const PW = clamp((0.50 * pillars.design + 0.25 * pillars.code + 0.15 * pillars.art + 0.10 * pillars.audio) * kSyn + proj.pitchMods.PW - 0.5 * bugPenalty + noise(), 1.0, 10.0);
     const TB = clamp((0.45 * pillars.art + 0.40 * pillars.code + 0.10 * pillars.design + 0.05 * pillars.audio) + proj.pitchMods.TB - 1.4 * bugPenalty - oldGenPenalty - vrPenalty + noise(), 1.0, 10.0);
-    const SC = clamp((0.45 * pillars.design + 0.35 * pillars.audio + 0.15 * pillars.art + 0.05 * pillars.code) * Math.sqrt(kSyn) + proj.pitchMods.SC - 0.3 * bugPenalty + noise(), 1.0, 10.0);
+    const SC = clamp((0.45 * pillars.design + 0.35 * pillars.audio + 0.15 * pillars.art + 0.05 * pillars.code) * Math.sqrt(Math.max(0.5, kSyn)) + proj.pitchMods.SC - 0.3 * bugPenalty + noise(), 1.0, 10.0);
     const GP = clamp((0.35 * pillars.design + 0.30 * pillars.art + 0.20 * pillars.code + 0.15 * pillars.audio) * kSyn + proj.pitchMods.GP - 0.8 * bugPenalty - repeatPenalty - overpricePenalty + noise(), 1.0, 10.0);
     const metascore = Number(((PW + TB + SC + GP) / 4).toFixed(1));
 
@@ -141,11 +157,13 @@ export class ReviewSalesEngine {
       kComp *= 0.25;
     }
 
+    const comboSalesBoost = synTier === 'gold' ? 1.25 : synTier === 'cult_classic' ? 1.32 : synTier === 'good' ? 1.10 : synTier === 'clash' ? 0.85 : 1.0;
+
     const totalPotentialUnits = Math.max(200, Math.round(
-      era.M_era * activeShareSum * kScale * fReview * fHype * fPrice * kComp * proj.audienceMult
+      era.M_era * activeShareSum * kScale * fReview * fHype * fPrice * kComp * proj.audienceMult * comboSalesBoost * modeSalesBonus
     ));
 
-    const maxSaleWeeks = (metascore >= 9.0 ? 20 : metascore >= 7.5 ? 14 : 9) + proj.extraWeeks;
+    const maxSaleWeeks = (metascore >= 9.0 ? 20 : metascore >= 7.5 ? 14 : 9) + (proj.extraWeeks || 0);
 
     const record = {
       id: proj.id,
@@ -155,7 +173,8 @@ export class ReviewSalesEngine {
       theme: proj.theme,
       genre: proj.genre,
       mechanic: proj.mechanic,
-      networkMode: netMode,
+      mechanicId: proj.mechanicId || null,
+      playMode: playModeId,
       platformIds: proj.platformIds,
       isVR: primaryPlat.is_vr,
       vrComfort,
@@ -204,7 +223,8 @@ export class ReviewSalesEngine {
       if (g.weeksOnSale === 1) {
         units = Math.round(0.32 * g.totalPotentialUnits * (isHoliday ? 1.35 : 1.0));
       } else {
-        const retention = 0.42 + 0.032 * g.reviews.meta;
+        const modeRetentionBonus = (g.playMode === 'online' || g.playMode === 'hybrid') ? 0.04 : 0;
+        const retention = Math.min(0.85, 0.42 + 0.032 * g.reviews.meta + modeRetentionBonus);
         let boost = 0;
         if (g.easterEgg && g.weeksOnSale >= 3 && g.weeksOnSale <= 5) {
           boost += 0.45;

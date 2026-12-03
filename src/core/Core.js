@@ -1,125 +1,114 @@
-// src/core/Core.js
+// src/core/Core.js (v2.2 — Trạng thái đặt tên công ty studioNamed + Mặc định 1 hệ máy atari_2600)
+const SAVE_KEY = 'game_studio_sim_v1_save';
+
 export class EventBus {
   constructor() {
     this.listeners = new Map();
   }
+
   on(event, fn) {
     if (!this.listeners.has(event)) this.listeners.set(event, []);
     this.listeners.get(event).push(fn);
   }
+
+  off(event, fn) {
+    const arr = this.listeners.get(event);
+    if (!arr) return;
+    const idx = arr.indexOf(fn);
+    if (idx !== -1) arr.splice(idx, 1);
+  }
+
   emit(event, payload) {
-    const fns = this.listeners.get(event);
-    if (!fns) return;
-    for (const fn of fns) fn(payload);
+    const arr = this.listeners.get(event);
+    if (!arr) return;
+    for (const fn of [...arr]) fn(payload);
   }
 }
 
-export function createInitialState(difficulty = 'normal', dataPack = null) {
-  const diffMult = difficulty === 'hard' ? 0.72 : difficulty === 'relaxed' ? 1.35 : 1.0;
-  const startCash = Math.round(65000 * diffMult);
-  const startYear = dataPack?.erasConfig?.eras?.[0]?.start_year || 1977;
-
-  const starterStaff = [
-    {
-      id: 'emp_init_1',
-      name: 'Nguyễn Minh Quân',
-      department: 'engineering',
-      rank: 'D',
-      stats: { code: 44, opt: 38, art: 14, design: 22, audio: 12, qa: 18 },
-      cap: 55,
-      morale: 85,
-      stamina: 100,
-      traits: [],
-      certifiedTechs: ['assembly_8bit', 'tile_2d_ppu'],
-      yearsAtCompany: 0,
-      salaryMult: 1.0,
-      bondUntilYear: 0,
-      training: null,
-      deskSlot: 0
-    },
-    {
-      id: 'emp_init_2',
-      name: 'Trần Thu Hà',
-      department: 'art',
-      rank: 'D',
-      stats: { code: 12, opt: 12, art: 45, design: 24, audio: 16, qa: 14 },
-      cap: 55,
-      morale: 85,
-      stamina: 100,
-      traits: [],
-      certifiedTechs: ['pixel_16color'],
-      yearsAtCompany: 0,
-      salaryMult: 1.0,
-      bondUntilYear: 0,
-      training: null,
-      deskSlot: 1
-    },
-    {
-      id: 'emp_init_3',
-      name: 'Lê Gia Bảo',
-      department: 'design',
-      rank: 'E',
-      stats: { code: 16, opt: 14, art: 18, design: 38, audio: 20, qa: 22 },
-      cap: 45,
-      morale: 85,
-      stamina: 100,
-      traits: [],
-      certifiedTechs: [],
-      yearsAtCompany: 0,
-      salaryMult: 1.0,
-      bondUntilYear: 0,
-      training: null,
-      deskSlot: 2
-    }
-  ];
-
+export function createInitialState(difficulty = 'normal', dataPack) {
+  const cash = dataPack.erasConfig.starting_cash[difficulty] || 30000;
   return {
     meta: {
-      version: '2.3.0',
+      version: '2.2.0',
       difficulty,
       speed: 0,
       pausedByModal: false,
       gameOver: false,
-      needsCompanyName: true
+      studioNamed: false
     },
-    clock: {
-      year: startYear,
-      month: 1,
-      week: 1,
-      totalWeeks: 0,
-      eraIndex: 0
-    },
+    clock: { year: 1977, month: 1, week: 1, eraIndex: 0, totalWeeks: 0 },
     studio: {
-      name: 'PixelForge Studio',
+      name: 'Pixel Forge Studio',
       officeLevel: 1,
-      reputation: 15,
       fans: 120,
+      reputation: 15,
       gotyTrophies: 0,
-      ownedDevKits: ['atari_2600', 'apple_ii'],
-      usedCombos: {},
-      discoveredCombos: {}
+      ownedDevKits: ['atari_2600'],
+      discoveredCombos: {},
+      lastThemeGenre: null,
+      lastThemeGenreYear: -99
     },
     finance: {
-      cash: startCash,
+      cash,
       loans: [],
       bankruptcyWeeks: 0,
       lastMonthNet: 0
     },
     market: {
       platformShares: {},
-      hypeBoosts: {}
+      announcedPlatforms: ['atari_2600']
     },
-    staff: starterStaff,
+    staff: [
+      {
+        id: 'emp_khoi',
+        name: 'Khôi',
+        department: 'engineering',
+        rank: 'E',
+        stats: { code: 34, opt: 30, art: 12, design: 24, audio: 10, qa: 18 },
+        cap: 50,
+        morale: 85,
+        stamina: 100,
+        traits: ['clean_coder'],
+        certifiedTechs: ['code_asm_6502', 'code_basic'],
+        yearsAtCompany: 1,
+        salaryMult: 1.0,
+        bondUntilYear: 0,
+        training: null,
+        deskSlot: 0
+      },
+      {
+        id: 'emp_mai',
+        name: 'Mai',
+        department: 'art',
+        rank: 'E',
+        stats: { code: 10, opt: 15, art: 35, design: 28, audio: 22, qa: 16 },
+        cap: 50,
+        morale: 88,
+        stamina: 100,
+        traits: ['creative'],
+        certifiedTechs: ['gfx_2bit_vector'],
+        yearsAtCompany: 1,
+        salaryMult: 1.0,
+        bondUntilYear: 0,
+        training: null,
+        deskSlot: 1
+      }
+    ],
     candidates: [],
     activeProject: null,
     releasedGames: [],
-    activeSales: [],
     availableContracts: [],
     activeContracts: [],
+    currentNominations: null,
     gotyHistory: [],
-    logs: [],
-    bubbles: [],
-    news: `Năm ${startYear}: Kỷ nguyên 8-Bit & Vi máy tính mở đầu! Thị trường đang khát game hành động và giải đố.`
+    logs: [
+      {
+        time: '1977 • T1/W1',
+        kind: 'info',
+        text: 'Khởi lập studio. Thời gian đang tạm dừng — bấm "Bắt Đầu" (1x/2x/4x) để chạy.'
+      }
+    ],
+    news: '1977: Thị trường game gia đình bùng nổ với Atari 2600!'
   };
 }
 
@@ -127,106 +116,135 @@ export class Store {
   constructor(initialState, bus) {
     this.state = initialState;
     this.bus = bus;
-    this.storageKey = 'GAME_TYCOON_PRO_SAVE_V1';
   }
 
   getState() {
-    if (!Array.isArray(this.state.bubbles)) {
-      this.state.bubbles = [];
-    }
     return this.state;
+  }
+
+  _normalizeState(raw, isFromStorage = false) {
+    const base = createInitialState(raw?.meta?.difficulty || 'normal', {
+      erasConfig: { starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 } }
+    });
+    const studioNamed = raw?.meta?.studioNamed !== undefined
+      ? Boolean(raw.meta.studioNamed)
+      : (isFromStorage && Boolean(raw?.studio?.name));
+
+    return {
+      ...base,
+      ...(raw || {}),
+      meta: {
+        ...base.meta,
+        ...(raw?.meta || {}),
+        speed: 0,
+        pausedByModal: false,
+        studioNamed
+      },
+      clock: { ...base.clock, ...(raw?.clock || {}) },
+      studio: { ...base.studio, ...(raw?.studio || {}) },
+      finance: { ...base.finance, ...(raw?.finance || {}) },
+      market: { ...base.market, ...(raw?.market || {}) },
+      staff: Array.isArray(raw?.staff) && raw.staff.length ? raw.staff : base.staff,
+      candidates: Array.isArray(raw?.candidates) ? raw.candidates : [],
+      releasedGames: Array.isArray(raw?.releasedGames) ? raw.releasedGames : [],
+      availableContracts: Array.isArray(raw?.availableContracts) ? raw.availableContracts : [],
+      activeContracts: Array.isArray(raw?.activeContracts) ? raw.activeContracts : [],
+      gotyHistory: Array.isArray(raw?.gotyHistory) ? raw.gotyHistory : [],
+      logs: Array.isArray(raw?.logs) ? raw.logs : base.logs
+    };
   }
 
   save() {
     try {
-      localStorage.setItem(this.storageKey, JSON.stringify(this.state));
-      this.bus.emit('TOAST', { text: 'Đã lưu tiến trình vào trình duyệt.', kind: 'good' });
-    } catch (e) {
-      this.bus.emit('TOAST', { text: 'Không thể lưu dữ liệu trình duyệt.', kind: 'warn' });
+      localStorage.setItem(SAVE_KEY, JSON.stringify(this.state));
+      this.bus.emit('TOAST', { text: 'Đã lưu tiến trình studio!', kind: 'good' });
+    } catch (err) {
+      this.bus.emit('TOAST', { text: `Không thể lưu game: ${err.message}`, kind: 'warn' });
     }
   }
 
   load() {
     try {
-      const raw = localStorage.getItem(this.storageKey);
-      if (!raw) return false;
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.clock && parsed.studio) {
-        const base = createInitialState(parsed.meta?.difficulty || 'normal');
-        this.state = {
-          ...base,
-          ...parsed,
-          bubbles: Array.isArray(parsed.bubbles) ? parsed.bubbles : [],
-          logs: Array.isArray(parsed.logs) ? parsed.logs : [],
-          staff: Array.isArray(parsed.staff) ? parsed.staff : base.staff,
-          meta: {
-            ...base.meta,
-            ...(parsed.meta || {}),
-            needsCompanyName: parsed.meta?.needsCompanyName ?? !(parsed.studio?.name)
-          },
-          studio: {
-            ...base.studio,
-            ...(parsed.studio || {}),
-            name: parsed.studio?.name || 'PixelForge Studio'
-          },
-          clock: { ...base.clock, ...(parsed.clock || {}) },
-          finance: { ...base.finance, ...(parsed.finance || {}) },
-          market: { ...base.market, ...(parsed.market || {}) }
-        };
-        return true;
+      const rawStr = localStorage.getItem(SAVE_KEY);
+      if (!rawStr) {
+        this.state = this._normalizeState(this.state, false);
+        return false;
       }
-    } catch (e) {
-      console.warn('Save corrupted, starting fresh', e);
+      const parsed = JSON.parse(rawStr);
+      this.state = this._normalizeState(parsed, true);
+      return true;
+    } catch {
+      this.state = this._normalizeState(this.state, false);
+      return false;
     }
-    return false;
   }
 
   reset(newState) {
-    this.state = {
-      ...newState,
-      bubbles: Array.isArray(newState?.bubbles) ? newState.bubbles : []
-    };
+    this.state = this._normalizeState(newState, false);
     try {
-      localStorage.removeItem(this.storageKey);
-    } catch (e) {}
+      localStorage.removeItem(SAVE_KEY);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn localStorage
+    }
     this.bus.emit('STATE_CHANGED', this.state);
   }
 }
 
-export function formatMoney(n) {
-  const sign = n < 0 ? '-' : '';
-  return `${sign}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
-}
-
 export class GameLoop {
-  constructor(store, simEngine, canvasRenderer) {
+  constructor(store, simEngine, officeCanvas) {
     this.store = store;
     this.sim = simEngine;
-    this.canvas = canvasRenderer;
+    this.canvas = officeCanvas;
+
     this.lastTime = 0;
     this.weekAccumulator = 0;
     this.rafId = null;
   }
 
   start() {
+    if (this.rafId) return;
+    this.lastTime = performance.now();
     const tick = (now) => {
-      if (!this.lastTime) this.lastTime = now;
-      const dt = Math.min(0.25, (now - this.lastTime) / 1000);
+      const dt = Math.min(100, Math.max(0, now - this.lastTime));
       this.lastTime = now;
 
-      const st = this.store.getState();
-      if (!st.meta.gameOver && !st.meta.pausedByModal && st.meta.speed > 0) {
-        const secondsPerWeek = st.meta.speed === 1 ? 2.6 : st.meta.speed === 2 ? 1.3 : 0.65;
+      const state = this.store.getState();
+      const speed = (state.meta.gameOver || state.meta.pausedByModal) ? 0 : (state.meta.speed || 0);
+
+      if (speed > 0) {
+        const weekInterval = 1100 / speed;
         this.weekAccumulator += dt;
-        while (this.weekAccumulator >= secondsPerWeek) {
-          this.weekAccumulator -= secondsPerWeek;
+        while (this.weekAccumulator >= weekInterval && !state.meta.pausedByModal && !state.meta.gameOver) {
+          this.weekAccumulator -= weekInterval;
           this.sim.stepWeek();
+          if (this.store.getState().meta.pausedByModal || this.store.getState().meta.gameOver) {
+            break;
+          }
         }
       }
 
-      this.canvas.render(dt);
+      if (this.canvas && typeof this.canvas.update === 'function') {
+        this.canvas.update(dt, speed);
+      }
+      if (this.canvas && typeof this.canvas.render === 'function') {
+        this.canvas.render();
+      }
+
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);
   }
+
+  stop() {
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+}
+
+export function formatMoney(amount) {
+  const num = Number(amount) || 0;
+  const sign = num < 0 ? '-' : '';
+  return `${sign}$${Math.abs(Math.round(num)).toLocaleString('en-US')}`;
 }

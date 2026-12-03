@@ -1,4 +1,4 @@
-// src/main.js (v2.5 — Nút đổi tên công ty bất kỳ lúc nào ngay trên thanh HUD)
+// src/main.js (v2.2 — Đặt tên Công ty đầu game + Tự dừng thời gian khi mở bất kỳ bảng nào)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -15,8 +15,8 @@ const bus = new EventBus();
 const store = new Store(createInitialState('normal', DATA_PACK), bus);
 store.load();
 
+// Mở đầu luôn tạm dừng (0x), đợi người chơi bấm Bắt Đầu
 store.getState().meta.speed = 0;
-store.getState().meta.pausedByModal = false;
 
 const sfx = new SoundEngine();
 const market = new MarketEngine(store, DATA_PACK, bus);
@@ -199,146 +199,76 @@ function renderTraitsHtml(traits = []) {
   }).join('');
 }
 
-// ================= DOM & MODAL HELPERS (TỰ DỪNG / CHẠY TIẾP THỜI GIAN) =================
+function getPlayModeLabel(modeId) {
+  return DATA_PACK.playModesMap?.get(modeId || 'offline')?.name || 'Offline (Chơi đơn)';
+}
+
+// ================= DOM & MODAL HELPERS =================
 const $ = (id) => document.getElementById(id);
 const modalOverlay = $('modal-overlay');
 const modalTitle = $('modal-title');
 const modalBody = $('modal-body');
 
 let activePitchToken = 0;
-let modalDepth = 0;
-let speedBeforeModal = null;
 
-function pauseForModal(lockClose = false) {
-  const st = store.getState();
-  if (modalDepth === 0) {
-    speedBeforeModal = st.meta.speed;
-    st.meta.speed = 0;
-  }
-  modalDepth++;
-  st.meta.pausedByModal = true;
-  $('btn-close-modal').style.display = lockClose ? 'none' : 'inline-block';
-  modalOverlay.classList.remove('hidden');
-  renderHUD();
-}
-
+// Mở bất kỳ bảng nào đều tự động tạm dừng thời gian
 function openModal(title, html, lockClose = false) {
+  store.getState().meta.pausedByModal = true;
   modalTitle.textContent = title;
   modalBody.innerHTML = html;
-  pauseForModal(lockClose);
+  $('btn-close-modal').style.display = lockClose ? 'none' : 'inline-block';
+  modalOverlay.classList.remove('hidden');
 }
 
-function closeModal(forceAll = false) {
+// Đóng bảng sẽ tự động chạy tiếp theo tốc độ đang chọn trước đó
+function closeModal() {
   activePitchToken++;
-  if (forceAll) {
-    modalDepth = 0;
-  } else {
-    modalDepth = Math.max(0, modalDepth - 1);
-  }
-
-  const st = store.getState();
-  if (modalDepth === 0) {
-    modalOverlay.classList.add('hidden');
-    st.meta.pausedByModal = false;
-    if (speedBeforeModal !== null && speedBeforeModal > 0 && !st.meta.gameOver) {
-      st.meta.speed = speedBeforeModal;
-    }
-    speedBeforeModal = null;
-  }
+  modalOverlay.classList.add('hidden');
+  store.getState().meta.pausedByModal = false;
   renderHUD();
 }
 
 $('btn-close-modal').addEventListener('click', () => {
   sfx.playClickUI();
-  closeModal(false);
+  closeModal();
 });
 
-// ================= ĐẶT & ĐỔI TÊN CÔNG TY =================
-function openCompanyNameModal(mode = 'init') {
-  const isInit = mode === 'init';
-  const isRestart = mode === 'restart';
+// ================= ĐẶT TÊN CÔNG TY ĐẦU GAME =================
+function showStudioNamingModal() {
   const st = store.getState();
-  const currentName = st.studio.name || 'PixelForge Studio';
-  const suggestions = ['PixelForge Studio', 'An Sương Interactive', 'Nam Việt Digital', 'Starlight Games'];
+  const currentName = st.studio.name || 'Pixel Forge Studio';
 
-  const introText = isRestart
-    ? 'Bắt đầu hành trình mới từ năm <b>1977</b>! Hãy đặt tên cho studio game của bạn.'
-    : isInit
-      ? 'Trước khi bước vào thế giới phát triển game từ năm <b>1977</b>, hãy đặt tên cho <b>Công ty / Studio</b> của bạn.'
-      : 'Nhập tên mới cho <b>Công ty / Studio</b> của bạn (tên mới sẽ cập nhật trên HUD, biển hiệu văn phòng, danh sách game và lễ trao giải GOTY).';
+  openModal('🏢 THÀNH LẬP CÔNG TY LÀM GAME (1977)', `
+    <div class="alert-box info">
+      Chào mừng bạn bước vào kỷ nguyên khai hoang ngành công nghiệp game! Hãy đặt tên cho <b>Studio của riêng bạn</b> — tên này sẽ được gắn trang trọng trên biển hiệu văn phòng và bảng vàng GOTY.
+    </div>
+    <div class="form-group" style="margin-top:12px;">
+      <label for="inp-studio-name">Tên Công ty / Studio (Tối đa 28 ký tự)</label>
+      <input id="inp-studio-name" type="text" maxlength="28" value="${currentName}" placeholder="Nhập tên công ty của bạn..." />
+    </div>
+    <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+      <button class="px-btn primary" id="btn-confirm-studio-name" style="width:100%;">🚀 Xác nhận & Khai trương Văn phòng</button>
+    </div>
+  `, true);
 
-  const buttonText = isInit || isRestart ? '🚀 Xác nhận & Bắt đầu (1x)' : '💾 Lưu tên công ty';
-
-  openModal(
-    isRestart ? '🏢 Thành lập Công ty Game Mới' : isInit ? '🏢 Chào mừng — Đặt Tên Công ty Làm Game' : '✏️ Đổi Tên Công ty Làm Game',
-    `
-      <div class="alert-box info">${introText}</div>
-      <div class="form-group" style="margin-top:10px;">
-        <label>Tên Công ty / Studio</label>
-        <input id="inp-company-name" type="text" maxlength="40" value="${currentName.replace(/"/g, '&quot;')}" placeholder="Ví dụ: PixelForge Studio..." />
-      </div>
-      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-        <small style="color:var(--muted)">Gợi ý nhanh:</small>
-        ${suggestions.map(s => `<button type="button" class="px-btn btn-suggest-name" data-name="${s}" style="padding:3px 8px;font-size:11px;">${s}</button>`).join('')}
-      </div>
-      <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:8px;">
-        ${!isInit && !isRestart ? `<button type="button" class="px-btn" id="btn-cancel-rename">Hủy</button>` : ''}
-        <button class="px-btn primary" id="btn-confirm-company-name">${buttonText}</button>
-      </div>
-    `,
-    isInit || isRestart
-  );
-
-  const inputEl = $('inp-company-name');
-  inputEl?.focus();
-  inputEl?.select();
-
-  modalBody.querySelectorAll('.btn-suggest-name').forEach(btn => {
-    btn.addEventListener('click', () => {
-      sfx.playClickUI();
-      if (inputEl) {
-        inputEl.value = btn.dataset.name;
-        inputEl.focus();
-      }
-    });
-  });
-
-  $('btn-cancel-rename')?.addEventListener('click', () => {
-    sfx.playClickUI();
-    closeModal(true);
-  });
-
+  const inp = $('inp-studio-name');
   const submitName = () => {
-    const raw = (inputEl?.value || '').trim();
-    const finalName = raw || currentName || 'PixelForge Studio';
-    const curState = store.getState();
-    const oldName = curState.studio.name;
-
-    curState.studio.name = finalName;
-    curState.meta.needsCompanyName = false;
+    const cleanName = (inp.value || '').trim().slice(0, 28) || 'Pixel Forge Studio';
+    st.studio.name = cleanName;
+    st.meta.studioNamed = true;
+    project.addNote(`Khai trương công ty "${cleanName}" tại Gara năm 1977!`, 'good');
     sfx.playCash();
-
-    if (isInit || isRestart) {
-      curState.news = `Chào mừng ${finalName} bước vào ngành game năm ${curState.clock.year}! Chúc studio phát triển rực rỡ.`;
-      speedBeforeModal = 1;
-      closeModal(true);
-      bus.emit('TOAST', { text: `Đã thành lập công ty: ${finalName}!`, kind: 'good' });
-    } else {
-      if (oldName !== finalName) {
-        curState.news = `Studio đổi tên từ "${oldName}" thành "${finalName}".`;
-        bus.emit('TOAST', { text: `Đã đổi tên công ty thành ${finalName}!`, kind: 'good' });
-      }
-      closeModal(true);
-    }
+    closeModal();
   };
 
-  $('btn-confirm-company-name')?.addEventListener('click', submitName);
-  inputEl?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      submitName();
-    }
+  $('btn-confirm-studio-name').addEventListener('click', submitName);
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submitName();
   });
+  setTimeout(() => {
+    inp.focus();
+    inp.select();
+  }, 30);
 }
 
 // ================= ĐẤU NỐI SỰ KIỆN, NOTE & ÂM THANH =================
@@ -412,42 +342,19 @@ function showNotesModal() {
     sfx.playClickUI();
     store.getState().logs = [];
     updateNoteButton();
-    closeModal(true);
     showNotesModal();
   });
 }
 
 bus.on('LOG_UPDATED', updateNoteButton);
 
-// ================= NÚT ĐỔI TÊN TRÊN HUD & CẬP NHẬT HUD =================
-function ensureRenameCompanyButton() {
-  if ($('btn-rename-company')) return $('btn-rename-company');
-  const eraEl = $('hud-era');
-  if (!eraEl || !eraEl.parentElement) return null;
-
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.id = 'btn-rename-company';
-  btn.className = 'px-btn';
-  btn.style.cssText = 'padding:2px 7px;font-size:11px;margin-left:6px;vertical-align:middle;';
-  btn.title = 'Đổi tên công ty làm game';
-  btn.textContent = '✏️ Đổi tên';
-  btn.addEventListener('click', () => {
-    sfx.playClickUI();
-    openCompanyNameModal('rename');
-  });
-
-  eraEl.insertAdjacentElement('afterend', btn);
-  return btn;
-}
-
+// ================= CẬP NHẬT HUD =================
 function renderHUD() {
   const st = store.getState();
   const era = DATA_PACK.erasConfig.eras[st.clock.eraIndex];
   const office = DATA_PACK.officeLevels[st.studio.officeLevel - 1];
 
-  $('hud-era').textContent = `${st.studio.name} • ${era.name}`;
-  ensureRenameCompanyButton();
+  $('hud-era').textContent = era.name;
   $('hud-date').textContent = `Tháng ${st.clock.month} / Tuần ${st.clock.week} — Năm ${st.clock.year}`;
 
   const cashEl = $('hud-cash');
@@ -474,14 +381,13 @@ function renderHUD() {
     const p = st.activeProject;
     const pct = Math.min(100, Math.round((p.weeksElapsed / p.totalWeeks) * 100));
     const platNames = p.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ');
-    const netLabel = DATA_PACK.networkModesMap?.get(p.networkMode || 'offline')?.name || 'Offline';
     pPanel.classList.remove('hidden');
     pPanel.innerHTML = `
       <strong style="color:var(--gold);font-size:14px;">${p.title}</strong>
       <span class="tag">${p.scale.toUpperCase()}</span>
-      <span class="tag">${netLabel}</span>
+      <span class="tag">${getPlayModeLabel(p.playMode)}</span>
       ${p.isPolishMode ? '<span class="polish-badge">DỌN BUG</span>' : ''}<br/>
-      <small style="color:var(--muted)">Hệ máy: ${platNames}</small>
+      <small style="color:var(--muted)">Hệ máy: ${platNames} • ${p.mechanic}</small>
       <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
       <div>Tiến độ: <b>${pct}%</b> (${p.weeksElapsed}/${p.totalWeeks} tuần) | Hype: <b>${Math.round(p.hype)}</b></div>
       <div class="pillar-grid">
@@ -527,15 +433,13 @@ $('btn-save').addEventListener('click', () => {
 $('btn-reset').addEventListener('click', () => {
   sfx.playClickUI();
   if (confirm('Tạo lại công ty mới từ năm 1977?')) {
-    const nextState = createInitialState('normal', DATA_PACK);
-    nextState.meta.speed = 0;
-    nextState.meta.needsCompanyName = true;
-    store.reset(nextState);
+    store.reset(createInitialState('normal', DATA_PACK));
+    store.getState().meta.speed = 0;
     market.recalculateShares();
     sim.refreshCandidates();
     sim.refreshContracts();
     renderHUD();
-    openCompanyNameModal('restart');
+    showStudioNamingModal();
   }
 });
 
@@ -551,27 +455,17 @@ function showCreateProjectModal() {
   const era = DATA_PACK.erasConfig.eras[st.clock.eraIndex];
   const ownedPlats = st.studio.ownedDevKits.map(id => DATA_PACK.platformsMap.get(id));
 
-  const calcDevCost = (scale, pids, mechName, netId, isPort = false, primaryPlat = null) => {
+  const calcDevCostAndWeeks = (scale, pids, mechId, modeId, isPort = false, primaryPlat = null) => {
     const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
+    const mech = DATA_PACK.mechanicsMap.get(mechId) || DATA_PACK.combosConfig.mechanics[0];
+    const mode = DATA_PACK.playModesMap.get(modeId) || DATA_PACK.playModes[0];
     const baseCost = rule.baseDevCost ?? 1500;
-    const mechObj = DATA_PACK.mechanicsMap?.get(mechName) || { costMult: 1.0 };
-    const netObj = DATA_PACK.networkModesMap?.get(netId) || { costMult: 1.0 };
     const portMult = isPort ? (primaryPlat?.is_vr ? 0.55 : 0.35) : 1.0;
     const crossGenMult = 1 + Math.max(0, pids.length - 1) * 0.25;
-    return Math.round(baseCost * era.I_era * portMult * crossGenMult * (mechObj.costMult || 1.0) * (netObj.costMult || 1.0));
+    const cost = Math.round(baseCost * era.I_era * portMult * crossGenMult * mech.cost_mult * mode.cost_mult);
+    const weeks = Math.max(6, Math.round(rule.baseWeeks * portMult * crossGenMult * mech.time_mult * mode.time_mult));
+    return { cost, weeks, mech, mode };
   };
-
-  const mechOptionsHtml = DATA_PACK.combosConfig.mechanics.map(m => {
-    const lockedYear = year < m.unlock_year;
-    const lockHint = lockedYear ? ` (🔒 Từ năm ${m.unlock_year})` : (m.min_scale !== 'indie' ? ` [Cần ${m.min_scale.toUpperCase()}+]` : '');
-    return `<option value="${m.name}" ${lockedYear ? 'disabled' : ''}>${m.name}${lockHint}</option>`;
-  }).join('');
-
-  const netOptionsHtml = DATA_PACK.networkModes.map(n => {
-    const locked = year < n.unlock_year;
-    const lockHint = locked ? ` (🔒 Từ năm ${n.unlock_year})` : '';
-    return `<option value="${n.id}" ${locked ? 'disabled' : ''}>${n.name}${lockHint}</option>`;
-  }).join('');
 
   const html = `
     <div class="form-row">
@@ -586,24 +480,45 @@ function showCreateProjectModal() {
         </select>
       </div>
       <div class="form-group">
-        <label>Chế độ Kết nối (Offline / LAN / Online / Hybrid)</label>
-        <select id="inp-network">${netOptionsHtml}</select>
+        <label>Chế độ chơi (Mạng / Kết nối)</label>
+        <select id="inp-playmode">
+          ${DATA_PACK.playModes.map(pm => {
+            const locked = year < pm.unlock_year;
+            return `<option value="${pm.id}" ${locked ? 'disabled' : ''}>${pm.name}${locked ? ` 🔒 (Mở từ ${pm.unlock_year})` : ''}</option>`;
+          }).join('')}
+        </select>
       </div>
     </div>
+
     <div class="form-row">
       <div class="form-group">
-        <label>Chủ đề (Theme — 32 lựa chọn)</label>
+        <label>Chủ đề (${DATA_PACK.combosConfig.themes.length} chủ đề)</label>
         <select id="inp-theme">${DATA_PACK.combosConfig.themes.map(t => `<option>${t}</option>`).join('')}</select>
       </div>
       <div class="form-group">
-        <label>Thể loại (Genre — 16 lựa chọn)</label>
-        <select id="inp-genre">${DATA_PACK.combosConfig.genres.map(g => `<option value="${g.id}">${g.name}</option>`).join('')}</select>
+        <label>Thể loại (${DATA_PACK.combosConfig.genres.length} thể loại)</label>
+        <select id="inp-genre">
+          ${DATA_PACK.combosConfig.genres.map(g => {
+            const locked = g.unlock_year && year < g.unlock_year;
+            return `<option value="${g.id}" ${locked ? 'disabled' : ''}>${g.name}${locked ? ` 🔒 (${g.unlock_year}+)` : ''}</option>`;
+          }).join('')}
+        </select>
       </div>
       <div class="form-group">
-        <label>Cơ chế Gameplay (Mở dần theo năm & quy mô)</label>
-        <select id="inp-mech">${mechOptionsHtml}</select>
+        <label>Cơ chế Gameplay (Mở theo năm & công nghệ)</label>
+        <select id="inp-mech">
+          ${DATA_PACK.combosConfig.mechanics.map(m => {
+            const lockedYear = year < m.unlock_year;
+            const scaleTag = m.min_scale !== 'indie' ? ` • ${m.min_scale.toUpperCase()}+` : '';
+            const techTag = m.req_tech ? ` • Cần ${DATA_PACK.techMap.get(m.req_tech)?.name}` : '';
+            return `<option value="${m.id}" ${lockedYear ? 'disabled' : ''}>${m.name}${lockedYear ? ` 🔒 (${m.unlock_year}+)` : ` (${m.unlock_year}+${scaleTag}${techTag})`}</option>`;
+          }).join('')}
+        </select>
       </div>
     </div>
+
+    <div id="mode-mech-info" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
+
     <div class="form-group">
       <label>Chọn Hệ máy đã mua Dev Kit (Có thể chọn nhiều để Cross-Gen — mỗi máy thêm +25% phí sản xuất)</label>
       <div id="plat-checkboxes" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
@@ -627,7 +542,7 @@ function showCreateProjectModal() {
       <hr style="margin:14px 0;border-color:var(--border)"/>
       <h4>Hoặc Port game cũ sang Hệ máy mới đã mua:</h4>
       <div class="form-row" style="margin-top:6px;">
-        <select id="port-game-sel">${st.releasedGames.slice(0, 8).map(g => `<option value="${g.id}">${g.title} (${g.reviews.meta}/10)</option>`).join('')}</select>
+        <select id="port-game-sel">${st.releasedGames.slice(0, 8).map(g => `<option value="${g.id}">${g.title} [${getPlayModeLabel(g.playMode)}] (${g.reviews.meta}/10)</option>`).join('')}</select>
         <select id="port-plat-sel">${ownedPlats.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</select>
         <button class="px-btn accent" id="btn-start-port">🔄 Bắt đầu Port</button>
       </div>
@@ -635,53 +550,58 @@ function showCreateProjectModal() {
     ` : ''}
   `;
 
-  openModal('Khởi tạo Dự án Game / Port Đa nền tảng', html);
+  openModal(`Khởi tạo Dự án Game — Năm ${year}`, html);
 
   const runValidation = () => {
     const scale = $('inp-scale').value;
-    const mechName = $('inp-mech').value;
-    const netId = $('inp-network').value;
+    const mechId = $('inp-mech').value;
+    const modeId = $('inp-playmode').value;
+    const genreId = $('inp-genre').value;
     const pids = [...modalBody.querySelectorAll('#plat-checkboxes input:checked')].map(i => i.value);
-    const devCost = calcDevCost(scale, pids, mechName, netId, false, null);
+    const { cost: devCost, weeks, mech, mode } = calcDevCostAndWeeks(scale, pids, mechId, modeId, false, null);
     const enoughCash = st.finance.cash >= devCost;
-    const netObj = DATA_PACK.networkModesMap?.get(netId);
+
+    $('mode-mech-info').innerHTML = `
+      • <b>${mode.name}:</b> ${mode.desc}<br/>
+      • <b>${mech.name}:</b> ${mech.desc} (Hệ số phí <b>${mech.cost_mult}x</b> • Thời gian <b>${mech.time_mult}x</b>)
+    `;
 
     $('cost-preview-box').className = enoughCash ? 'alert-box info' : 'alert-box';
     $('cost-preview-box').innerHTML = `
-      💰 <b>Chi phí Sản xuất Dự án:</b> <span style="color:${enoughCash ? 'var(--gold)' : 'var(--red)'};font-weight:700;">${formatMoney(devCost)}</span>
-      • Chế độ: <b>${netObj?.name || 'Offline'}</b>
-      (Kỷ nguyên <b>${era.I_era.toFixed(1)}x</b>${pids.length > 1 ? ` • Cross-Gen <b>${pids.length}</b> máy` : ''})
-      • Quỹ: <b>${formatMoney(st.finance.cash)}</b>
+      💰 <b>Chi phí Sản xuất:</b> <span style="color:${enoughCash ? 'var(--gold)' : 'var(--red)'};font-weight:700;">${formatMoney(devCost)}</span>
+      • ⏱ <b>Thời gian dự kiến:</b> <b>${weeks} tuần</b>
+      • Quỹ hiện tại: <b>${formatMoney(st.finance.cash)}</b>
       ${!enoughCash ? `<br/>⚠ Thiếu <b>${formatMoney(devCost - st.finance.cash)}</b> để khởi tạo dự án này!` : ''}
     `;
 
-    const res = project.validateProjectStart(scale, pids, mechName, netId);
+    const res = project.validateProjectStart(scale, pids, mechId, modeId, genreId);
     $('validation-area').innerHTML = res.ok
-      ? `<div class="alert-box info">✅ Đủ điều kiện kỹ thuật, cơ chế & hệ máy để khởi tạo!</div>`
-      : `<div class="alert-box">⛔ CHƯA ĐỦ ĐIỀU KIỆN:<br/>${res.errors.map(e => `• ${e}`).join('<br/>')}</div>`;
+      ? `<div class="alert-box info">✅ Đủ điều kiện công nghệ, phần cứng & kỹ thuật cho năm ${year}!</div>`
+      : `<div class="alert-box">⛔ CHƯA ĐỦ ĐIỀU KIỆN KHỞI TẠO:<br/>${res.errors.map(e => `• ${e}`).join('<br/>')}</div>`;
 
     $('btn-launch-proj').disabled = !res.ok || !enoughCash;
   };
 
-  $('inp-scale').addEventListener('change', runValidation);
-  $('inp-mech').addEventListener('change', runValidation);
-  $('inp-network').addEventListener('change', runValidation);
+  ['inp-scale', 'inp-mech', 'inp-playmode', 'inp-genre'].forEach(id => $(id).addEventListener('change', runValidation));
   modalBody.querySelectorAll('#plat-checkboxes input').forEach(i => i.addEventListener('change', runValidation));
   runValidation();
 
   $('btn-launch-proj').addEventListener('click', () => {
     sfx.playClickUI();
     const pids = [...modalBody.querySelectorAll('#plat-checkboxes input:checked')].map(i => i.value);
+    const mechId = $('inp-mech').value;
+    const mechObj = DATA_PACK.mechanicsMap.get(mechId);
     const started = project.startProject({
       title: $('inp-title').value,
       scale: $('inp-scale').value,
       theme: $('inp-theme').value,
       genre: $('inp-genre').value,
-      mechanic: $('inp-mech').value,
-      networkMode: $('inp-network').value,
+      mechanic: mechObj?.name || mechId,
+      mechanicId: mechId,
+      playMode: $('inp-playmode').value,
       platformIds: pids
     });
-    if (started !== false) closeModal(true);
+    if (started !== false) closeModal();
   });
 
   const btnPort = $('btn-start-port');
@@ -694,8 +614,9 @@ function showCreateProjectModal() {
       const oldGame = st.releasedGames.find(g => g.id === portGameSel.value);
       const targetPlat = DATA_PACK.platformsMap.get(portPlatSel.value);
       if (!oldGame || !targetPlat) return;
-      const pCost = calcDevCost(oldGame.scale, [targetPlat.id], oldGame.mechanic, oldGame.networkMode || 'offline', true, targetPlat);
-      portCostEl.innerHTML = `Phí sản xuất bản Port sang <b>${targetPlat.name}</b>: <b>${formatMoney(pCost)}</b> (Quỹ hiện tại: <b>${formatMoney(st.finance.cash)}</b>)`;
+      const mechId = oldGame.mechanicId || DATA_PACK.combosConfig.mechanics.find(m => m.name === oldGame.mechanic)?.id || 'mech_highscore';
+      const { cost: pCost, weeks } = calcDevCostAndWeeks(oldGame.scale, [targetPlat.id], mechId, oldGame.playMode || 'offline', true, targetPlat);
+      portCostEl.innerHTML = `Phí sản xuất bản Port sang <b>${targetPlat.name}</b>: <b>${formatMoney(pCost)}</b> (${weeks} tuần • Quỹ hiện tại: <b>${formatMoney(st.finance.cash)}</b>)`;
     };
 
     portGameSel.addEventListener('change', updatePortCost);
@@ -706,7 +627,8 @@ function showCreateProjectModal() {
       sfx.playClickUI();
       const oldGame = st.releasedGames.find(g => g.id === portGameSel.value);
       const targetPid = portPlatSel.value;
-      const check = project.validateProjectStart(oldGame.scale, [targetPid], oldGame.mechanic, oldGame.networkMode || 'offline');
+      const mechId = oldGame.mechanicId || DATA_PACK.combosConfig.mechanics.find(m => m.name === oldGame.mechanic)?.id || 'mech_highscore';
+      const check = project.validateProjectStart(oldGame.scale, [targetPid], mechId, oldGame.playMode || 'offline', oldGame.genre);
       if (!check.ok) {
         $('validation-area').innerHTML = `<div class="alert-box">⛔ KHÔNG THỂ PORT:<br/>${check.errors.join('<br/>')}</div>`;
         return;
@@ -717,11 +639,12 @@ function showCreateProjectModal() {
         theme: oldGame.theme,
         genre: oldGame.genre,
         mechanic: oldGame.mechanic,
-        networkMode: oldGame.networkMode || 'offline',
+        mechanicId: mechId,
+        playMode: oldGame.playMode || 'offline',
         platformIds: [targetPid],
         isPortFrom: oldGame
       });
-      if (started !== false) closeModal(true);
+      if (started !== false) closeModal();
     });
   }
 }
@@ -867,41 +790,36 @@ function showStaffModal(activeTab = 'team') {
 
   openModal('Quản trị Nhân sự, Đào tạo Chứng chỉ & Tuyển dụng', content);
 
-  const rerenderStaff = (tab) => {
-    closeModal(true);
-    showStaffModal(tab);
-  };
-
-  $('tab-team').addEventListener('click', () => { sfx.playClickUI(); rerenderStaff('team'); });
-  $('tab-hire').addEventListener('click', () => { sfx.playClickUI(); rerenderStaff('hire'); });
+  $('tab-team').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('team'); });
+  $('tab-hire').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('hire'); });
 
   const upBtn = $('btn-up-office');
   if (upBtn) upBtn.addEventListener('click', () => {
     const r = sim.upgradeOffice();
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff(activeTab);
+    showStaffModal(activeTab);
   });
 
   modalBody.querySelectorAll('.btn-hire').forEach(btn => btn.addEventListener('click', () => {
     const r = sim.hireCandidate(btn.dataset.id);
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff('hire');
+    showStaffModal('hire');
   }));
 
   modalBody.querySelectorAll('.btn-workshop').forEach(btn => btn.addEventListener('click', () => {
     const r = sim.startTraining(btn.dataset.id, 'workshop');
     if (r.ok) sfx.playClickUI();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff('team');
+    showStaffModal('team');
   }));
 
   modalBody.querySelectorAll('.btn-master').forEach(btn => btn.addEventListener('click', () => {
     const r = sim.startTraining(btn.dataset.id, 'masterclass');
     if (r.ok) sfx.playClickUI();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff('team');
+    showStaffModal('team');
   }));
 
   modalBody.querySelectorAll('.btn-learn-tech').forEach(btn => btn.addEventListener('click', () => {
@@ -909,7 +827,7 @@ function showStaffModal(activeTab = 'team') {
     const r = sim.startTraining(btn.dataset.id, 'tech', sel.value, true);
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff('team');
+    showStaffModal('team');
   }));
 
   modalBody.querySelectorAll('.btn-learn-trait').forEach(btn => btn.addEventListener('click', () => {
@@ -917,7 +835,7 @@ function showStaffModal(activeTab = 'team') {
     const r = sim.startTraining(btn.dataset.id, 'trait', sel.value, false);
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff('team');
+    showStaffModal('team');
   }));
 
   modalBody.querySelectorAll('.btn-fire').forEach(btn => btn.addEventListener('click', () => {
@@ -925,7 +843,7 @@ function showStaffModal(activeTab = 'team') {
     if (!confirm(`Sa thải ${btn.dataset.name}? (Trợ cấp 50% lương tháng & giảm 5% Hài lòng tập thể)`)) return;
     const r = sim.fireStaff(btn.dataset.id);
     if (!r.ok) bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderStaff('team');
+    showStaffModal('team');
   }));
 }
 
@@ -975,7 +893,6 @@ function showMarketModal() {
     const r = sim.buyDevKit(btn.dataset.id);
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    closeModal(true);
     showMarketModal();
   }));
 }
@@ -1026,19 +943,14 @@ function showFinanceModal() {
     </div>
   `);
 
-  const rerenderFinance = () => {
-    closeModal(true);
-    showFinanceModal();
-  };
-
   modalBody.querySelectorAll('.btn-accept-ct').forEach(btn => btn.addEventListener('click', () => {
     const r = sim.acceptContract(btn.dataset.id);
     if (r.ok) sfx.playClickUI();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    rerenderFinance();
+    showFinanceModal();
   }));
-  $('btn-loan-6').addEventListener('click', () => { sim.takeLoan(6); sfx.playCash(); rerenderFinance(); });
-  $('btn-loan-18').addEventListener('click', () => { sim.takeLoan(18); sfx.playCash(); rerenderFinance(); });
+  $('btn-loan-6').addEventListener('click', () => { sim.takeLoan(6); sfx.playCash(); showFinanceModal(); });
+  $('btn-loan-18').addEventListener('click', () => { sim.takeLoan(18); sfx.playCash(); showFinanceModal(); });
 }
 
 function showHistoryModal() {
@@ -1050,11 +962,10 @@ function showHistoryModal() {
         ${st.releasedGames.map(g => {
           const primaryPlat = DATA_PACK.platformsMap.get(g.platformIds[0]);
           const coverUrl = boxArt.getBoxArtDataURL(g, primaryPlat);
-          const netLabel = DATA_PACK.networkModesMap?.get(g.networkMode || 'offline')?.name || 'Offline';
           return `
             <tr>
               <td><img class="box-art-img sm" src="${coverUrl}" alt="${g.title}" /></td>
-              <td><b>${g.title}</b><br/><small style="color:var(--muted)">${g.scale.toUpperCase()} • ${netLabel} • ${g.theme}</small></td>
+              <td><b>${g.title}</b><br/><small style="color:var(--muted)">${g.scale.toUpperCase()} • ${getPlayModeLabel(g.playMode)} • ${g.theme}</small></td>
               <td>${g.year}</td>
               <td>${g.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ')}</td>
               <td><b style="color:var(--gold)">${g.reviews.meta}/10</b></td>
@@ -1084,7 +995,7 @@ function showHistoryModal() {
     ? wikiEntries.map(([k, v]) => `<span class="tag ${v === 'gold' || v === 'cult_classic' ? 'ok' : ''}">${k}: ${v.toUpperCase()}</span>`).join('')
     : '<p style="color:var(--muted)">Phát hành game để mở khóa độ tương thích Combo trong Studio Wiki.</p>';
 
-  openModal(`Lịch sử Phát hành của ${st.studio.name}, Bảng Vàng GOTY & Studio Wiki`, `
+  openModal('Lịch sử Phát hành, Bảng Vàng GOTY & Studio Wiki', `
     <h4>Thư viện Game đã phát hành</h4>
     ${gamesHtml}
     <h4 style="margin-top:16px;">Kết quả Giải thưởng hằng năm (5 năm gần nhất)</h4>
@@ -1096,29 +1007,17 @@ function showHistoryModal() {
 
 // ================= POPUP SỰ KIỆN TỰ ĐỘNG =================
 
-function bindQuickDevKitButtons() {
-  modalBody.querySelectorAll('.btn-quick-devkit').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const r = sim.buyDevKit(btn.dataset.id);
-      if (r.ok) {
-        sfx.playCash();
-        btn.outerHTML = '<span class="tag ok" style="margin-top:8px;display:inline-block;">✅ Đã mua Dev Kit thành công</span>';
-      } else {
-        sfx.playClickUI();
-        bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-      }
-    });
-  });
-}
+bus.on('NEW_YEAR_PLATFORMS', ({ year, platforms }) => {
+  sfx.playPitchAlert();
+  const st = store.getState();
 
-function renderNewPlatformCardsHtml(platforms, ownedDevKits) {
-  return platforms.map(p => {
+  const cardsHtml = platforms.map(p => {
     const platObj = DATA_PACK.platformsMap.get(p.id);
     const artUrl = getPlatformArtDataURL(platObj);
-    const owned = ownedDevKits.includes(p.id);
+    const owned = st.studio.ownedDevKits.includes(p.id);
 
     return `
-      <div class="card" style="margin-bottom:10px;">
+      <div class="card" style="margin-bottom:12px;">
         <div class="plat-cell" style="margin-bottom:8px;">
           <img class="platform-art-img" src="${artUrl}" alt="${p.name}" />
           <div style="flex:1;">
@@ -1140,107 +1039,31 @@ function renderNewPlatformCardsHtml(platforms, ownedDevKits) {
       </div>
     `;
   }).join('');
-}
-
-bus.on('NEW_YEAR_PLATFORMS', ({ year, platforms }) => {
-  sfx.playPitchAlert();
-  const st = store.getState();
 
   openModal(`🆕 THÔNG BÁO HỆ MÁY MỚI ĐẦU NĂM ${year}`, `
     <div class="alert-box info">
       Bước sang <b>Năm ${year}</b>, ngành game xuất hiện nền tảng mới! Hãy kiểm tra kỹ <b>chứng chỉ cần đào tạo cho nhân sự</b> và <b>chi phí Dev Kit</b> trước khi lên kế hoạch làm game.
     </div>
-    ${renderNewPlatformCardsHtml(platforms, st.studio.ownedDevKits)}
+    ${cardsHtml}
     <button class="px-btn accent" id="btn-close-new-year" style="width:100%;margin-top:8px;">Đã nắm rõ điều kiện — Tiếp tục năm ${year}</button>
   `, true);
 
-  bindQuickDevKitButtons();
+  modalBody.querySelectorAll('.btn-quick-devkit').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = sim.buyDevKit(btn.dataset.id);
+      if (r.ok) {
+        sfx.playCash();
+        btn.outerHTML = '<span class="tag ok" style="margin-top:8px;display:inline-block;">✅ Đã mua Dev Kit thành công</span>';
+      } else {
+        sfx.playClickUI();
+        bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+      }
+    });
+  });
+
   $('btn-close-new-year').addEventListener('click', () => {
     sfx.playClickUI();
-    closeModal(true);
-  });
-});
-
-bus.on('NEW_YEAR_DIGEST', (digest) => {
-  sfx.playPitchAlert();
-  const st = store.getState();
-  const { year, platforms, networkModes, mechanics, techs, legendaries } = digest;
-
-  const sections = [];
-
-  if (platforms.length) {
-    sections.push(`
-      <h4 style="margin-top:8px;">🕹️ Hệ máy mới ra mắt (${platforms.length})</h4>
-      ${renderNewPlatformCardsHtml(platforms, st.studio.ownedDevKits)}
-    `);
-  }
-
-  if (networkModes.length) {
-    sections.push(`
-      <h4 style="margin-top:10px;">🌐 Chế độ Kết nối mới mở khóa (${networkModes.length})</h4>
-      ${networkModes.map(n => `
-        <div class="card" style="margin-bottom:8px;">
-          <b>${n.name}</b> <span class="tag ok">Phí ${n.costPct >= 0 ? '+' : ''}${n.costPct}% • Thời gian ${n.timePct >= 0 ? '+' : ''}${n.timePct}%</span>
-          <div style="color:var(--muted);font-size:12px;margin-top:3px;">${n.desc}${n.extraWeeks ? ` • Kéo dài vòng đời bán +${n.extraWeeks} tuần.` : ''}</div>
-        </div>
-      `).join('')}
-    `);
-  }
-
-  if (mechanics.length) {
-    sections.push(`
-      <h4 style="margin-top:10px;">⚙️ Cơ chế Gameplay mới mở khóa (${mechanics.length})</h4>
-      ${mechanics.map(m => `
-        <div class="card" style="margin-bottom:8px;">
-          <b>${m.name}</b>
-          <span class="tag">Quy mô tối thiểu: ${m.minScale}+</span>
-          <span class="tag">Phí ${m.costPct >= 0 ? '+' : ''}${m.costPct}% • Thời gian ${m.timePct >= 0 ? '+' : ''}${m.timePct}%</span>
-          ${m.reqNet ? `<span class="tag vr">Cần mạng: ${m.reqNet}</span>` : ''}
-        </div>
-      `).join('')}
-    `);
-  }
-
-  if (techs.length) {
-    sections.push(`
-      <h4 style="margin-top:10px;">🎓 Chứng chỉ Công nghệ mới có thể đào tạo (${techs.length})</h4>
-      <div class="card-grid">
-        ${techs.map(t => `
-          <div class="card">
-            <b>${t.name}</b><br/>
-            <span class="tag">${t.department}</span> <span class="tag">${t.branch}</span>
-            <div style="font-size:12px;color:var(--muted);margin-top:4px;">Học ~${t.weeks} tuần • Phí nền ${formatMoney(t.baseCost)}</div>
-          </div>
-        `).join('')}
-      </div>
-    `);
-  }
-
-  if (legendaries.length) {
-    sections.push(`
-      <h4 style="margin-top:10px;">🌟 Nhân sự Huyền thoại bắt đầu xuất hiện (${legendaries.length})</h4>
-      ${legendaries.map(l => `
-        <div class="card" style="margin-bottom:8px;">
-          <b style="color:var(--gold);">${l.name}</b>
-          <span class="tag">${l.department} • Hạng ${l.rank} • Cap ${l.cap}</span>
-          <div style="font-size:12px;color:var(--muted);margin-top:3px;">Có cơ hội xuất hiện trong danh sách Tuyển dụng từ năm ${year}.</div>
-        </div>
-      `).join('')}
-    `);
-  }
-
-  openModal(`📣 TỔNG HỢP ĐIỂM MỚI ĐẦU NĂM ${year}`, `
-    <div class="alert-box info">
-      Chào mừng <b>${st.studio.name}</b> sang <b>Năm ${year}</b>! Dưới đây là toàn bộ <b>hệ máy, chế độ mạng, cơ chế gameplay, chứng chỉ và nhân sự huyền thoại</b> mới xuất hiện trong năm nay.
-    </div>
-    ${sections.join('')}
-    <button class="px-btn accent" id="btn-close-year-digest" style="width:100%;margin-top:12px;">Đã nắm rõ — Bắt đầu năm ${year}</button>
-  `, true);
-
-  bindQuickDevKitButtons();
-  $('btn-close-year-digest').addEventListener('click', () => {
-    sfx.playClickUI();
-    closeModal(true);
+    closeModal();
   });
 });
 
@@ -1280,7 +1103,7 @@ bus.on('PITCH_TRIGGERED', async ({ card, project: proj, pitcher }) => {
   modalBody.querySelectorAll('.pitch-choice').forEach(btn => btn.addEventListener('click', () => {
     sfx.playClickUI();
     project.applyPitchChoice(card.choices[Number(btn.dataset.idx)], eraIdx);
-    closeModal(true);
+    closeModal();
   }));
 
   const dynamicText = await resolvePitchDialogue(card, {
@@ -1313,8 +1136,8 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
     <div class="release-flex">
       <img class="box-art-img" src="${previewCover}" alt="${proj.title}" />
       <div style="flex:1;">
-        <p><b>Hệ máy:</b> ${proj.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ')}</p>
-        <p><b>Chỉ số Hype:</b> ${Math.round(proj.hype)}/100 | <b>Số lần đã hoãn:</b> ${proj.delayCount || 0}</p>
+        <p><b>Hệ máy:</b> ${proj.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ')} • <b>Chế độ:</b> ${getPlayModeLabel(proj.playMode)}</p>
+        <p><b>Cơ chế:</b> ${proj.mechanic} | <b>Hype:</b> ${Math.round(proj.hype)}/100 | <b>Số lần đã hoãn:</b> ${proj.delayCount || 0}</p>
         ${bugWarning}
         <div class="form-row" style="margin-top:8px;">
           <div class="form-group">
@@ -1333,7 +1156,7 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
   $('btn-delay-proj').addEventListener('click', () => {
     sfx.playClickUI();
     project.delayProject(4);
-    closeModal(true);
+    closeModal();
   });
 
   $('btn-confirm-release').addEventListener('click', () => {
@@ -1348,7 +1171,7 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
         <div style="flex:1;">
           <div style="font-size:24px;color:var(--gold);font-weight:700;">METASCORE: ${rec.reviews.meta} / 10</div>
           <div class="alert-box info" style="margin-top:6px;">
-            Độ khớp Combo: <b>${rec.synergy.toUpperCase()}</b> | Bug mở bán: <b>${rec.bugsAtLaunch}</b><br/>
+            Độ khớp Combo: <b>${rec.synergy.toUpperCase()}</b> | Chế độ: <b>${getPlayModeLabel(rec.playMode)}</b> | Bug mở bán: <b>${rec.bugsAtLaunch}</b><br/>
             Ước tính cầu thị trường: <b>~${rec.totalPotentialUnits.toLocaleString()} bản</b>
             ${rec.isVR ? `<br/>Độ Êm VR (Comfort Rating): <b>${rec.vrComfort}/100</b> ${rec.vrRefundRate > 0 ? '(⚠ Gây chóng mặt: Hoàn tiền 20%!)' : '(✅ Rất mượt)'}` : ''}
           </div>
@@ -1365,7 +1188,7 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
 
     $('btn-done-review').addEventListener('click', () => {
       sfx.playCash();
-      closeModal(true);
+      closeModal();
     });
   });
 });
@@ -1395,7 +1218,7 @@ bus.on('GOTY_NOMINATIONS', ({ year, nominations }) => {
   openModal(`📋 Đề cử Game Of The Year ${year} (Trước giải 1 tháng)`, html, true);
   $('btn-close-nom').addEventListener('click', () => {
     sfx.playClickUI();
-    closeModal(true);
+    closeModal();
   });
 });
 
@@ -1423,7 +1246,7 @@ bus.on('GOTY_CEREMONY', ({ year, results }) => {
 
   $('btn-close-goty').addEventListener('click', () => {
     sfx.playClickUI();
-    closeModal(true);
+    closeModal();
   });
 });
 
@@ -1436,15 +1259,13 @@ bus.on('GAME_OVER', () => {
 
   $('btn-restart-over').addEventListener('click', () => {
     sfx.playClickUI();
-    const nextState = createInitialState('normal', DATA_PACK);
-    nextState.meta.speed = 0;
-    nextState.meta.needsCompanyName = true;
-    store.reset(nextState);
+    store.reset(createInitialState('normal', DATA_PACK));
+    store.getState().meta.speed = 0;
     market.recalculateShares();
     sim.refreshCandidates();
     sim.refreshContracts();
-    closeModal(true);
-    openCompanyNameModal('restart');
+    closeModal();
+    showStudioNamingModal();
   });
 });
 
@@ -1459,6 +1280,6 @@ $('btn-history').addEventListener('click', () => { sfx.playClickUI(); showHistor
 renderHUD();
 loop.start();
 
-if (store.getState().meta.needsCompanyName) {
-  openCompanyNameModal('init');
+if (!store.getState().meta.studioNamed) {
+  showStudioNamingModal();
 }
