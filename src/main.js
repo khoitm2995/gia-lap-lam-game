@@ -1,4 +1,4 @@
-// src/main.js (v1.7 — Hiển thị Kỹ năng Đặc biệt traits trên Nhân viên & Ứng viên)
+// src/main.js (v1.8 — Mở đầu Dừng thời gian chờ bấm Bắt Đầu + Note ghi chép sự kiện/bong bóng + Cân bằng TGA)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -15,6 +15,9 @@ const bus = new EventBus();
 const store = new Store(createInitialState('normal', DATA_PACK), bus);
 store.load();
 
+// Mở đầu luôn tạm dừng (0x), đợi người chơi bấm Bắt Đầu
+store.getState().meta.speed = 0;
+
 const sfx = new SoundEngine();
 const market = new MarketEngine(store, DATA_PACK, bus);
 const project = new ProjectEngine(store, DATA_PACK, bus);
@@ -24,7 +27,7 @@ const canvas = new OfficeCanvas(document.getElementById('office-canvas'), store,
 const boxArt = new BoxArtFactory();
 const loop = new GameLoop(store, sim, canvas);
 
-// ================= BỘ VẼ HỆ MÁY PIXEL CHI TIẾT (TÍCH HỢP SẴN) =================
+// ================= BỘ VẼ HỆ MÁY PIXEL CHI TIẾT =================
 const platformArtCache = new Map();
 
 function getPlatformArtDataURL(plat) {
@@ -50,7 +53,6 @@ function getPlatformArtDataURL(plat) {
   ctx.fillRect(10, 50, 46, 8);
 
   if (plat.category === 'handheld' || plat.category === 'hybrid') {
-    const isSwitch = plat.id.includes('switch');
     const isDeck = plat.id.includes('deck');
     const bodyHi = isDeck ? '#334155' : '#e2e8f0';
     const bodyMid = isDeck ? '#1e293b' : '#94a3b8';
@@ -68,7 +70,7 @@ function getPlatformArtDataURL(plat) {
 
     ctx.fillStyle = '#475569';
     ctx.fillRect(19, 14, 18, 15);
-    const scrBg = plat.id === 'game_boy' ? '#8bac0f' : isSwitch ? '#1d4ed8' : '#0ea5e9';
+    const scrBg = plat.id === 'game_boy' ? '#8bac0f' : plat.id.includes('switch') ? '#1d4ed8' : '#0ea5e9';
     const scrDark = plat.id === 'game_boy' ? '#306230' : '#0f172a';
     ctx.fillStyle = scrBg;
     ctx.fillRect(21, 16, 14, 11);
@@ -224,7 +226,7 @@ $('btn-close-modal').addEventListener('click', () => {
   closeModal();
 });
 
-// ================= ĐẤU NỐI SỰ KIỆN & ÂM THANH 8-BIT =================
+// ================= ĐẤU NỐI SỰ KIỆN, NOTE & ÂM THANH =================
 bus.on('POINTS_GENERATED', () => sfx.playPointTick());
 
 bus.on('IDEA_BUBBLE_CLICKED', (b) => {
@@ -248,6 +250,73 @@ bus.on('TOAST', ({ text, kind }) => {
   setTimeout(() => el.remove(), 4500);
 });
 
+// ================= PANEL NOTE (GHI CHÚ THAY ĐỔI & BỎ LỠ BONG BÓNG) =================
+function ensureNotePanel() {
+  if ($('studio-note-panel')) return $('studio-note-panel');
+  const host = $('active-project-panel')?.parentElement || document.body;
+  const panel = document.createElement('div');
+  panel.id = 'studio-note-panel';
+  panel.style.cssText = 'margin-top:10px;padding:10px;background:rgba(15,23,42,0.88);border:1px solid #334155;border-radius:6px;font-size:12px;';
+  host.appendChild(panel);
+  return panel;
+}
+
+function renderNotePanel() {
+  const panel = ensureNotePanel();
+  const logs = store.getState().logs || [];
+  const itemsHtml = logs.slice(0, 6).map(item => {
+    const color = item.kind === 'warn' ? '#f87171' : item.kind === 'good' ? '#4ade80' : '#cbd5e1';
+    return `<div style="padding:3px 0;border-bottom:1px dashed rgba(148,163,184,0.2);color:${color};line-height:1.35;">
+      <small style="color:#94a3b8">[${item.time}]</small> ${item.text}
+    </div>`;
+  }).join('') || '<div style="color:#94a3b8">Chưa có ghi chú nào.</div>';
+
+  panel.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <strong style="color:#fbbf24;">📝 Note (Thay đổi & Bong bóng)</strong>
+      <button type="button" id="btn-open-full-note" class="px-btn" style="padding:2px 8px;font-size:11px;">Xem tất cả (${logs.length})</button>
+    </div>
+    <div id="note-list-compact">${itemsHtml}</div>
+  `;
+
+  const btnFull = $('btn-open-full-note');
+  if (btnFull) {
+    btnFull.onclick = () => {
+      sfx.playClickUI();
+      showNotesModal();
+    };
+  }
+}
+
+function showNotesModal() {
+  const logs = store.getState().logs || [];
+  const html = logs.length
+    ? logs.map(item => {
+        const badgeColor = item.kind === 'warn' ? 'var(--red)' : item.kind === 'good' ? 'var(--green)' : 'var(--blue)';
+        return `<div class="card" style="margin-bottom:8px;padding:8px 12px;">
+          <small style="color:var(--muted)">${item.time}</small> • <b style="color:${badgeColor}">${item.kind === 'warn' ? 'CẢNH BÁO / BỎ LỠ' : item.kind === 'good' ? 'TÍCH CỰC' : 'THAY ĐỔI'}</b>
+          <div style="margin-top:3px;">${item.text}</div>
+        </div>`;
+      }).join('')
+    : '<p style="color:var(--muted)">Chưa có ghi nhận thay đổi hay bong bóng nào.</p>';
+
+  openModal('Sổ Ghi Chú Thay Đổi & Sự Kiện Bong Bóng', `
+    <div style="margin-bottom:10px;display:flex;justify-content:flex-end;">
+      <button class="px-btn danger" id="btn-clear-notes">Xóa Note</button>
+    </div>
+    ${html}
+  `);
+
+  $('btn-clear-notes').addEventListener('click', () => {
+    sfx.playClickUI();
+    store.getState().logs = [];
+    renderNotePanel();
+    showNotesModal();
+  });
+}
+
+bus.on('LOG_UPDATED', renderNotePanel);
+
 // ================= CẬP NHẬT HUD =================
 function renderHUD() {
   const st = store.getState();
@@ -266,6 +335,15 @@ function renderHUD() {
   $('hud-rep').textContent = `Uy tín: ${st.studio.reputation}`;
   $('hud-trophies').textContent = `GOTY: ${st.studio.gotyTrophies}`;
   $('news-ticker').textContent = st.news;
+
+  const curSpeed = st.meta.speed;
+  [0, 1, 2, 4].forEach(s => {
+    const btn = $(`btn-speed-${s}`);
+    if (!btn) return;
+    btn.classList.toggle('active', s === curSpeed);
+    if (s === 0) btn.textContent = curSpeed === 0 ? '⏸ Đang dừng (0x)' : '⏸ Dừng (0x)';
+    if (s === 1) btn.textContent = curSpeed === 0 ? '▶ Bắt Đầu (1x)' : '1x';
+  });
 
   const pPanel = $('active-project-panel');
   if (st.activeProject) {
@@ -290,6 +368,8 @@ function renderHUD() {
   } else {
     pPanel.classList.add('hidden');
   }
+
+  renderNotePanel();
 }
 
 bus.on('STATE_CHANGED', renderHUD);
@@ -299,7 +379,7 @@ bus.on('STATE_CHANGED', renderHUD);
   $(`btn-speed-${spd}`).addEventListener('click', () => {
     sfx.playClickUI();
     store.getState().meta.speed = spd;
-    [0, 1, 2, 4].forEach(s => $(`btn-speed-${s}`).classList.toggle('active', s === spd));
+    renderHUD();
   });
 });
 
@@ -321,6 +401,7 @@ $('btn-reset').addEventListener('click', () => {
   sfx.playClickUI();
   if (confirm('Tạo lại công ty mới từ năm 1977?')) {
     store.reset(createInitialState('normal', DATA_PACK));
+    store.getState().meta.speed = 0;
     market.recalculateShares();
     sim.refreshCandidates();
     sim.refreshContracts();
@@ -1060,6 +1141,7 @@ bus.on('GAME_OVER', () => {
   $('btn-restart-over').addEventListener('click', () => {
     sfx.playClickUI();
     store.reset(createInitialState('normal', DATA_PACK));
+    store.getState().meta.speed = 0;
     market.recalculateShares();
     sim.refreshCandidates();
     sim.refreshContracts();

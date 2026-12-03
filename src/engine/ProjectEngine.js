@@ -1,18 +1,19 @@
-// src/engine/ProjectEngine.js (v1.7 — Phân hóa trình độ + Kỹ năng Đặc biệt traits hoạt động đầy đủ)
+// src/engine/ProjectEngine.js (v1.8 — Cân bằng điểm F/E vs A/S + Nhật ký Note bong bóng & Pitch)
 export const HEADCOUNT_RULES = {
   indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500 },
   aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000 },
   aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 55000 }
 };
 
+// Phân hóa mạnh giữa nhân viên trình độ thấp (F, E, D) và cao cấp (B, A, S)
 const RANK_OUTPUT_MULT = {
-  F: 0.55,
-  E: 0.70,
-  D: 0.85,
-  C: 1.00,
+  F: 0.28,
+  E: 0.42,
+  D: 0.62,
+  C: 0.85,
   B: 1.12,
-  A: 1.25,
-  S: 1.40
+  A: 1.42,
+  S: 1.75
 };
 
 export class ProjectEngine {
@@ -20,6 +21,19 @@ export class ProjectEngine {
     this.store = store;
     this.data = data;
     this.bus = bus;
+  }
+
+  addNote(text, kind = 'info') {
+    const state = this.store.getState();
+    if (!Array.isArray(state.logs)) state.logs = [];
+    const c = state.clock;
+    state.logs.unshift({
+      time: `${c.year} • T${c.month}/W${c.week}`,
+      kind,
+      text
+    });
+    if (state.logs.length > 80) state.logs.length = 80;
+    this.bus.emit('LOG_UPDATED', state.logs);
   }
 
   validateProjectStart(scale, platformIds) {
@@ -83,7 +97,6 @@ export class ProjectEngine {
     state.finance.cash -= devCost;
     const totalWeeks = Math.max(6, Math.round(rule.baseWeeks * portMult * crossGenMult));
 
-    // Phù Thủy Âm Thanh (sound_wizard) trong đội ngũ cộng thêm nhẹ điểm StoryCraft khi phát hành
     const soundWizardCount = state.staff.filter(s => (s.traits || []).includes('sound_wizard')).length;
     const initSC = soundWizardCount > 0 ? Number((0.25 * Math.min(2, soundWizardCount)).toFixed(2)) : 0;
 
@@ -119,6 +132,7 @@ export class ProjectEngine {
       startYear: state.clock.year
     };
 
+    this.addNote(`Khởi tạo "${state.activeProject.title}" (${scale.toUpperCase()}, ${totalWeeks} tuần, phí SX -$${devCost.toLocaleString()}).`, 'info');
     this.bus.emit('TOAST', {
       text: `Bắt đầu làm "${state.activeProject.title}" (${totalWeeks} tuần • Phí SX -$${devCost.toLocaleString()})!`,
       kind: 'good'
@@ -146,6 +160,7 @@ export class ProjectEngine {
     }
 
     state.meta.pausedByModal = false;
+    this.addNote(`Hoãn "${proj.title}" +${extraWeeks} tuần để dọn Bug.${hypeNote}`, 'info');
     this.bus.emit('TOAST', {
       text: `Đã hoãn "${proj.title}" thêm ${extraWeeks} tuần (Chế độ Dọn Bug)!${hypeNote}`,
       kind: 'good'
@@ -153,10 +168,11 @@ export class ProjectEngine {
     this.bus.emit('STATE_CHANGED', state);
   }
 
+  // Nhân viên E/F lên điểm chậm và ít hơn nhiều so với nhân viên A/S ngay cả khi 100% tiến độ
   _getSkillOutput(emp, statVal) {
-    const rankMult = RANK_OUTPUT_MULT[emp.rank] ?? 0.85;
-    const curveMult = Math.pow(Math.max(10, statVal) / 55, 0.45);
-    return statVal * rankMult * curveMult;
+    const rankMult = RANK_OUTPUT_MULT[emp.rank] ?? 0.62;
+    const statFactor = Math.pow(Math.max(8, statVal) / 60, 0.85);
+    return statVal * 0.24 * rankMult * statFactor;
   }
 
   processProjectWeek(currentEra) {
@@ -190,19 +206,19 @@ export class ProjectEngine {
       if (proj.isPolishMode) {
         if (emp.department === 'qa') {
           const slayerMult = hasBugSlayer ? 1.35 : 1.0;
-          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 6.5) * kStamina * slayerMult));
+          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 4.5) * kStamina * slayerMult));
           if (proj.bugs > 0) {
             proj.bugs = Math.max(0, proj.bugs - fixed);
             this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
           }
         } else if (emp.department === 'engineering') {
           const slayerMult = hasBugSlayer ? 1.35 : 1.0;
-          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.opt) / 10) * kStamina * slayerMult));
+          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.opt) / 6) * kStamina * slayerMult));
           if (proj.bugs > 0) {
             proj.bugs = Math.max(0, proj.bugs - fixed);
             this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
           } else {
-            const polishCode = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats.code) * 0.25 * kMorale));
+            const polishCode = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats.code) * 0.35 * kMorale));
             proj.points.code += polishCode;
             this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'code', amount: polishCode });
           }
@@ -210,7 +226,7 @@ export class ProjectEngine {
           const pillar = emp.department;
           const creativeMult = (hasCreative && (pillar === 'art' || pillar === 'design')) ? 1.18 : 1.0;
           const soundMult = (hasSoundWizard && pillar === 'audio') ? 1.25 : 1.0;
-          const bonus = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats[pillar]) * 0.35 * kMorale * kStamina * creativeMult * soundMult));
+          const bonus = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats[pillar]) * 0.4 * kMorale * kStamina * creativeMult * soundMult));
           proj.points[pillar] += bonus;
           this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: pillar, amount: bonus });
         }
@@ -242,12 +258,12 @@ export class ProjectEngine {
         delta = this._getSkillOutput(emp, emp.stats.audio) * kMorale * kStamina * soundMult;
       } else if (emp.department === 'qa') {
         const slayerMult = hasBugSlayer ? 1.35 : 1.0;
-        const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 10) * kStamina * slayerMult));
+        const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 6) * kStamina * slayerMult));
         if (proj.bugs > 0) {
           proj.bugs = Math.max(0, proj.bugs - fixed);
           this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
         }
-        proj.hype = Math.min(100, proj.hype + 1.5);
+        proj.hype = Math.min(100, proj.hype + 1.2);
         continue;
       }
 
@@ -255,13 +271,13 @@ export class ProjectEngine {
         const val = Math.max(1, Math.round(delta));
         proj.points[pillar] += val;
 
-        if (emp.stats.design > 22 && pillar !== 'design') {
+        if (emp.stats.design > 24 && pillar !== 'design') {
           const dMult = hasCreative ? 1.18 : 1.0;
-          proj.points.design += Math.round(this._getSkillOutput(emp, emp.stats.design) * 0.22 * kMorale * dMult);
+          proj.points.design += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.design) * 0.14 * kMorale * dMult));
         }
-        if (emp.stats.audio > 14 && pillar !== 'audio') {
+        if (emp.stats.audio > 18 && pillar !== 'audio') {
           const aMult = hasSoundWizard ? 1.25 : 1.0;
-          proj.points.audio += Math.round(this._getSkillOutput(emp, emp.stats.audio) * 0.18 * kMorale * aMult);
+          proj.points.audio += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.audio) * 0.12 * kMorale * aMult));
         }
         emp.stamina = Math.max(10, emp.stamina - Math.max(1, Math.round(3 * staminaDrainMult)));
         this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: pillar, amount: val });
@@ -271,7 +287,7 @@ export class ProjectEngine {
     if (!proj.isPolishMode) {
       const avgOpt = engCount > 0 ? optSum / engCount : 25;
       const cleanCoderBonus = state.staff.some(s => !s.training && (s.traits || []).includes('clean_coder')) ? 0.72 : 1.0;
-      const newBugs = Math.max(0, Math.round((weeklyCode / 16) * (1.35 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus));
+      const newBugs = Math.max(0, Math.round((weeklyCode / 12) * (1.35 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus));
       proj.bugs += newBugs;
     }
 
@@ -322,26 +338,38 @@ export class ProjectEngine {
 
     if (bubble.kind === 'idea_yellow') {
       proj.points.design += bonus;
+      this.addNote(`Bắt bong bóng Ý tưởng: +${bonus} điểm Design.`, 'good');
       this.bus.emit('TOAST', { text: `Ý tưởng sáng tạo! +${bonus} điểm Design.`, kind: 'good' });
     } else if (bubble.kind === 'tech_blue') {
       const fixed = Math.min(proj.bugs, 4);
       proj.bugs -= fixed;
-      proj.points.code += Math.round(bonus * 0.7);
-      this.bus.emit('TOAST', { text: `Cảm hứng kỹ thuật! Xóa ${fixed} Bug & +${Math.round(bonus * 0.7)} Code.`, kind: 'good' });
+      const codeBonus = Math.round(bonus * 0.7);
+      proj.points.code += codeBonus;
+      this.addNote(`Bắt bong bóng Kỹ thuật: xóa ${fixed} Bug & +${codeBonus} Code.`, 'good');
+      this.bus.emit('TOAST', { text: `Cảm hứng kỹ thuật! Xóa ${fixed} Bug & +${codeBonus} Code.`, kind: 'good' });
     } else if (bubble.kind === 'art_pink') {
+      const audBonus = Math.round(bonus * 0.5);
       proj.points.art += bonus;
-      proj.points.audio += Math.round(bonus * 0.5);
+      proj.points.audio += audBonus;
+      this.addNote(`Bắt bong bóng Mỹ thuật: +${bonus} Art & +${audBonus} Audio.`, 'good');
       this.bus.emit('TOAST', { text: `Thăng hoa mỹ thuật! +${bonus} Art.`, kind: 'good' });
     } else if (bubble.kind === 'red_crisis') {
+      this.addNote(`Xử lý kịp cảnh báo khủng hoảng đỏ, tránh phát sinh Bug.`, 'good');
       this.bus.emit('TOAST', { text: `Đã xử lý kịp sự cố khủng hoảng cho nhân viên!`, kind: 'good' });
     }
   }
 
   handleBubbleExpired(bubble) {
     const proj = this.store.getState().activeProject;
-    if (!proj || bubble.kind !== 'red_crisis') return;
-    proj.bugs += 8;
-    this.bus.emit('TOAST', { text: `Bỏ lỡ cảnh báo đỏ! Dự án phát sinh +8 Bug.`, kind: 'warn' });
+    if (!proj) return;
+    if (bubble.kind === 'red_crisis') {
+      proj.bugs += 8;
+      this.addNote(`Bỏ lỡ cảnh báo đỏ! Dự án phát sinh +8 Bug.`, 'warn');
+      this.bus.emit('TOAST', { text: `Bỏ lỡ cảnh báo đỏ! Dự án phát sinh +8 Bug.`, kind: 'warn' });
+    } else {
+      const label = bubble.kind === 'idea_yellow' ? 'Ý tưởng' : bubble.kind === 'tech_blue' ? 'Kỹ thuật' : 'Mỹ thuật';
+      this.addNote(`Bỏ lỡ bong bóng ${label} (hết thời gian).`, 'warn');
+    }
   }
 
   applyPitchChoice(choice, eraIndex) {
@@ -375,6 +403,13 @@ export class ProjectEngine {
     for (const s of state.staff) {
       s.morale = Math.max(10, Math.min(100, s.morale + (choice.morale || 0)));
     }
+
+    const parts = [];
+    if (choice.timeMod) parts.push(`Lịch: ${choice.timeMod > 0 ? '+' : ''}${Math.round(choice.timeMod * 100)}%`);
+    if (choice.bugDelta) parts.push(`Bug: ${choice.bugDelta > 0 ? '+' : ''}${choice.bugDelta}`);
+    if (choice.hypeDelta) parts.push(`Hype: ${choice.hypeDelta > 0 ? '+' : ''}${choice.hypeDelta}`);
+    if (choice.morale) parts.push(`Morale: ${choice.morale > 0 ? '+' : ''}${choice.morale}`);
+    this.addNote(`Quyết định "${choice.label}"${parts.length ? ` (${parts.join(', ')})` : ''}.`, 'info');
 
     state.meta.pausedByModal = false;
     this.bus.emit('STATE_CHANGED', state);
