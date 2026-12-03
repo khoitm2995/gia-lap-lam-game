@@ -1,11 +1,11 @@
-// src/main.js (v2.8.1 — Đồng bộ hệ số tầng Đào não [1.0, 1.25, 1.55, 1.90] + Thăng hạng & Lạm phát)
+// src/main.js (v2.8.7 — Khóa chéo Làm game <-> Gia công + 1x=7s/tuần + Bản tin Đầu năm)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
 import { ProjectEngine, HEADCOUNT_RULES } from './engine/ProjectEngine.js';
 import { ReviewSalesEngine } from './engine/ReviewSalesEngine.js';
 import { SimulationEngine } from './engine/SimulationEngine.js';
-import { OfficeCanvas } from './render/OfficeCanvas.js';
+import { OfficeCanvas, DESKS_PER_FLOOR } from './render/OfficeCanvas.js';
 import { BoxArtFactory } from './render/BoxArtFactory.js';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { resolvePitchDialogue } from './services/PitchDialogueService.js';
@@ -272,6 +272,64 @@ $('btn-close-modal').addEventListener('click', () => {
   closeModal();
 });
 
+// ================= THANH CHUYỂN TẦNG (FULL 4 TẦNG = 60 NV) =================
+function ensureFloorSwitcher() {
+  if ($('floor-switcher')) return $('floor-switcher');
+  const frame = document.querySelector('.canvas-frame');
+  if (!frame) return null;
+
+  const bar = document.createElement('div');
+  bar.id = 'floor-switcher';
+  bar.className = 'floor-switcher';
+  bar.addEventListener('click', (e) => {
+    const btn = e.target.closest('.floor-btn');
+    if (!btn || btn.disabled) return;
+    sfx.playClickUI();
+    canvas.setFloor(Number(btn.dataset.floor));
+    renderFloorSwitcher();
+  });
+  frame.appendChild(bar);
+  return bar;
+}
+
+function renderFloorSwitcher() {
+  const bar = ensureFloorSwitcher();
+  if (!bar) return;
+
+  const st = store.getState();
+  const officeLvl = st.studio.officeLevel || 1;
+  const unlockedFloors = canvas.getUnlockedFloors(officeLvl);
+
+  const floorCounts = [0, 0, 0, 0, 0];
+  st.staff.forEach((emp, idx) => {
+    const slot = typeof emp.deskSlot === 'number' ? emp.deskSlot : idx;
+    const fl = Math.min(4, Math.floor(slot / DESKS_PER_FLOOR) + 1);
+    floorCounts[fl]++;
+  });
+
+  const office = DATA_PACK.officeLevels[officeLvl - 1];
+  const buttonsHtml = [1, 2, 3, 4].map(fl => {
+    const isUnlocked = fl <= unlockedFloors;
+    const isActive = canvas.currentFloor === fl;
+    const maxOnThisFloor = fl === 1 && officeLvl === 1 ? (office?.maxStaff || 5) : DESKS_PER_FLOOR;
+    const lockHint = fl === 2 ? 'Mở ở Văn phòng Cấp 3 (Tầng Cao ốc)' : 'Mở ở Văn phòng Cấp 4 (Studio Campus)';
+
+    return `
+      <button type="button"
+        class="floor-btn ${isActive ? 'active' : ''} ${!isUnlocked ? 'locked' : ''}"
+        data-floor="${fl}"
+        ${!isUnlocked ? `disabled title="${lockHint}"` : `title="Xem Tầng ${fl}"`}>
+        ${isUnlocked ? `Tầng ${fl}` : `🔒 T${fl}`}
+        <span class="floor-cnt">${isUnlocked ? `${floorCounts[fl]}/${maxOnThisFloor}` : ''}</span>
+      </button>
+    `;
+  }).join('');
+
+  bar.innerHTML = `<span class="floor-label">🏢</span>${buttonsHtml}`;
+}
+
+bus.on('FLOOR_CHANGED', renderFloorSwitcher);
+
 // ================= ĐẶT TÊN CÔNG TY ĐẦU GAME =================
 function showStudioNamingModal() {
   const st = store.getState();
@@ -310,7 +368,191 @@ function showStudioNamingModal() {
   }, 30);
 }
 
-// ================= GIAO DIỆN ĐÀO NÃO / SƠ ĐỒ TƯ DUY (FRAGMENT) =================
+// ================= HỒ SƠ CHI TIẾT KHI CLICK NHÂN VIÊN TRÊN CANVAS =================
+function showStaffDetailModal(empId) {
+  const st = store.getState();
+  const s = st.staff.find(x => x.id === empId);
+  if (!s) return;
+
+  const era = reviewSales.getCurrentEra();
+  const salary = sim.getStaffSalary(s);
+  const nextRank = sim.getNextRankInfo(s);
+  const portrait = canvas.sprites.getPortraitDataURL(s, s.stamina < 30 ? 'tired' : 'idle', false);
+  const availTechs = getTrainableTechsForStaff(s, st.clock.year);
+  const availTraits = getTrainableTraitsForStaff(s);
+  const certNames = s.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
+  const fastMult = (s.traits || []).includes('fast_learner') ? 0.70 : 1.0;
+  const isVet = (s.yearsAtCompany || 0) >= 2;
+  const slotNum = typeof s.deskSlot === 'number' ? s.deskSlot : 0;
+  const empFloor = Math.floor(slotNum / DESKS_PER_FLOOR) + 1;
+
+  const trainingLabel = s.training
+    ? (s.training.type === 'tech'
+        ? DATA_PACK.techMap.get(s.training.techId)?.name
+        : s.training.type === 'trait'
+          ? `★ ${DATA_PACK.traitsMap.get(s.training.traitId)?.name}`
+          : s.training.type === 'workshop'
+            ? 'Luyện kỹ năng +5'
+            : s.training.type === 'masterclass'
+              ? 'Khóa nâng cao +12 Giới hạn'
+              : s.training.type)
+    : '';
+
+  const statRow = (label, val, color) => `
+    <div class="stat-bar-row">
+      <div class="stat-bar-head"><span>${label}</span><b>${val} / ${s.cap}</b></div>
+      <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.min(100, val)}%;background:${color};"></div></div>
+    </div>
+  `;
+
+  openModal(`👤 Hồ sơ Nhân viên — ${s.name}`, `
+    <div class="staff-detail-grid">
+      <div class="card">
+        <div class="staff-card-top">
+          <img class="pixel-portrait lg" src="${portrait}" alt="${s.name}" />
+          <div style="flex:1;">
+            <h4 style="margin:0;font-size:16px;">${s.name} <small style="color:var(--muted)">(${getGenderLabel(s.gender)})</small></h4>
+            <div style="margin-top:4px;">
+              <span class="tag">${getDeptLabel(s.department)} • Bậc ${s.rank}</span>
+              <span class="tag">🏢 Tầng ${empFloor}</span>
+              <span class="tag ${isVet ? 'ok' : ''}">Thâm niên: ${s.yearsAtCompany || 0} năm${isVet ? ' • Cốt cán' : ''}</span>
+            </div>
+            <div style="margin-top:6px;">
+              Lương: <b style="color:var(--gold)">${formatMoney(salary)}/tháng</b> • Giới hạn: <b>${s.cap}</b>
+            </div>
+            ${nextRank
+              ? `<small style="color:var(--blue)">⬆ Tăng Giới hạn lên ≥ ${nextRank.reqCap} để thăng Bậc ${nextRank.nextRank}</small>`
+              : `<small style="color:var(--gold)">★ Đã đạt Bậc tối đa (S)</small>`}
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin:8px 0;padding:8px 10px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
+          <div>⚡ Thể lực: <b style="color:${s.stamina < 30 ? 'var(--red)' : 'var(--green)'}">${s.stamina}%</b></div>
+          <div>😊 Hài lòng: <b style="color:${s.morale < 40 ? 'var(--red)' : 'var(--blue)'}">${s.morale}%</b></div>
+        </div>
+
+        <div style="margin:8px 0;">
+          ${statRow('🟦 Lập trình', s.stats.code, '#0284c7')}
+          ${statRow('⚙️ Tối ưu', s.stats.opt, '#0ea5e9')}
+          ${statRow('🩷 Đồ họa', s.stats.art, '#db2777')}
+          ${statRow('🟨 Thiết kế', s.stats.design, '#d97706')}
+          ${statRow('🟪 Âm thanh', s.stats.audio, '#7c3aed')}
+          ${statRow('🟩 Kiểm thử (QA)', s.stats.qa, '#16a34a')}
+        </div>
+
+        <div style="margin-top:8px;">
+          <b>Kỹ năng đặc biệt:</b>
+          <div style="margin-top:3px;">${renderTraitsHtml(s.traits)}</div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <b>Chứng chỉ hiện có:</b>
+          <div style="margin-top:4px;">${certNames.length ? certNames.map(n => `<span class="tag ok">${n}</span>`).join('') : '<span class="tag">Chưa có</span>'}</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🎓 Đào tạo & Quản trị Nhân sự</h4>
+        ${s.training
+          ? `<div class="alert-box info" style="margin-top:10px;">🎓 Nhân viên đang đi học <b>${trainingLabel}</b>.<br/>Thời gian còn lại: <b>${s.training.weeksLeft} tuần</b>.</div>`
+          : `
+            <div class="train-box">
+              <div class="train-box-title">🎓 Học Chứng chỉ Hệ máy Mới</div>
+              ${availTechs.length ? `
+                <select id="detail-sel-tech" style="width:100%;margin-bottom:6px;padding:6px;border-radius:6px;">
+                  ${availTechs.map(t => {
+                    const fee = Math.round(t.base_cost * era.I_era * t.difficulty_mult);
+                    const wks = Math.max(1, Math.round(t.weeks * fastMult));
+                    const plats = getPlatformsByTech(t.id).slice(0, 3).join(', ');
+                    return `<option value="${t.id}">${t.name} — ${formatMoney(fee)} (${wks} tuần) [${plats}]</option>`;
+                  }).join('')}
+                </select>
+                <button class="px-btn primary" id="detail-btn-tech" style="width:100%;">Cho đi học chứng chỉ này</button>
+              ` : `<div style="color:var(--muted);font-size:12px;">Đã học đủ chứng chỉ khả dụng cho năm ${st.clock.year}.</div>`}
+            </div>
+
+            <div class="train-box" style="margin-top:10px;">
+              <div class="train-box-title">★ Học Kỹ năng Đặc biệt (${(s.traits || []).length}/${s.isLegendary ? 3 : 2})</div>
+              ${availTraits.length ? `
+                <select id="detail-sel-trait" style="width:100%;margin-bottom:6px;padding:6px;border-radius:6px;">
+                  ${availTraits.map(tr => {
+                    const fee = Math.round(tr.trainCost * era.I_era);
+                    const wks = Math.max(2, Math.round(tr.trainWeeks * fastMult));
+                    return `<option value="${tr.id}">★ ${tr.name} — ${formatMoney(fee)} (${wks} tuần)</option>`;
+                  }).join('')}
+                </select>
+                <button class="px-btn accent" id="detail-btn-trait" style="width:100%;">Đào tạo kỹ năng đặc biệt</button>
+              ` : `<div style="color:var(--muted);font-size:12px;">Đã đạt giới hạn kỹ năng đặc biệt.</div>`}
+            </div>
+
+            <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
+              <button class="px-btn" id="detail-btn-workshop">📈 Luyện kỹ năng +5 (${formatMoney(1200 * era.I_era)} • ${Math.max(1, Math.round(2 * fastMult))} tuần)</button>
+              <button class="px-btn" id="detail-btn-master">🏅 Khóa nâng cao +12 Giới hạn (${formatMoney(22000 * era.I_era)} • ${Math.max(3, Math.round(8 * fastMult))} tuần)</button>
+              ${st.staff.length > 1
+                ? `<button class="px-btn danger" id="detail-btn-fire" style="margin-top:6px;">🚪 Sa thải nhân viên</button>`
+                : `<small style="color:var(--muted);text-align:center;">Không thể sa thải nhân viên cuối cùng của studio.</small>`}
+            </div>
+          `}
+      </div>
+    </div>
+  `);
+
+  const btnTech = $('detail-btn-tech');
+  if (btnTech) btnTech.addEventListener('click', () => {
+    const r = sim.startTraining(s.id, 'tech', $('detail-sel-tech').value, true);
+    if (r.ok) sfx.playCash();
+    else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+    showStaffDetailModal(s.id);
+  });
+
+  const btnTrait = $('detail-btn-trait');
+  if (btnTrait) btnTrait.addEventListener('click', () => {
+    const r = sim.startTraining(s.id, 'trait', $('detail-sel-trait').value, false);
+    if (r.ok) sfx.playCash();
+    else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+    showStaffDetailModal(s.id);
+  });
+
+  const btnWork = $('detail-btn-workshop');
+  if (btnWork) btnWork.addEventListener('click', () => {
+    const r = sim.startTraining(s.id, 'workshop');
+    if (r.ok) sfx.playClickUI();
+    else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+    showStaffDetailModal(s.id);
+  });
+
+  const btnMaster = $('detail-btn-master');
+  if (btnMaster) btnMaster.addEventListener('click', () => {
+    const r = sim.startTraining(s.id, 'masterclass');
+    if (r.ok) sfx.playClickUI();
+    else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+    showStaffDetailModal(s.id);
+  });
+
+  const btnFire = $('detail-btn-fire');
+  if (btnFire) btnFire.addEventListener('click', () => {
+    sfx.playClickUI();
+    const imp = sim.getFireImpactPreview(s);
+    const delayWarn = (st.activeProject && imp.projectDelayWeeks > 0)
+      ? `\n• Dự án hiện tại bị trễ thêm +${imp.projectDelayWeeks} tuần!`
+      : '';
+    const warnText = imp.isVeteran
+      ? `⚠ CẢNH BÁO SA THẢI NHÂN SỰ LÂU NĂM!\n${s.name} đã gắn bó ${imp.tenure} năm.\nSa thải sẽ gây ra:\n• Toàn đội Hoang mang +${imp.anxietyGain}% (điểm lên chậm hơn, bàn Đào não nhiều Mảnh Tắc nghẽn Đỏ, dễ sinh lỗi)\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp nghỉ việc 80% lương tháng${delayWarn}\n\nBạn có chắc chắn muốn sa thải thay vì giữ lại đào tạo?`
+      : `Sa thải ${s.name} (Thâm niên ${imp.tenure} năm)?\n• Hoang mang nội bộ +${imp.anxietyGain}%\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp 50% lương tháng`;
+
+    if (!confirm(warnText)) return;
+    const r = sim.fireStaff(s.id);
+    if (r.ok) closeModal();
+    else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+  });
+}
+
+bus.on('STAFF_CLICKED', (empId) => {
+  sfx.playClickUI();
+  showStaffDetailModal(empId);
+});
+
+// ================= GIAO DIỆN ĐÀO NÃO / SƠ ĐỒ TƯ DUY (FRAGMENT 9x9) =================
 function showBrainstormModal(lastFeedback = '') {
   const st = store.getState();
   const proj = st.activeProject;
@@ -341,7 +583,9 @@ function showBrainstormModal(lastFeedback = '') {
     if (tile.state === 'available' && !canAfford) cls += ' no-ap';
 
     let inner = '';
-    if (tile.state === 'fog') {
+    if (tile.kind === 'wall') {
+      inner = `<span class="frag-icon">⛔</span><span class="frag-sub">Giới hạn</span>`;
+    } else if (tile.state === 'fog') {
       inner = `<span class="frag-icon">❓</span><span class="frag-sub">Sương mù</span>`;
     } else if (tile.kind === 'center') {
       inner = `<span class="frag-icon">🧠</span><span class="frag-sub">Trung tâm</span>`;
@@ -364,7 +608,7 @@ function showBrainstormModal(lastFeedback = '') {
     return `<button type="button" class="${cls}" data-r="${r}" data-c="${c}" ${tile.state !== 'available' ? 'disabled' : ''}>${inner}</button>`;
   }).join('')).join('');
 
-  openModal(`🧠 Sơ đồ Tư duy (Đào não) — ${proj.title}`, `
+  openModal(`🧠 Sơ đồ Tư duy 9×9 (Đào não) — ${proj.title}`, `
     <div class="brainstorm-top">
       <div class="bs-stat-pill">⚡ Điểm Ý tưởng: <b style="color:var(--gold);font-size:15px;">${bs.ap} / ${bs.maxAp} AP</b> <small>(+${ctx.weeklyAp} AP/tuần)</small></div>
       <div class="bs-stat-pill">🌀 Tầng tư duy: <b>${bs.floor} / ${bs.maxFloors}</b> <small>(Hệ số thưởng <b>${curMult}x</b>)</small></div>
@@ -389,9 +633,10 @@ function showBrainstormModal(lastFeedback = '') {
     <div class="fragment-grid">${gridHtml}</div>
 
     <div class="bs-legend">
-      <span>⚡ <b>Nối mạch:</b> Đào miễn phí 8 ô kề cạnh</span>
+      <span>⚡ <b>Nối mạch:</b> Đào miễn phí 8 ô xung quanh</span>
       <span>🌟 <b>Mảnh Vàng:</b> Điểm đột phá + Thu hút</span>
       <span>🧱 <b>Tắc nghẽn:</b> Tốn ${ctx.blockerCost} AP để phá</span>
+      <span>⛔ <b>Giới hạn:</b> Khóa cứng, phải đi vòng</span>
       <span>🌀 <b>Cổng Tầng:</b> Sang bàn mới thưởng cao hơn</span>
     </div>
   `);
@@ -490,7 +735,6 @@ function showNotesModal() {
 
 bus.on('LOG_UPDATED', updateNoteButton);
 
-// Delegation cho nút Đào não trên bảng tiến độ dự án nổi
 $('active-project-panel').addEventListener('click', (e) => {
   const btn = e.target.closest('#btn-open-brainstorm');
   if (btn) {
@@ -565,10 +809,22 @@ function renderHUD() {
         🧠 Đào não • Tầng ${bs.floor}/${bs.maxFloors} (${bs.ap} AP)
       </button>
     `;
+  } else if (st.activeContracts && st.activeContracts.length > 0) {
+    const ct = st.activeContracts[0];
+    const pct = Math.min(100, Math.round((ct.progress / ct.reqPoints) * 100));
+    pPanel.classList.remove('hidden');
+    pPanel.innerHTML = `
+      <strong style="color:var(--purple);font-size:13.5px;">📄 Gia công: ${ct.title}</strong><br/>
+      <small style="color:var(--muted)">Đang dồn toàn đội làm hợp đồng (không thể làm game mới)</small>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div>Tiến độ: <b>${ct.progress}/${ct.reqPoints} điểm</b> (${pct}%)</div>
+      <div style="margin-top:4px;">Hạn còn: <b>${ct.weeksLeft} tuần</b> • Thù lao: <b style="color:var(--green)">${formatMoney(ct.reward)}</b></div>
+    `;
   } else {
     pPanel.classList.add('hidden');
   }
 
+  renderFloorSwitcher();
   updateNoteButton();
 }
 
@@ -602,6 +858,7 @@ $('btn-reset').addEventListener('click', () => {
   if (confirm('Tạo lại công ty mới từ năm 1977?')) {
     store.reset(createInitialState('normal', DATA_PACK));
     store.getState().meta.speed = 0;
+    canvas.setFloor(1);
     market.recalculateShares();
     sim.refreshCandidates();
     sim.refreshContracts();
@@ -618,6 +875,11 @@ function showCreateProjectModal() {
     bus.emit('TOAST', { text: 'Đang có dự án chưa hoàn thành!', kind: 'warn' });
     return;
   }
+  if (st.activeContracts && st.activeContracts.length > 0) {
+    bus.emit('TOAST', { text: 'Đang làm Hợp đồng Gia công! Hãy hoàn thành hợp đồng trước khi tạo game mới.', kind: 'warn' });
+    return;
+  }
+
   const year = st.clock.year;
   const era = DATA_PACK.erasConfig.eras[st.clock.eraIndex];
   const ownedPlats = st.studio.ownedDevKits.map(id => DATA_PACK.platformsMap.get(id));
@@ -864,6 +1126,10 @@ function showStaffModal(activeTab = 'team') {
       <button class="px-btn ${activeTab === 'hire' ? 'active' : ''}" id="tab-hire">Tuyển dụng (${st.candidates.length})</button>
       ${nextOffice ? `<button class="px-btn accent" id="btn-up-office">⬆ Nâng cấp ${nextOffice.name} (${formatMoney(nextOffice.upgradeCost)})</button>` : ''}
     </div>
+    <div class="alert-box info" style="margin-bottom:10px;">
+      🏢 <b>${office.name} (Cấp ${office.level}):</b> ${office.buffDesc || 'Không gian tiêu chuẩn.'}
+      ${nextOffice ? `<br/>⬆ <b>Lên ${nextOffice.name} (Tối đa ${nextOffice.maxStaff} người — ${formatMoney(nextOffice.upgradeCost)}):</b> ${nextOffice.buffDesc}` : '<br/>★ Đã đạt cấp văn phòng tối đa (4 tầng • 60 nhân sự)!'}
+    </div>
     ${anx > 0 ? `
       <div class="alert-box" style="margin-bottom:10px;">
         ⚠ <b>Chỉ số Hoang mang Nội bộ: ${anx}%</b> (Giảm dần theo tuần) — Ảnh hưởng hiện tại:
@@ -883,6 +1149,8 @@ function showStaffModal(activeTab = 'team') {
       const certNames = s.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
       const fastMult = (s.traits || []).includes('fast_learner') ? 0.70 : 1.0;
       const isVet = (s.yearsAtCompany || 0) >= 2;
+      const slotNum = typeof s.deskSlot === 'number' ? s.deskSlot : 0;
+      const empFloor = Math.floor(slotNum / DESKS_PER_FLOOR) + 1;
 
       const trainingLabel = s.training
         ? (s.training.type === 'tech'
@@ -903,6 +1171,7 @@ function showStaffModal(activeTab = 'team') {
             <div style="flex:1;">
               <h4 style="margin:0;">${s.name} <small style="color:var(--muted)">(${getGenderLabel(s.gender)})</small></h4>
               <span class="tag">${getDeptLabel(s.department)} • Bậc ${s.rank}</span>
+              <span class="tag">Tầng ${empFloor}</span>
               <span class="tag ${isVet ? 'ok' : ''}">Thâm niên: ${s.yearsAtCompany || 0} năm${isVet ? ' • Cốt cán' : ''}</span>
               <div>Lương: <b>${formatMoney(salary)}/tháng</b> | Giới hạn: <b>${s.cap}</b></div>
               ${nextRank ? `<small style="color:var(--blue)">⬆ Tăng Giới hạn lên ≥ ${nextRank.reqCap} để thăng Bậc ${nextRank.nextRank}</small>` : `<small style="color:var(--gold)">★ Đã đạt Bậc tối đa (S)</small>`}
@@ -1110,6 +1379,7 @@ function showFinanceModal() {
   const loanMonthly = st.finance.loans.reduce((sum, l) => sum + (l.monthlyPayment || 0), 0);
   const fixedMonthly = salaries + rent + utilities + loanMonthly;
   const inflationPct = Math.round((annualMult - 1) * 100);
+  const contractBlocked = !!st.activeProject || st.activeContracts.length >= 1;
 
   openModal('Tài chính, Chi phí Vận hành, Hợp đồng Gia công & Vay vốn', `
     <div class="alert-box info">
@@ -1125,18 +1395,19 @@ function showFinanceModal() {
         • Trả gốc & lãi vay (${st.finance.loans.length} khoản): <b>${formatMoney(loanMonthly)}</b>
       </div>
     </div>
-    <h4>Hợp đồng Gia công (Kiếm tiền mặt nhanh chống kẹt tiền)</h4>
+    <h4>Hợp đồng Gia công (Kiếm tiền mặt nhanh — tính đủ 5 chỉ số của đội ngũ)</h4>
+    ${st.activeProject ? `<div class="alert-box" style="margin-top:6px;">⚠ Đang phát triển dự án <b>"${st.activeProject.title}"</b> — không thể nhận Hợp đồng Gia công cùng lúc.</div>` : ''}
     <div class="card-grid">
       ${st.availableContracts.map(c => `
         <div class="card">
           <h4>${c.title}</h4>
           <div>Yêu cầu: <b>${c.reqPoints}</b> điểm | Hạn: <b>${c.weeksLeft}</b> tuần</div>
           <div>Thù lao: <b style="color:var(--green)">${formatMoney(c.reward)}</b></div>
-          <button class="px-btn accent btn-accept-ct" data-id="${c.id}" style="margin-top:8px;width:100%;">Nhận Hợp đồng</button>
+          <button class="px-btn accent btn-accept-ct" data-id="${c.id}" style="margin-top:8px;width:100%;" ${contractBlocked ? 'disabled' : ''}>Nhận Hợp đồng</button>
         </div>
       `).join('')}
     </div>
-    ${st.activeContracts.length ? `<div class="alert-box info" style="margin-top:10px;">Đang làm gia công: <b>${st.activeContracts[0].title}</b> (${st.activeContracts[0].progress}/${st.activeContracts[0].reqPoints} điểm, còn ${st.activeContracts[0].weeksLeft} tuần)</div>` : ''}
+    ${st.activeContracts.length ? `<div class="alert-box info" style="margin-top:10px;">Đang làm gia công: <b>${st.activeContracts[0].title}</b> (${st.activeContracts[0].progress}/${st.activeContracts[0].reqPoints} điểm, còn ${st.activeContracts[0].weeksLeft} tuần) — không thể tạo dự án game mới cho đến khi xong.</div>` : ''}
     <hr style="margin:14px 0;border-color:var(--border)"/>
     <h4>Vay Ngân hàng</h4>
     <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;">
@@ -1209,46 +1480,92 @@ function showHistoryModal() {
 
 // ================= POPUP SỰ KIỆN TỰ ĐỘNG =================
 
-bus.on('NEW_YEAR_PLATFORMS', ({ year, platforms }) => {
+bus.on('NEW_YEAR_SUMMARY', ({
+  year, era, newEraObj, platforms, mechanics, playModes, genres, techs, legends, inflationPct, staffCount, totalSalaries
+}) => {
   sfx.playPitchAlert();
   const st = store.getState();
 
-  const cardsHtml = platforms.map(p => {
-    const platObj = DATA_PACK.platformsMap.get(p.id);
-    const artUrl = getPlatformArtDataURL(platObj);
-    const owned = st.studio.ownedDevKits.includes(p.id);
-    const catLabel = CATEGORY_VI[p.category] || p.category.toUpperCase();
-
-    return `
-      <div class="card" style="margin-bottom:12px;">
-        <div class="plat-cell" style="margin-bottom:8px;">
-          <img class="platform-art-img" src="${artUrl}" alt="${p.name}" />
-          <div style="flex:1;">
-            <h4 style="margin:0;">${p.name} ${p.isVR ? '<span class="tag vr">Thực tế ảo</span>' : `<span class="tag">${catLabel}</span>`}</h4>
-            <small style="color:var(--muted)">Thị phần đỉnh tham chiếu: <b>${p.peakShare}%</b> • Biên lợi nhuận ròng: <b>${p.netMargin}%</b></small>
-          </div>
-        </div>
-        <div style="font-size:13px;line-height:1.55;">
-          • <b>Phí mua Bộ phát triển:</b> <b style="color:var(--gold)">${formatMoney(p.devKitCost)}</b> ${owned ? '<span class="tag ok">Đã sở hữu</span>' : ''}<br/>
-          • <b>Chứng chỉ Lập trình yêu cầu:</b> <span class="tag">${p.reqCode}</span>${p.reqVr ? ` + <span class="tag vr">${p.reqVr}</span>` : ''}<br/>
-          • <b>Chứng chỉ Đồ họa yêu cầu:</b> <span class="tag">${p.reqGfx}</span><br/>
-          • <b>Nhân sự tối thiểu theo quy mô:</b> <span style="color:var(--muted)">${p.headcountHint}</span>
-        </div>
-        ${!owned ? `
-          <button class="px-btn primary btn-quick-devkit" data-id="${p.id}" style="margin-top:10px;width:100%;">
-            🛒 Mua ngay Bộ phát triển ${p.name} (${formatMoney(p.devKitCost)})
-          </button>
-        ` : ''}
-      </div>
-    `;
-  }).join('');
-
-  openModal(`🆕 THÔNG BÁO HỆ MÁY MỚI ĐẦU NĂM ${year}`, `
-    <div class="alert-box info">
-      Bước sang <b>Năm ${year}</b>, ngành game xuất hiện nền tảng mới! Hãy kiểm tra kỹ <b>chứng chỉ cần đào tạo cho nhân sự</b> và <b>chi phí Bộ phát triển</b> trước khi lên kế hoạch làm game.
+  const eraBannerHtml = newEraObj ? `
+    <div class="alert-box" style="background:#fef3c7;border-color:#f59e0b;color:#78350f;margin-bottom:10px;">
+      🏆 <b>BƯỚC SANG KỶ NGUYÊN MỚI: ${newEraObj.name}!</b><br/>
+      Giá bán game chuẩn tăng lên <b>$${newEraObj.P_era}</b> • Quy mô mở khóa: <b>${newEraObj.unlocked_scales.map(s => getScaleLabel(s)).join(', ')}</b> • Lạm phát kỷ nguyên: <b>${newEraObj.I_era}x</b>.
     </div>
-    ${cardsHtml}
-    <button class="px-btn accent" id="btn-close-new-year" style="width:100%;margin-top:8px;">Đã nắm rõ điều kiện — Tiếp tục năm ${year}</button>
+  ` : '';
+
+  const platformsHtml = platforms.length ? `
+    <h4 style="margin:10px 0 6px;">🆕 Hệ máy Mới ra mắt năm ${year}</h4>
+    ${platforms.map(p => {
+      const platObj = DATA_PACK.platformsMap.get(p.id);
+      const artUrl = getPlatformArtDataURL(platObj);
+      const owned = st.studio.ownedDevKits.includes(p.id);
+      const catLabel = CATEGORY_VI[p.category] || p.category.toUpperCase();
+
+      return `
+        <div class="card" style="margin-bottom:10px;">
+          <div class="plat-cell" style="margin-bottom:8px;">
+            <img class="platform-art-img" src="${artUrl}" alt="${p.name}" />
+            <div style="flex:1;">
+              <h4 style="margin:0;">${p.name} ${p.isVR ? '<span class="tag vr">Thực tế ảo</span>' : `<span class="tag">${catLabel}</span>`}</h4>
+              <small style="color:var(--muted)">Thị phần đỉnh: <b>${p.peakShare}%</b> • Biên lợi nhuận ròng: <b>${p.netMargin}%</b></small>
+            </div>
+          </div>
+          <div style="font-size:13px;line-height:1.55;">
+            • <b>Phí mua Bộ phát triển:</b> <b style="color:var(--gold)">${formatMoney(p.devKitCost)}</b> ${owned ? '<span class="tag ok">Đã sở hữu</span>' : ''}<br/>
+            • <b>Chứng chỉ Lập trình:</b> <span class="tag">${p.reqCode}</span>${p.reqVr ? ` + <span class="tag vr">${p.reqVr}</span>` : ''}<br/>
+            • <b>Chứng chỉ Đồ họa:</b> <span class="tag">${p.reqGfx}</span>
+          </div>
+          ${!owned ? `
+            <button class="px-btn primary btn-quick-devkit" data-id="${p.id}" style="margin-top:8px;width:100%;">
+              🛒 Mua ngay Bộ phát triển ${p.name} (${formatMoney(p.devKitCost)})
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }).join('')}
+  ` : '';
+
+  const hasUnlocks = mechanics.length || playModes.length || genres.length || techs.length;
+  const unlocksHtml = hasUnlocks ? `
+    <div class="card" style="margin-top:10px;">
+      <h4>🎮 Nội dung & Công nghệ Mới mở khóa năm ${year}</h4>
+      ${playModes.length ? `<div style="margin-top:6px;"><b>Chế độ chơi mới:</b> ${playModes.map(pm => `<span class="tag ok">${getPlayModeLabel(pm.id)}</span>`).join(' ')}</div>` : ''}
+      ${genres.length ? `<div style="margin-top:6px;"><b>Thể loại mới:</b> ${genres.map(g => `<span class="tag ok">${g.name}</span>`).join(' ')}</div>` : ''}
+      ${mechanics.length ? `<div style="margin-top:6px;"><b>Cơ chế Gameplay mới:</b><ul style="margin-left:18px;margin-top:3px;">${mechanics.map(m => `<li><b>${m.name}</b> — <small style="color:var(--muted)">${m.desc}</small></li>`).join('')}</ul></div>` : ''}
+      ${techs.length ? `<div style="margin-top:6px;"><b>Chứng chỉ Công nghệ mới:</b> ${techs.map(t => `<span class="tag">${t.name}</span>`).join(' ')}</div>` : ''}
+    </div>
+  ` : '';
+
+  const legendsHtml = legends.length ? `
+    <div class="card" style="margin-top:10px;border-color:#fbbf24;background:#fffbeb;">
+      <h4 style="color:#b45309;">⭐ Nhân sự Huyền thoại Mới xuất hiện</h4>
+      <ul style="margin-left:18px;margin-top:4px;">
+        ${legends.map(l => `<li><b>${l.name}</b> — <span class="tag">${getDeptLabel(l.department)} • Bậc ${l.rank}</span> <small style="color:var(--muted)">(Có cơ hội xuất hiện trong mục Tuyển dụng từ năm ${year})</small></li>`).join('')}
+      </ul>
+    </div>
+  ` : '';
+
+  const financeHtml = `
+    <div class="alert-box info" style="margin-top:10px;">
+      <b>📈 Cập nhật Tài chính & Nhân sự Đầu năm ${year}:</b><br/>
+      • Toàn bộ <b>${staffCount} nhân sự</b> tăng +1 năm thâm niên (+5% lương nền/năm). Quỹ lương hiện tại: <b>${formatMoney(totalSalaries)}/tháng</b>.<br/>
+      • Kỷ nguyên hiện tại: <b>${era.name}</b> ${inflationPct > 0 ? `(Lạm phát vận hành tích lũy trong giai đoạn: <b>+${inflationPct}%</b>)` : '(Mốc khởi đầu giai đoạn)'}.
+    </div>
+  `;
+
+  openModal(`🗓️ BẢN TIN CẬP NHẬT ĐẦU NĂM ${year}`, `
+    ${eraBannerHtml}
+    ${platformsHtml}
+    ${unlocksHtml}
+    ${legendsHtml}
+    ${!platforms.length && !hasUnlocks && !legends.length ? `
+      <div class="card">
+        <h4>📰 Thị trường Ổn định năm ${year}</h4>
+        <p style="color:var(--muted);margin-top:4px;">Năm nay không có hệ máy hay công nghệ đột phá mới ra mắt. Đây là thời điểm tốt để củng cố đội ngũ, luyện chỉ số và tích lũy vốn cho làn sóng phần cứng tiếp theo.</p>
+      </div>
+    ` : ''}
+    ${financeHtml}
+    <button class="px-btn primary" id="btn-close-new-year" style="width:100%;margin-top:12px;">🚀 Đã nắm rõ — Bắt đầu năm ${year}</button>
   `, true);
 
   modalBody.querySelectorAll('.btn-quick-devkit').forEach(btn => {
@@ -1464,6 +1781,7 @@ bus.on('GAME_OVER', () => {
     sfx.playClickUI();
     store.reset(createInitialState('normal', DATA_PACK));
     store.getState().meta.speed = 0;
+    canvas.setFloor(1);
     market.recalculateShares();
     sim.refreshCandidates();
     sim.refreshContracts();
