@@ -1,4 +1,4 @@
-// src/engine/ProjectEngine.js (v2.8.1 — Siết cân bằng cơ chế Đào não Fragment + Giữ 25 Câu hỏi Đề xuất)
+// src/engine/ProjectEngine.js (v2.8.2 — Bàn cờ Đào não 10x10 & Mở 8 hướng + Giữ 25 Câu hỏi Đề xuất)
 export const HEADCOUNT_RULES = {
   indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1, maxFloors: 2 },
   aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000, order: 2, maxFloors: 3 },
@@ -15,7 +15,6 @@ const RANK_OUTPUT_MULT = {
   S: 1.75
 };
 
-// Tốc độ tích AP/tuần đã siết cân bằng theo hạng F -> S
 const RANK_AP_RATE = {
   F: 1.5,
   E: 2.2,
@@ -28,6 +27,14 @@ const RANK_AP_RATE = {
 
 const RANK_SCORE = { F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, S: 7 };
 export const BRAINSTORM_FLOOR_MULTS = [1.0, 1.25, 1.55, 1.90];
+
+const BOARD_SIZE = 10;
+const BOARD_CENTER = 4;
+const DIRS_8 = [
+  [-1, -1], [-1, 0], [-1, 1],
+  [ 0, -1],          [ 0, 1],
+  [ 1, -1], [ 1, 0], [ 1, 1]
+];
 
 const PILLAR_TO_DEPT = {
   code: 'engineering',
@@ -214,7 +221,7 @@ export class ProjectEngine {
       currentPitchDept: null,
       startYear: state.clock.year,
       brainstorm: {
-        ap: 0, // Bắt đầu từ 0 AP, phải làm việc tích lũy thực tế
+        ap: 0,
         maxAp: 100,
         floor: 1,
         maxFloors: rule.maxFloors || 2,
@@ -235,7 +242,7 @@ export class ProjectEngine {
     return true;
   }
 
-  // ================= HỆ THỐNG ĐÀO NÃO (FRAGMENT / SƠ ĐỒ TƯ DUY — BẢN SIẾT CÂN BẰNG) =================
+  // ================= HỆ THỐNG ĐÀO NÃO 10x10 (MỞ 8 HƯỚNG) =================
 
   getBrainstormContext() {
     const state = this.store.getState();
@@ -259,7 +266,6 @@ export class ProjectEngine {
 
     const hasTrait = (id) => active.some(s => (s.traits || []).includes(id));
 
-    // Tính lượng AP tích lũy mỗi tuần (chỉ tính nhân sự đang làm việc !training)
     let rawAp = 0;
     for (const s of active) {
       const base = RANK_AP_RATE[s.rank] || 2.2;
@@ -269,7 +275,6 @@ export class ProjectEngine {
     const dampedAp = rawAp <= 14 ? rawAp : 14 + Math.sqrt(rawAp - 14) * 2.8;
     const weeklyAp = Math.max(1, Math.round(dampedAp * Math.max(0.65, 1 - anx * 0.0035)));
 
-    // Phân bổ trọng số sinh mảnh màu (sàn 8% cho phòng thiếu, trần 45% cho phòng đông)
     const rawWeights = {};
     let weightSum = 0;
     for (const pillar of ['code', 'art', 'design', 'audio', 'qa']) {
@@ -314,7 +319,7 @@ export class ProjectEngine {
         grid: null
       };
     }
-    if (!Array.isArray(proj.brainstorm.grid) || proj.brainstorm.grid.length !== 5) {
+    if (!Array.isArray(proj.brainstorm.grid) || proj.brainstorm.grid.length !== BOARD_SIZE) {
       proj.brainstorm.grid = this._generateFragmentBoard(proj.brainstorm.floor, proj.brainstorm.maxFloors);
     }
     return proj.brainstorm;
@@ -334,15 +339,16 @@ export class ProjectEngine {
 
   _generateFragmentBoard(floor = 1, maxFloors = 2) {
     const ctx = this.getBrainstormContext();
-    const size = 5;
     const grid = [];
 
+    // Giấu Cổng Tầng sâu ở vùng rìa (cách tâm ít nhất 4 ô theo 8 hướng)
     let portalPos = null;
     if (floor < maxFloors) {
       const edgeCells = [];
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (Math.abs(r - 2) + Math.abs(c - 2) >= 3) edgeCells.push([r, c]);
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          const dist8 = Math.max(Math.abs(r - BOARD_CENTER), Math.abs(c - BOARD_CENTER));
+          if (dist8 >= 4) edgeCells.push([r, c]);
         }
       }
       portalPos = edgeCells[Math.floor(Math.random() * edgeCells.length)];
@@ -352,20 +358,20 @@ export class ProjectEngine {
       ? ctx.active.reduce((s, e) => s + (RANK_SCORE[e.rank] || 2), 0) / ctx.active.length
       : 2;
 
-    // Xác suất các ô đặc biệt đã siết cân bằng
     const blockerChance = Math.min(0.30, (0.05 + ctx.anx * 0.0025) * (ctx.hasCleanCoder ? 0.65 : 1.0));
     const goldChance = Math.min(0.18, 0.035 + Math.max(0, avgTeamRank - 2) * 0.016 + (ctx.hasCreative ? 0.05 : 0));
     const lightningChance = Math.min(0.12, 0.035 + Math.max(0, avgTeamRank - 3) * 0.012 + (ctx.hasCreative ? 0.03 : 0));
 
-    for (let r = 0; r < size; r++) {
+    for (let r = 0; r < BOARD_SIZE; r++) {
       const row = [];
-      for (let c = 0; c < size; c++) {
-        if (r === 2 && c === 2) {
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        if (r === BOARD_CENTER && c === BOARD_CENTER) {
           row.push({ r, c, kind: 'center', pillar: null, tier: 1, state: 'dug', cost: 0 });
           continue;
         }
 
-        const isAdjacentCenter = Math.abs(r - 2) + Math.abs(c - 2) === 1;
+        // Mở sẵn 8 ô xung quanh ô trung tâm
+        const isAdjacentCenter = Math.max(Math.abs(r - BOARD_CENTER), Math.abs(c - BOARD_CENTER)) === 1;
         const initState = isAdjacentCenter ? 'available' : 'fog';
 
         if (portalPos && portalPos[0] === r && portalPos[1] === c) {
@@ -421,12 +427,12 @@ export class ProjectEngine {
     return Math.max(1, Math.round(baseEra * staffingMult * statMult * traitMult * tierMult * floorMult * ctx.kAnxiety));
   }
 
+  // Mở sương mù cả 8 hướng xung quanh ô vừa đào
   _revealNeighbors(grid, r, c) {
-    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-    for (const [dr, dc] of dirs) {
+    for (const [dr, dc] of DIRS_8) {
       const nr = r + dr;
       const nc = c + dc;
-      if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5) {
+      if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
         if (grid[nr][nc].state === 'fog') {
           grid[nr][nc].state = 'available';
         }
@@ -444,7 +450,7 @@ export class ProjectEngine {
         const fixAmt = Math.max(1, Math.round(amount * 0.35));
         const fixed = Math.min(proj.bugs, fixAmt);
         proj.bugs = Math.max(0, proj.bugs - fixed);
-        const hypeGain = isGold ? (ctx.hasHypeBuilder ? 5 : 3) : (fixed === 0 ? 1 : 1);
+        const hypeGain = isGold ? (ctx.hasHypeBuilder ? 5 : 3) : 1;
         proj.hype = Math.min(100, proj.hype + hypeGain);
         return fixed > 0
           ? `Xóa ${fixed} Lỗi & +${hypeGain} Thu hút`
@@ -504,13 +510,13 @@ export class ProjectEngine {
     tile.state = 'dug';
     this._revealNeighbors(bs.grid, r, c);
 
+    // Tia chớp đào miễn phí cả 8 ô xung quanh
     if (tile.kind === 'lightning') {
       const gained = [];
-      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-      for (const [dr, dc] of dirs) {
+      for (const [dr, dc] of DIRS_8) {
         const nr = r + dr;
         const nc = c + dc;
-        if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5) {
+        if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
           const nb = bs.grid[nr][nc];
           if (nb.state !== 'dug' && nb.kind !== 'portal' && nb.kind !== 'center') {
             nb.state = 'dug';
@@ -520,7 +526,7 @@ export class ProjectEngine {
           }
         }
       }
-      const msg = gained.length ? `⚡ Nối mạch: ${gained.join(' • ')}` : '⚡ Đã kích hoạt Tia chớp mở rộng sương mù!';
+      const msg = gained.length ? `⚡ Nối mạch 8 hướng: ${gained.join(' • ')}` : '⚡ Đã kích hoạt Tia chớp mở rộng sương mù!';
       this.addNote(`Đào não "${proj.title}": ${msg}`, 'good');
       this.bus.emit('STATE_CHANGED', state);
       return { ok: true, msg, kind: 'good' };
