@@ -1,4 +1,4 @@
-// src/main.js (v2.2 — Thông báo tổng hợp đầu năm cho mọi hệ máy, chế độ mạng, cơ chế, chứng chỉ & huyền thoại mới)
+// src/main.js (v2.5 — Nút đổi tên công ty bất kỳ lúc nào ngay trên thanh HUD)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -16,6 +16,7 @@ const store = new Store(createInitialState('normal', DATA_PACK), bus);
 store.load();
 
 store.getState().meta.speed = 0;
+store.getState().meta.pausedByModal = false;
 
 const sfx = new SoundEngine();
 const market = new MarketEngine(store, DATA_PACK, bus);
@@ -198,32 +199,147 @@ function renderTraitsHtml(traits = []) {
   }).join('');
 }
 
-// ================= DOM & MODAL HELPERS =================
+// ================= DOM & MODAL HELPERS (TỰ DỪNG / CHẠY TIẾP THỜI GIAN) =================
 const $ = (id) => document.getElementById(id);
 const modalOverlay = $('modal-overlay');
 const modalTitle = $('modal-title');
 const modalBody = $('modal-body');
 
 let activePitchToken = 0;
+let modalDepth = 0;
+let speedBeforeModal = null;
+
+function pauseForModal(lockClose = false) {
+  const st = store.getState();
+  if (modalDepth === 0) {
+    speedBeforeModal = st.meta.speed;
+    st.meta.speed = 0;
+  }
+  modalDepth++;
+  st.meta.pausedByModal = true;
+  $('btn-close-modal').style.display = lockClose ? 'none' : 'inline-block';
+  modalOverlay.classList.remove('hidden');
+  renderHUD();
+}
 
 function openModal(title, html, lockClose = false) {
   modalTitle.textContent = title;
   modalBody.innerHTML = html;
-  $('btn-close-modal').style.display = lockClose ? 'none' : 'inline-block';
-  modalOverlay.classList.remove('hidden');
+  pauseForModal(lockClose);
 }
 
-function closeModal() {
+function closeModal(forceAll = false) {
   activePitchToken++;
-  modalOverlay.classList.add('hidden');
-  store.getState().meta.pausedByModal = false;
+  if (forceAll) {
+    modalDepth = 0;
+  } else {
+    modalDepth = Math.max(0, modalDepth - 1);
+  }
+
+  const st = store.getState();
+  if (modalDepth === 0) {
+    modalOverlay.classList.add('hidden');
+    st.meta.pausedByModal = false;
+    if (speedBeforeModal !== null && speedBeforeModal > 0 && !st.meta.gameOver) {
+      st.meta.speed = speedBeforeModal;
+    }
+    speedBeforeModal = null;
+  }
   renderHUD();
 }
 
 $('btn-close-modal').addEventListener('click', () => {
   sfx.playClickUI();
-  closeModal();
+  closeModal(false);
 });
+
+// ================= ĐẶT & ĐỔI TÊN CÔNG TY =================
+function openCompanyNameModal(mode = 'init') {
+  const isInit = mode === 'init';
+  const isRestart = mode === 'restart';
+  const st = store.getState();
+  const currentName = st.studio.name || 'PixelForge Studio';
+  const suggestions = ['PixelForge Studio', 'An Sương Interactive', 'Nam Việt Digital', 'Starlight Games'];
+
+  const introText = isRestart
+    ? 'Bắt đầu hành trình mới từ năm <b>1977</b>! Hãy đặt tên cho studio game của bạn.'
+    : isInit
+      ? 'Trước khi bước vào thế giới phát triển game từ năm <b>1977</b>, hãy đặt tên cho <b>Công ty / Studio</b> của bạn.'
+      : 'Nhập tên mới cho <b>Công ty / Studio</b> của bạn (tên mới sẽ cập nhật trên HUD, biển hiệu văn phòng, danh sách game và lễ trao giải GOTY).';
+
+  const buttonText = isInit || isRestart ? '🚀 Xác nhận & Bắt đầu (1x)' : '💾 Lưu tên công ty';
+
+  openModal(
+    isRestart ? '🏢 Thành lập Công ty Game Mới' : isInit ? '🏢 Chào mừng — Đặt Tên Công ty Làm Game' : '✏️ Đổi Tên Công ty Làm Game',
+    `
+      <div class="alert-box info">${introText}</div>
+      <div class="form-group" style="margin-top:10px;">
+        <label>Tên Công ty / Studio</label>
+        <input id="inp-company-name" type="text" maxlength="40" value="${currentName.replace(/"/g, '&quot;')}" placeholder="Ví dụ: PixelForge Studio..." />
+      </div>
+      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        <small style="color:var(--muted)">Gợi ý nhanh:</small>
+        ${suggestions.map(s => `<button type="button" class="px-btn btn-suggest-name" data-name="${s}" style="padding:3px 8px;font-size:11px;">${s}</button>`).join('')}
+      </div>
+      <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:8px;">
+        ${!isInit && !isRestart ? `<button type="button" class="px-btn" id="btn-cancel-rename">Hủy</button>` : ''}
+        <button class="px-btn primary" id="btn-confirm-company-name">${buttonText}</button>
+      </div>
+    `,
+    isInit || isRestart
+  );
+
+  const inputEl = $('inp-company-name');
+  inputEl?.focus();
+  inputEl?.select();
+
+  modalBody.querySelectorAll('.btn-suggest-name').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfx.playClickUI();
+      if (inputEl) {
+        inputEl.value = btn.dataset.name;
+        inputEl.focus();
+      }
+    });
+  });
+
+  $('btn-cancel-rename')?.addEventListener('click', () => {
+    sfx.playClickUI();
+    closeModal(true);
+  });
+
+  const submitName = () => {
+    const raw = (inputEl?.value || '').trim();
+    const finalName = raw || currentName || 'PixelForge Studio';
+    const curState = store.getState();
+    const oldName = curState.studio.name;
+
+    curState.studio.name = finalName;
+    curState.meta.needsCompanyName = false;
+    sfx.playCash();
+
+    if (isInit || isRestart) {
+      curState.news = `Chào mừng ${finalName} bước vào ngành game năm ${curState.clock.year}! Chúc studio phát triển rực rỡ.`;
+      speedBeforeModal = 1;
+      closeModal(true);
+      bus.emit('TOAST', { text: `Đã thành lập công ty: ${finalName}!`, kind: 'good' });
+    } else {
+      if (oldName !== finalName) {
+        curState.news = `Studio đổi tên từ "${oldName}" thành "${finalName}".`;
+        bus.emit('TOAST', { text: `Đã đổi tên công ty thành ${finalName}!`, kind: 'good' });
+      }
+      closeModal(true);
+    }
+  };
+
+  $('btn-confirm-company-name')?.addEventListener('click', submitName);
+  inputEl?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitName();
+    }
+  });
+}
 
 // ================= ĐẤU NỐI SỰ KIỆN, NOTE & ÂM THANH =================
 bus.on('POINTS_GENERATED', () => sfx.playPointTick());
@@ -296,19 +412,42 @@ function showNotesModal() {
     sfx.playClickUI();
     store.getState().logs = [];
     updateNoteButton();
+    closeModal(true);
     showNotesModal();
   });
 }
 
 bus.on('LOG_UPDATED', updateNoteButton);
 
-// ================= CẬP NHẬT HUD =================
+// ================= NÚT ĐỔI TÊN TRÊN HUD & CẬP NHẬT HUD =================
+function ensureRenameCompanyButton() {
+  if ($('btn-rename-company')) return $('btn-rename-company');
+  const eraEl = $('hud-era');
+  if (!eraEl || !eraEl.parentElement) return null;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'btn-rename-company';
+  btn.className = 'px-btn';
+  btn.style.cssText = 'padding:2px 7px;font-size:11px;margin-left:6px;vertical-align:middle;';
+  btn.title = 'Đổi tên công ty làm game';
+  btn.textContent = '✏️ Đổi tên';
+  btn.addEventListener('click', () => {
+    sfx.playClickUI();
+    openCompanyNameModal('rename');
+  });
+
+  eraEl.insertAdjacentElement('afterend', btn);
+  return btn;
+}
+
 function renderHUD() {
   const st = store.getState();
   const era = DATA_PACK.erasConfig.eras[st.clock.eraIndex];
   const office = DATA_PACK.officeLevels[st.studio.officeLevel - 1];
 
-  $('hud-era').textContent = era.name;
+  $('hud-era').textContent = `${st.studio.name} • ${era.name}`;
+  ensureRenameCompanyButton();
   $('hud-date').textContent = `Tháng ${st.clock.month} / Tuần ${st.clock.week} — Năm ${st.clock.year}`;
 
   const cashEl = $('hud-cash');
@@ -388,12 +527,15 @@ $('btn-save').addEventListener('click', () => {
 $('btn-reset').addEventListener('click', () => {
   sfx.playClickUI();
   if (confirm('Tạo lại công ty mới từ năm 1977?')) {
-    store.reset(createInitialState('normal', DATA_PACK));
-    store.getState().meta.speed = 0;
+    const nextState = createInitialState('normal', DATA_PACK);
+    nextState.meta.speed = 0;
+    nextState.meta.needsCompanyName = true;
+    store.reset(nextState);
     market.recalculateShares();
     sim.refreshCandidates();
     sim.refreshContracts();
     renderHUD();
+    openCompanyNameModal('restart');
   }
 });
 
@@ -539,7 +681,7 @@ function showCreateProjectModal() {
       networkMode: $('inp-network').value,
       platformIds: pids
     });
-    if (started !== false) closeModal();
+    if (started !== false) closeModal(true);
   });
 
   const btnPort = $('btn-start-port');
@@ -579,7 +721,7 @@ function showCreateProjectModal() {
         platformIds: [targetPid],
         isPortFrom: oldGame
       });
-      if (started !== false) closeModal();
+      if (started !== false) closeModal(true);
     });
   }
 }
@@ -725,36 +867,41 @@ function showStaffModal(activeTab = 'team') {
 
   openModal('Quản trị Nhân sự, Đào tạo Chứng chỉ & Tuyển dụng', content);
 
-  $('tab-team').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('team'); });
-  $('tab-hire').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('hire'); });
+  const rerenderStaff = (tab) => {
+    closeModal(true);
+    showStaffModal(tab);
+  };
+
+  $('tab-team').addEventListener('click', () => { sfx.playClickUI(); rerenderStaff('team'); });
+  $('tab-hire').addEventListener('click', () => { sfx.playClickUI(); rerenderStaff('hire'); });
 
   const upBtn = $('btn-up-office');
   if (upBtn) upBtn.addEventListener('click', () => {
     const r = sim.upgradeOffice();
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    showStaffModal(activeTab);
+    rerenderStaff(activeTab);
   });
 
   modalBody.querySelectorAll('.btn-hire').forEach(btn => btn.addEventListener('click', () => {
     const r = sim.hireCandidate(btn.dataset.id);
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    showStaffModal('hire');
+    rerenderStaff('hire');
   }));
 
   modalBody.querySelectorAll('.btn-workshop').forEach(btn => btn.addEventListener('click', () => {
     const r = sim.startTraining(btn.dataset.id, 'workshop');
     if (r.ok) sfx.playClickUI();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    showStaffModal('team');
+    rerenderStaff('team');
   }));
 
   modalBody.querySelectorAll('.btn-master').forEach(btn => btn.addEventListener('click', () => {
     const r = sim.startTraining(btn.dataset.id, 'masterclass');
     if (r.ok) sfx.playClickUI();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    showStaffModal('team');
+    rerenderStaff('team');
   }));
 
   modalBody.querySelectorAll('.btn-learn-tech').forEach(btn => btn.addEventListener('click', () => {
@@ -762,7 +909,7 @@ function showStaffModal(activeTab = 'team') {
     const r = sim.startTraining(btn.dataset.id, 'tech', sel.value, true);
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    showStaffModal('team');
+    rerenderStaff('team');
   }));
 
   modalBody.querySelectorAll('.btn-learn-trait').forEach(btn => btn.addEventListener('click', () => {
@@ -770,7 +917,7 @@ function showStaffModal(activeTab = 'team') {
     const r = sim.startTraining(btn.dataset.id, 'trait', sel.value, false);
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    showStaffModal('team');
+    rerenderStaff('team');
   }));
 
   modalBody.querySelectorAll('.btn-fire').forEach(btn => btn.addEventListener('click', () => {
@@ -778,7 +925,7 @@ function showStaffModal(activeTab = 'team') {
     if (!confirm(`Sa thải ${btn.dataset.name}? (Trợ cấp 50% lương tháng & giảm 5% Hài lòng tập thể)`)) return;
     const r = sim.fireStaff(btn.dataset.id);
     if (!r.ok) bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    showStaffModal('team');
+    rerenderStaff('team');
   }));
 }
 
@@ -828,6 +975,7 @@ function showMarketModal() {
     const r = sim.buyDevKit(btn.dataset.id);
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+    closeModal(true);
     showMarketModal();
   }));
 }
@@ -878,14 +1026,19 @@ function showFinanceModal() {
     </div>
   `);
 
+  const rerenderFinance = () => {
+    closeModal(true);
+    showFinanceModal();
+  };
+
   modalBody.querySelectorAll('.btn-accept-ct').forEach(btn => btn.addEventListener('click', () => {
     const r = sim.acceptContract(btn.dataset.id);
     if (r.ok) sfx.playClickUI();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
-    showFinanceModal();
+    rerenderFinance();
   }));
-  $('btn-loan-6').addEventListener('click', () => { sim.takeLoan(6); sfx.playCash(); showFinanceModal(); });
-  $('btn-loan-18').addEventListener('click', () => { sim.takeLoan(18); sfx.playCash(); showFinanceModal(); });
+  $('btn-loan-6').addEventListener('click', () => { sim.takeLoan(6); sfx.playCash(); rerenderFinance(); });
+  $('btn-loan-18').addEventListener('click', () => { sim.takeLoan(18); sfx.playCash(); rerenderFinance(); });
 }
 
 function showHistoryModal() {
@@ -931,7 +1084,7 @@ function showHistoryModal() {
     ? wikiEntries.map(([k, v]) => `<span class="tag ${v === 'gold' || v === 'cult_classic' ? 'ok' : ''}">${k}: ${v.toUpperCase()}</span>`).join('')
     : '<p style="color:var(--muted)">Phát hành game để mở khóa độ tương thích Combo trong Studio Wiki.</p>';
 
-  openModal('Lịch sử Phát hành, Bảng Vàng GOTY & Studio Wiki', `
+  openModal(`Lịch sử Phát hành của ${st.studio.name}, Bảng Vàng GOTY & Studio Wiki`, `
     <h4>Thư viện Game đã phát hành</h4>
     ${gamesHtml}
     <h4 style="margin-top:16px;">Kết quả Giải thưởng hằng năm (5 năm gần nhất)</h4>
@@ -1004,7 +1157,7 @@ bus.on('NEW_YEAR_PLATFORMS', ({ year, platforms }) => {
   bindQuickDevKitButtons();
   $('btn-close-new-year').addEventListener('click', () => {
     sfx.playClickUI();
-    closeModal();
+    closeModal(true);
   });
 });
 
@@ -1078,7 +1231,7 @@ bus.on('NEW_YEAR_DIGEST', (digest) => {
 
   openModal(`📣 TỔNG HỢP ĐIỂM MỚI ĐẦU NĂM ${year}`, `
     <div class="alert-box info">
-      Chào mừng sang <b>Năm ${year}</b>! Dưới đây là toàn bộ <b>hệ máy, chế độ mạng, cơ chế gameplay, chứng chỉ và nhân sự huyền thoại</b> mới xuất hiện trong năm nay.
+      Chào mừng <b>${st.studio.name}</b> sang <b>Năm ${year}</b>! Dưới đây là toàn bộ <b>hệ máy, chế độ mạng, cơ chế gameplay, chứng chỉ và nhân sự huyền thoại</b> mới xuất hiện trong năm nay.
     </div>
     ${sections.join('')}
     <button class="px-btn accent" id="btn-close-year-digest" style="width:100%;margin-top:12px;">Đã nắm rõ — Bắt đầu năm ${year}</button>
@@ -1087,7 +1240,7 @@ bus.on('NEW_YEAR_DIGEST', (digest) => {
   bindQuickDevKitButtons();
   $('btn-close-year-digest').addEventListener('click', () => {
     sfx.playClickUI();
-    closeModal();
+    closeModal(true);
   });
 });
 
@@ -1127,7 +1280,7 @@ bus.on('PITCH_TRIGGERED', async ({ card, project: proj, pitcher }) => {
   modalBody.querySelectorAll('.pitch-choice').forEach(btn => btn.addEventListener('click', () => {
     sfx.playClickUI();
     project.applyPitchChoice(card.choices[Number(btn.dataset.idx)], eraIdx);
-    closeModal();
+    closeModal(true);
   }));
 
   const dynamicText = await resolvePitchDialogue(card, {
@@ -1180,7 +1333,7 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
   $('btn-delay-proj').addEventListener('click', () => {
     sfx.playClickUI();
     project.delayProject(4);
-    closeModal();
+    closeModal(true);
   });
 
   $('btn-confirm-release').addEventListener('click', () => {
@@ -1212,7 +1365,7 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
 
     $('btn-done-review').addEventListener('click', () => {
       sfx.playCash();
-      closeModal();
+      closeModal(true);
     });
   });
 });
@@ -1242,7 +1395,7 @@ bus.on('GOTY_NOMINATIONS', ({ year, nominations }) => {
   openModal(`📋 Đề cử Game Of The Year ${year} (Trước giải 1 tháng)`, html, true);
   $('btn-close-nom').addEventListener('click', () => {
     sfx.playClickUI();
-    closeModal();
+    closeModal(true);
   });
 });
 
@@ -1270,7 +1423,7 @@ bus.on('GOTY_CEREMONY', ({ year, results }) => {
 
   $('btn-close-goty').addEventListener('click', () => {
     sfx.playClickUI();
-    closeModal();
+    closeModal(true);
   });
 });
 
@@ -1283,12 +1436,15 @@ bus.on('GAME_OVER', () => {
 
   $('btn-restart-over').addEventListener('click', () => {
     sfx.playClickUI();
-    store.reset(createInitialState('normal', DATA_PACK));
-    store.getState().meta.speed = 0;
+    const nextState = createInitialState('normal', DATA_PACK);
+    nextState.meta.speed = 0;
+    nextState.meta.needsCompanyName = true;
+    store.reset(nextState);
     market.recalculateShares();
     sim.refreshCandidates();
     sim.refreshContracts();
-    closeModal();
+    closeModal(true);
+    openCompanyNameModal('restart');
   });
 });
 
@@ -1302,3 +1458,7 @@ $('btn-history').addEventListener('click', () => { sfx.playClickUI(); showHistor
 // ================= CHẠY GAME =================
 renderHUD();
 loop.start();
+
+if (store.getState().meta.needsCompanyName) {
+  openCompanyNameModal('init');
+}
