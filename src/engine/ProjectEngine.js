@@ -1,4 +1,4 @@
-// src/engine/ProjectEngine.js (v2.8.2 — Bàn cờ Đào não 10x10 & Mở 8 hướng + Giữ 25 Câu hỏi Đề xuất)
+// src/engine/ProjectEngine.js (v2.8.7 — Khóa tạo dự án khi đang làm gia công + Đào não 9x9 Ô Giới hạn)
 export const HEADCOUNT_RULES = {
   indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1, maxFloors: 2 },
   aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000, order: 2, maxFloors: 3 },
@@ -28,8 +28,9 @@ const RANK_AP_RATE = {
 const RANK_SCORE = { F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, S: 7 };
 export const BRAINSTORM_FLOOR_MULTS = [1.0, 1.25, 1.55, 1.90];
 
-const BOARD_SIZE = 10;
+const BOARD_SIZE = 9;
 const BOARD_CENTER = 4;
+const WALL_COUNT = 12;
 const DIRS_8 = [
   [-1, -1], [-1, 0], [-1, 1],
   [ 0, -1],          [ 0, 1],
@@ -88,6 +89,10 @@ export class ProjectEngine {
     const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
     const activeStaff = state.staff.filter(s => !s.training);
     const errors = [];
+
+    if (state.activeContracts && state.activeContracts.length > 0) {
+      errors.push('Đang thực hiện Hợp đồng Gia công! Hãy hoàn thành hợp đồng trước khi làm game mới.');
+    }
 
     if (!platformIds.length) errors.push('Phải chọn ít nhất 1 hệ máy.');
 
@@ -154,6 +159,14 @@ export class ProjectEngine {
 
   startProject({ title, scale, theme, genre, mechanic, mechanicId = null, playMode = 'offline', platformIds, isPortFrom = null }) {
     const state = this.store.getState();
+    if (state.activeContracts && state.activeContracts.length > 0) {
+      this.bus.emit('TOAST', {
+        text: 'Đang làm Hợp đồng Gia công! Hãy hoàn thành hợp đồng trước khi làm game mới.',
+        kind: 'warn'
+      });
+      return false;
+    }
+
     const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
     const era = this.data.erasConfig.eras[state.clock.eraIndex];
     const primaryPlat = this.data.platformsMap.get(platformIds[0]);
@@ -242,7 +255,7 @@ export class ProjectEngine {
     return true;
   }
 
-  // ================= HỆ THỐNG ĐÀO NÃO 10x10 (MỞ 8 HƯỚNG) =================
+  // ================= HỆ THỐNG ĐÀO NÃO 9x9 (MỞ 8 HƯỚNG + Ô GIỚI HẠN) =================
 
   getBrainstormContext() {
     const state = this.store.getState();
@@ -272,8 +285,10 @@ export class ProjectEngine {
       const staminaBonus = (s.traits || []).includes('iron_stamina') ? 1.2 : 1.0;
       rawAp += base * staminaBonus;
     }
+
+    const officeApMult = this.data.officeLevels[state.studio.officeLevel - 1]?.buffs?.apRateMult || 1.0;
     const dampedAp = rawAp <= 14 ? rawAp : 14 + Math.sqrt(rawAp - 14) * 2.8;
-    const weeklyAp = Math.max(1, Math.round(dampedAp * Math.max(0.65, 1 - anx * 0.0035)));
+    const weeklyAp = Math.max(1, Math.round(dampedAp * officeApMult * Math.max(0.65, 1 - anx * 0.0035)));
 
     const rawWeights = {};
     let weightSum = 0;
@@ -337,28 +352,73 @@ export class ProjectEngine {
     return keys[0];
   }
 
+  _areAllOpenCellsConnected(wallSet) {
+    const visited = new Set([`${BOARD_CENTER},${BOARD_CENTER}`]);
+    const queue = [[BOARD_CENTER, BOARD_CENTER]];
+    let idx = 0;
+
+    while (idx < queue.length) {
+      const [r, c] = queue[idx++];
+      for (const [dr, dc] of DIRS_8) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr < 0 || nr >= BOARD_SIZE || nc < 0 || nc >= BOARD_SIZE) continue;
+        const key = `${nr},${nc}`;
+        if (wallSet.has(key) || visited.has(key)) continue;
+        visited.add(key);
+        queue.push([nr, nc]);
+      }
+    }
+
+    const expectedOpen = BOARD_SIZE * BOARD_SIZE - wallSet.size;
+    return visited.size === expectedOpen;
+  }
+
   _generateFragmentBoard(floor = 1, maxFloors = 2) {
     const ctx = this.getBrainstormContext();
     const grid = [];
 
-    // Giấu Cổng Tầng sâu ở vùng rìa (cách tâm ít nhất 4 ô theo 8 hướng)
     let portalPos = null;
     if (floor < maxFloors) {
       const edgeCells = [];
       for (let r = 0; r < BOARD_SIZE; r++) {
         for (let c = 0; c < BOARD_SIZE; c++) {
           const dist8 = Math.max(Math.abs(r - BOARD_CENTER), Math.abs(c - BOARD_CENTER));
-          if (dist8 >= 4) edgeCells.push([r, c]);
+          if (dist8 >= 3) edgeCells.push([r, c]);
         }
       }
       portalPos = edgeCells[Math.floor(Math.random() * edgeCells.length)];
+    }
+
+    const candidates = [];
+    for (let r = 0; r < BOARD_SIZE; r++) {
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        const dist8 = Math.max(Math.abs(r - BOARD_CENTER), Math.abs(c - BOARD_CENTER));
+        if (dist8 <= 1) continue;
+        if (portalPos && portalPos[0] === r && portalPos[1] === c) continue;
+        candidates.push([r, c]);
+      }
+    }
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+
+    const wallSet = new Set();
+    for (const [r, c] of candidates) {
+      if (wallSet.size >= WALL_COUNT) break;
+      const key = `${r},${c}`;
+      wallSet.add(key);
+      if (!this._areAllOpenCellsConnected(wallSet)) {
+        wallSet.delete(key);
+      }
     }
 
     const avgTeamRank = ctx.active.length
       ? ctx.active.reduce((s, e) => s + (RANK_SCORE[e.rank] || 2), 0) / ctx.active.length
       : 2;
 
-    const blockerChance = Math.min(0.30, (0.05 + ctx.anx * 0.0025) * (ctx.hasCleanCoder ? 0.65 : 1.0));
+    const blockerChance = Math.min(0.28, (0.04 + ctx.anx * 0.0024) * (ctx.hasCleanCoder ? 0.65 : 1.0));
     const goldChance = Math.min(0.18, 0.035 + Math.max(0, avgTeamRank - 2) * 0.016 + (ctx.hasCreative ? 0.05 : 0));
     const lightningChance = Math.min(0.12, 0.035 + Math.max(0, avgTeamRank - 3) * 0.012 + (ctx.hasCreative ? 0.03 : 0));
 
@@ -370,7 +430,11 @@ export class ProjectEngine {
           continue;
         }
 
-        // Mở sẵn 8 ô xung quanh ô trung tâm
+        if (wallSet.has(`${r},${c}`)) {
+          row.push({ r, c, kind: 'wall', pillar: null, tier: 1, state: 'wall', cost: 0 });
+          continue;
+        }
+
         const isAdjacentCenter = Math.max(Math.abs(r - BOARD_CENTER), Math.abs(c - BOARD_CENTER)) === 1;
         const initState = isAdjacentCenter ? 'available' : 'fog';
 
@@ -427,7 +491,6 @@ export class ProjectEngine {
     return Math.max(1, Math.round(baseEra * staffingMult * statMult * traitMult * tierMult * floorMult * ctx.kAnxiety));
   }
 
-  // Mở sương mù cả 8 hướng xung quanh ô vừa đào
   _revealNeighbors(grid, r, c) {
     for (const [dr, dc] of DIRS_8) {
       const nr = r + dr;
@@ -482,7 +545,7 @@ export class ProjectEngine {
 
     const bs = this.ensureBrainstormBoard();
     const tile = bs.grid?.[r]?.[c];
-    if (!tile) return { ok: false, msg: 'Ô không hợp lệ.' };
+    if (!tile || tile.kind === 'wall') return { ok: false, msg: 'Ô Giới hạn không thể mở!' };
     if (tile.state !== 'available') return { ok: false, msg: 'Chỉ có thể đào các ô sáng viền kế cận.' };
 
     const ctx = this.getBrainstormContext();
@@ -510,7 +573,6 @@ export class ProjectEngine {
     tile.state = 'dug';
     this._revealNeighbors(bs.grid, r, c);
 
-    // Tia chớp đào miễn phí cả 8 ô xung quanh
     if (tile.kind === 'lightning') {
       const gained = [];
       for (const [dr, dc] of DIRS_8) {
@@ -518,7 +580,7 @@ export class ProjectEngine {
         const nc = c + dc;
         if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
           const nb = bs.grid[nr][nc];
-          if (nb.state !== 'dug' && nb.kind !== 'portal' && nb.kind !== 'center') {
+          if (nb.state !== 'dug' && nb.kind !== 'wall' && nb.kind !== 'portal' && nb.kind !== 'center') {
             nb.state = 'dug';
             this._revealNeighbors(bs.grid, nr, nc);
             const resText = this._collectSingleTile(proj, nb, ctx);
