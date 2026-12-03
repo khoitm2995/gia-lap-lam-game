@@ -1,4 +1,4 @@
-// src/core/Core.js (v1.8.1 — Fix state.market undefined khi load save cũ)
+// src/core/Core.js (v1.8.3 — Mặc định 1 hệ máy atari_2600 khi khởi tạo)
 const SAVE_KEY = 'game_studio_sim_v1_save';
 
 export class EventBus {
@@ -29,7 +29,7 @@ export function createInitialState(difficulty = 'normal', dataPack) {
   const cash = dataPack.erasConfig.starting_cash[difficulty] || 30000;
   return {
     meta: {
-      version: '1.8.1',
+      version: '1.8.3',
       difficulty,
       speed: 0,
       pausedByModal: false,
@@ -42,7 +42,7 @@ export function createInitialState(difficulty = 'normal', dataPack) {
       fans: 120,
       reputation: 15,
       gotyTrophies: 0,
-      ownedDevKits: ['atari_2600', 'apple_ii'],
+      ownedDevKits: ['atari_2600'],
       discoveredCombos: {},
       lastThemeGenre: null,
       lastThemeGenreYear: -99
@@ -55,7 +55,7 @@ export function createInitialState(difficulty = 'normal', dataPack) {
     },
     market: {
       platformShares: {},
-      announcedPlatforms: ['atari_2600', 'apple_ii']
+      announcedPlatforms: ['atari_2600']
     },
     staff: [
       {
@@ -107,7 +107,7 @@ export function createInitialState(difficulty = 'normal', dataPack) {
         text: 'Khởi lập studio. Thời gian đang tạm dừng — bấm "Bắt Đầu" (1x/2x/4x) để chạy.'
       }
     ],
-    news: '1977: Thị trường game gia đình bùng nổ với Atari 2600 và Apple II!'
+    news: '1977: Thị trường game gia đình bùng nổ với Atari 2600!'
   };
 }
 
