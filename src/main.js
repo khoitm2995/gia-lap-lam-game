@@ -1,4 +1,4 @@
-// src/main.js (v1.8.2 — Note dạng nút bấm mới hiện modal, không hiển thị song song)
+// src/main.js (v2.0 — Đầy đủ: Học Kỹ năng Đặc biệt + Note dạng nút + Tạm dừng đầu game + Vẽ Hệ máy Pixel)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -577,6 +577,15 @@ function getTrainableTechsForStaff(staff, currentYear) {
   );
 }
 
+function getTrainableTraitsForStaff(staff) {
+  const cur = staff.traits || [];
+  const maxTraits = staff.isLegendary ? 3 : 2;
+  if (cur.length >= maxTraits) return [];
+  return DATA_PACK.traitsConfig.filter(tr =>
+    tr.departments.includes(staff.department) && !cur.includes(tr.id)
+  );
+}
+
 function showStaffModal(activeTab = 'team') {
   const st = store.getState();
   const era = reviewSales.getCurrentEra();
@@ -596,7 +605,17 @@ function showStaffModal(activeTab = 'team') {
       const salary = sim.getStaffSalary(s);
       const portrait = canvas.sprites.getPortraitDataURL(s, s.stamina < 30 ? 'tired' : 'idle', false);
       const availTechs = getTrainableTechsForStaff(s, st.clock.year);
+      const availTraits = getTrainableTraitsForStaff(s);
       const certNames = s.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
+      const fastMult = (s.traits || []).includes('fast_learner') ? 0.70 : 1.0;
+
+      const trainingLabel = s.training
+        ? (s.training.type === 'tech'
+            ? DATA_PACK.techMap.get(s.training.techId)?.name
+            : s.training.type === 'trait'
+              ? `★ ${DATA_PACK.traitsMap.get(s.training.traitId)?.name}`
+              : s.training.type)
+        : '';
 
       return `
         <div class="card">
@@ -613,25 +632,40 @@ function showStaffModal(activeTab = 'team') {
           <div>Thể lực: <b>${s.stamina}%</b> • Hài lòng: <b>${s.morale}%</b></div>
           <div style="margin:5px 0;">Chứng chỉ hiện có: ${certNames.length ? certNames.map(n => `<span class="tag ok">${n}</span>`).join('') : '<span class="tag">Chưa có</span>'}</div>
           ${s.training
-            ? `<div class="alert-box info">🎓 Đang đi học <b>${DATA_PACK.techMap.get(s.training.techId)?.name || s.training.type}</b> (Còn ${s.training.weeksLeft} tuần)</div>`
+            ? `<div class="alert-box info">🎓 Đang đi học <b>${trainingLabel}</b> (Còn ${s.training.weeksLeft} tuần)</div>`
             : `
               <div class="train-box">
-                <div class="train-box-title">🎓 Đăng ký Học Chứng chỉ Hệ máy Mới</div>
+                <div class="train-box-title">🎓 Học Chứng chỉ Hệ máy Mới</div>
                 ${availTechs.length ? `
                   <select class="sel-tech" data-id="${s.id}" style="width:100%;margin-bottom:6px;background:#0b0f1e;color:#fff;border:1px solid var(--border-light);padding:5px;border-radius:3px;">
                     ${availTechs.map(t => {
                       const fee = Math.round(t.base_cost * era.I_era * t.difficulty_mult);
+                      const wks = Math.max(1, Math.round(t.weeks * fastMult));
                       const plats = getPlatformsByTech(t.id).slice(0, 3).join(', ');
-                      return `<option value="${t.id}">${t.name} — ${formatMoney(fee)} (${t.weeks}w) [${plats}]</option>`;
+                      return `<option value="${t.id}">${t.name} — ${formatMoney(fee)} (${wks}w) [${plats}]</option>`;
                     }).join('')}
                   </select>
                   <button class="px-btn primary btn-learn-tech" data-id="${s.id}" style="width:100%;">Cho đi học chứng chỉ này</button>
                 ` : `<div style="color:var(--muted);font-size:12px;">Đã học đủ chứng chỉ khả dụng cho năm ${st.clock.year}.</div>`}
               </div>
 
+              <div class="train-box" style="margin-top:8px;">
+                <div class="train-box-title">★ Học Kỹ năng Đặc biệt (${(s.traits || []).length}/${s.isLegendary ? 3 : 2})</div>
+                ${availTraits.length ? `
+                  <select class="sel-trait" data-id="${s.id}" style="width:100%;margin-bottom:6px;background:#0b0f1e;color:#fff;border:1px solid var(--border-light);padding:5px;border-radius:3px;">
+                    ${availTraits.map(tr => {
+                      const fee = Math.round(tr.trainCost * era.I_era);
+                      const wks = Math.max(2, Math.round(tr.trainWeeks * fastMult));
+                      return `<option value="${tr.id}">★ ${tr.name} — ${formatMoney(fee)} (${wks}w)</option>`;
+                    }).join('')}
+                  </select>
+                  <button class="px-btn accent btn-learn-trait" data-id="${s.id}" style="width:100%;">Đào tạo kỹ năng đặc biệt</button>
+                ` : `<div style="color:var(--muted);font-size:12px;">Đã đạt giới hạn kỹ năng đặc biệt.</div>`}
+              </div>
+
               <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
-                <button class="px-btn btn-workshop" data-id="${s.id}">Luyện kỹ năng +5 (${formatMoney(1200 * era.I_era)} • 2 tuần)</button>
-                <button class="px-btn btn-master" data-id="${s.id}">Masterclass +12 Cap (${formatMoney(22000 * era.I_era)} • 8 tuần)</button>
+                <button class="px-btn btn-workshop" data-id="${s.id}">Luyện kỹ năng +5 (${formatMoney(1200 * era.I_era)} • ${Math.max(1, Math.round(2 * fastMult))} tuần)</button>
+                <button class="px-btn btn-master" data-id="${s.id}">Masterclass +12 Cap (${formatMoney(22000 * era.I_era)} • ${Math.max(3, Math.round(8 * fastMult))} tuần)</button>
                 ${st.staff.length > 1
                   ? `<button class="px-btn danger btn-fire" data-id="${s.id}" data-name="${s.name}" style="margin-top:2px;">🚪 Sa thải nhân viên</button>`
                   : ''}
@@ -700,6 +734,14 @@ function showStaffModal(activeTab = 'team') {
   modalBody.querySelectorAll('.btn-learn-tech').forEach(btn => btn.addEventListener('click', () => {
     const sel = modalBody.querySelector(`.sel-tech[data-id="${btn.dataset.id}"]`);
     const r = sim.startTraining(btn.dataset.id, 'tech', sel.value, true);
+    if (r.ok) sfx.playCash();
+    else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+    showStaffModal('team');
+  }));
+
+  modalBody.querySelectorAll('.btn-learn-trait').forEach(btn => btn.addEventListener('click', () => {
+    const sel = modalBody.querySelector(`.sel-trait[data-id="${btn.dataset.id}"]`);
+    const r = sim.startTraining(btn.dataset.id, 'trait', sel.value, false);
     if (r.ok) sfx.playCash();
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
     showStaffModal('team');

@@ -1,11 +1,10 @@
-// src/engine/ProjectEngine.js (v1.8 — Cân bằng điểm F/E vs A/S + Nhật ký Note bong bóng & Pitch)
+// src/engine/ProjectEngine.js (v2.0 — Kích hoạt đầy đủ 15 Kỹ năng Đặc biệt + Cân bằng F/E vs A/S)
 export const HEADCOUNT_RULES = {
   indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500 },
   aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000 },
   aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 55000 }
 };
 
-// Phân hóa mạnh giữa nhân viên trình độ thấp (F, E, D) và cao cấp (B, A, S)
 const RANK_OUTPUT_MULT = {
   F: 0.28,
   E: 0.42,
@@ -97,8 +96,13 @@ export class ProjectEngine {
     state.finance.cash -= devCost;
     const totalWeeks = Math.max(6, Math.round(rule.baseWeeks * portMult * crossGenMult));
 
-    const soundWizardCount = state.staff.filter(s => (s.traits || []).includes('sound_wizard')).length;
-    const initSC = soundWizardCount > 0 ? Number((0.25 * Math.min(2, soundWizardCount)).toFixed(2)) : 0;
+    // Tính điểm cộng khởi đầu từ các kỹ năng đặc biệt của đội ngũ
+    const countTrait = (id) => Math.min(2, state.staff.filter(s => (s.traits || []).includes(id)).length);
+    const initSC = Number((countTrait('sound_wizard') * 0.25 + countTrait('narrative_architect') * 0.30).toFixed(2));
+    const initTB = Number((countTrait('pixel_artisan') * 0.25 + countTrait('qa_perfectionist') * 0.25).toFixed(2));
+    const initGP = Number((countTrait('trend_setter') * 0.25).toFixed(2));
+    const initVRComfort = countTrait('opt_master') * 12;
+    const bonusHype = countTrait('hype_builder') * 8 + countTrait('acoustic_maestro') * 5;
 
     state.activeProject = {
       id: `proj_${Date.now()}`,
@@ -118,10 +122,10 @@ export class ProjectEngine {
         ? { code: Math.round(isPortFrom.points.code * 0.4), art: Math.round(isPortFrom.points.art * 0.5), design: isPortFrom.points.design, audio: isPortFrom.points.audio }
         : { code: 0, art: 0, design: 0, audio: 0 },
       bugs: 0,
-      hype: Math.min(40, Math.round(Math.log10(1 + state.studio.fans) * 8)),
-      pitchMods: { PW: 0, TB: 0, SC: initSC, GP: 0 },
+      hype: Math.min(60, Math.round(Math.log10(1 + state.studio.fans) * 8) + bonusHype),
+      pitchMods: { PW: 0, TB: initTB, SC: initSC, GP: initGP },
       audienceMult: 1.0,
-      vrComfortDelta: 0,
+      vrComfortDelta: initVRComfort,
       easterEgg: false,
       banGotyFromEra5: false,
       lockArtAward: false,
@@ -168,7 +172,6 @@ export class ProjectEngine {
     this.bus.emit('STATE_CHANGED', state);
   }
 
-  // Nhân viên E/F lên điểm chậm và ít hơn nhiều so với nhân viên A/S ngay cả khi 100% tiến độ
   _getSkillOutput(emp, statVal) {
     const rankMult = RANK_OUTPUT_MULT[emp.rank] ?? 0.62;
     const statFactor = Math.pow(Math.max(8, statVal) / 60, 0.85);
@@ -191,42 +194,42 @@ export class ProjectEngine {
       if (emp.training) continue;
 
       const traits = emp.traits || [];
-      const hasCreative = traits.includes('creative');
-      const hasBugSlayer = traits.includes('bug_slayer');
-      const hasSoundWizard = traits.includes('sound_wizard');
-      const hasIronStamina = traits.includes('iron_stamina');
+      const has = (id) => traits.includes(id);
 
       const kMorale = 0.60 + 0.006 * emp.morale;
       const kStamina = emp.stamina >= 30 ? 1.0 : 0.55;
       const qualified = this._isStaffQualified(emp, primaryPlat);
-      const staminaDrainMult = hasIronStamina ? 0.5 : 1.0;
+      const staminaDrainMult = has('iron_stamina') ? 0.5 : 1.0;
 
       if (emp.department === 'engineering' && !qualified) continue;
 
+      const qaFixMult = (has('bug_slayer') ? 1.35 : 1.0) * (has('qa_perfectionist') ? 1.20 : 1.0);
+      const codeMult = has('algo_genius') ? 1.20 : 1.0;
+      const artMult = (has('creative') ? 1.18 : 1.0) * (has('pixel_artisan') ? 1.22 : 1.0);
+      const designMult = (has('creative') ? 1.18 : 1.0) * (has('trend_setter') ? 1.20 : 1.0) * (has('narrative_architect') ? 1.15 : 1.0);
+      const audioMult = (has('sound_wizard') ? 1.25 : 1.0) * (has('acoustic_maestro') ? 1.22 : 1.0);
+
       if (proj.isPolishMode) {
         if (emp.department === 'qa') {
-          const slayerMult = hasBugSlayer ? 1.35 : 1.0;
-          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 4.5) * kStamina * slayerMult));
+          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 4.5) * kStamina * qaFixMult));
           if (proj.bugs > 0) {
             proj.bugs = Math.max(0, proj.bugs - fixed);
             this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
           }
         } else if (emp.department === 'engineering') {
-          const slayerMult = hasBugSlayer ? 1.35 : 1.0;
-          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.opt) / 6) * kStamina * slayerMult));
+          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.opt) / 6) * kStamina * qaFixMult));
           if (proj.bugs > 0) {
             proj.bugs = Math.max(0, proj.bugs - fixed);
             this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
           } else {
-            const polishCode = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats.code) * 0.35 * kMorale));
+            const polishCode = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats.code) * 0.35 * kMorale * codeMult));
             proj.points.code += polishCode;
             this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'code', amount: polishCode });
           }
         } else {
           const pillar = emp.department;
-          const creativeMult = (hasCreative && (pillar === 'art' || pillar === 'design')) ? 1.18 : 1.0;
-          const soundMult = (hasSoundWizard && pillar === 'audio') ? 1.25 : 1.0;
-          const bonus = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats[pillar]) * 0.4 * kMorale * kStamina * creativeMult * soundMult));
+          const pMult = pillar === 'art' ? artMult : pillar === 'design' ? designMult : pillar === 'audio' ? audioMult : 1.0;
+          const bonus = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats[pillar]) * 0.4 * kMorale * kStamina * pMult));
           proj.points[pillar] += bonus;
           this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: pillar, amount: bonus });
         }
@@ -240,30 +243,26 @@ export class ProjectEngine {
 
       if (emp.department === 'engineering') {
         pillar = 'code';
-        delta = this._getSkillOutput(emp, emp.stats.code) * kMorale * kStamina * kTech;
+        delta = this._getSkillOutput(emp, emp.stats.code) * kMorale * kStamina * kTech * codeMult;
         weeklyCode += delta;
         optSum += emp.stats.opt;
         engCount++;
       } else if (emp.department === 'art') {
         pillar = 'art';
-        const creativeMult = hasCreative ? 1.18 : 1.0;
-        delta = this._getSkillOutput(emp, emp.stats.art) * kMorale * kStamina * kTech * creativeMult;
+        delta = this._getSkillOutput(emp, emp.stats.art) * kMorale * kStamina * kTech * artMult;
       } else if (emp.department === 'design') {
         pillar = 'design';
-        const creativeMult = hasCreative ? 1.18 : 1.0;
-        delta = this._getSkillOutput(emp, emp.stats.design) * kMorale * kStamina * creativeMult;
+        delta = this._getSkillOutput(emp, emp.stats.design) * kMorale * kStamina * designMult;
       } else if (emp.department === 'audio') {
         pillar = 'audio';
-        const soundMult = hasSoundWizard ? 1.25 : 1.0;
-        delta = this._getSkillOutput(emp, emp.stats.audio) * kMorale * kStamina * soundMult;
+        delta = this._getSkillOutput(emp, emp.stats.audio) * kMorale * kStamina * audioMult;
       } else if (emp.department === 'qa') {
-        const slayerMult = hasBugSlayer ? 1.35 : 1.0;
-        const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 6) * kStamina * slayerMult));
+        const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 6) * kStamina * qaFixMult));
         if (proj.bugs > 0) {
           proj.bugs = Math.max(0, proj.bugs - fixed);
           this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
         }
-        proj.hype = Math.min(100, proj.hype + 1.2);
+        proj.hype = Math.min(100, proj.hype + (has('hype_builder') ? 2.5 : 1.2));
         continue;
       }
 
@@ -272,12 +271,10 @@ export class ProjectEngine {
         proj.points[pillar] += val;
 
         if (emp.stats.design > 24 && pillar !== 'design') {
-          const dMult = hasCreative ? 1.18 : 1.0;
-          proj.points.design += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.design) * 0.14 * kMorale * dMult));
+          proj.points.design += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.design) * 0.14 * kMorale * designMult));
         }
         if (emp.stats.audio > 18 && pillar !== 'audio') {
-          const aMult = hasSoundWizard ? 1.25 : 1.0;
-          proj.points.audio += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.audio) * 0.12 * kMorale * aMult));
+          proj.points.audio += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.audio) * 0.12 * kMorale * audioMult));
         }
         emp.stamina = Math.max(10, emp.stamina - Math.max(1, Math.round(3 * staminaDrainMult)));
         this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: pillar, amount: val });
@@ -287,7 +284,8 @@ export class ProjectEngine {
     if (!proj.isPolishMode) {
       const avgOpt = engCount > 0 ? optSum / engCount : 25;
       const cleanCoderBonus = state.staff.some(s => !s.training && (s.traits || []).includes('clean_coder')) ? 0.72 : 1.0;
-      const newBugs = Math.max(0, Math.round((weeklyCode / 12) * (1.35 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus));
+      const optMasterBonus = (primaryPlat.dev_difficulty >= 1.3 && state.staff.some(s => !s.training && (s.traits || []).includes('opt_master'))) ? 0.80 : 1.0;
+      const newBugs = Math.max(0, Math.round((weeklyCode / 12) * (1.35 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus * optMasterBonus));
       proj.bugs += newBugs;
     }
 

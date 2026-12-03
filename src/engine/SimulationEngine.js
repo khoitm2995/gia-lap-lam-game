@@ -1,9 +1,26 @@
-// src/engine/SimulationEngine.js (v1.7 — Tích hợp Kỹ năng Đặc biệt traits cho Nhân sự & Ứng viên)
-const NAMES = [
-  'Tuấn Anh', 'Hoàng Nam', 'Thảo Vy', 'Quốc Bảo', 'Ngọc Hân',
-  'Gia Huy', 'Minh Thư', 'Đức Mạnh', 'Khánh Linh', 'Thanh Tùng',
-  'Hải Đăng', 'Phương Anh'
+// src/engine/SimulationEngine.js (v2.0 — Tỷ lệ Trait F->S 1/7..100% + Học Kỹ năng Đặc biệt)
+const LAST_NAMES = [
+  'Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ',
+  'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý', 'Tạ', 'Trương'
 ];
+
+const GIVEN_NAMES = [
+  'Tuấn Anh', 'Hoàng Nam', 'Thảo Vy', 'Quốc Bảo', 'Ngọc Hân', 'Gia Huy',
+  'Minh Thư', 'Đức Mạnh', 'Khánh Linh', 'Thanh Tùng', 'Hải Đăng', 'Phương Anh',
+  'Nhật Minh', 'Bảo Trâm', 'Trung Kiên', 'Tường Vi', 'Anh Khoa', 'Yến Nhi',
+  'Quang Vinh', 'Kim Ngân', 'Trọng Nghĩa', 'Hồng Nhung', 'Việt Hoàng', 'Cẩm Tú',
+  'Phúc Thịnh', 'Diệu Linh', 'Thành Đạt', 'Lan Anh', 'Mạnh Hùng', 'Bích Ngọc'
+];
+
+const RANK_TRAIT_CHANCE = {
+  F: 1 / 7,
+  E: 1 / 6,
+  D: 1 / 5,
+  C: 1 / 4,
+  B: 1 / 3,
+  A: 1 / 2,
+  S: 1.0
+};
 
 export class SimulationEngine {
   constructor(store, data, market, project, reviewSales, bus) {
@@ -111,7 +128,6 @@ export class SimulationEngine {
     const era = this.reviewSales.getCurrentEra();
     const office = this.data.officeLevels[state.studio.officeLevel - 1];
 
-    // Kỹ năng Truyền Lửa Đội Ngũ (team_inspirer) cộng +3 Morale cho toàn đội mỗi tháng
     const inspirerCount = state.staff.filter(s => (s.traits || []).includes('team_inspirer')).length;
     if (inspirerCount > 0) {
       const moraleGain = inspirerCount * 3;
@@ -166,6 +182,11 @@ export class SimulationEngine {
       if (!staff.certifiedTechs.includes(t.techId)) staff.certifiedTechs.push(t.techId);
       const tech = this.data.techMap.get(t.techId);
       this.bus.emit('TOAST', { text: `${staff.name} đã lấy chứng chỉ [${tech.name}]!`, kind: 'good' });
+    } else if (t.type === 'trait') {
+      if (!Array.isArray(staff.traits)) staff.traits = [];
+      if (t.traitId && !staff.traits.includes(t.traitId)) staff.traits.push(t.traitId);
+      const tr = this.data.traitsMap.get(t.traitId);
+      this.bus.emit('TOAST', { text: `${staff.name} đã học thành công kỹ năng đặc biệt [★ ${tr?.name || t.traitId}]!`, kind: 'good' });
     } else if (t.type === 'masterclass') {
       staff.cap = Math.min(100, staff.cap + 12);
       this.bus.emit('TOAST', { text: `${staff.name} tốt nghiệp Masterclass (Cap mới: ${staff.cap})!`, kind: 'good' });
@@ -173,35 +194,57 @@ export class SimulationEngine {
     staff.training = null;
   }
 
-  startTraining(empId, type, techId = null, withBond = false) {
+  startTraining(empId, type, targetId = null, withBond = false) {
     const state = this.store.getState();
     const emp = state.staff.find(s => s.id === empId);
     if (!emp || emp.training) return { ok: false, msg: 'Nhân viên đang đi học.' };
 
     const era = this.reviewSales.getCurrentEra();
+    const fastMult = (emp.traits || []).includes('fast_learner') ? 0.70 : 1.0;
     let cost = 0;
     let weeks = 2;
 
     if (type === 'workshop') {
       cost = Math.round(1200 * era.I_era);
-      weeks = 2;
+      weeks = Math.max(1, Math.round(2 * fastMult));
     } else if (type === 'masterclass') {
       cost = Math.round(22000 * era.I_era);
-      weeks = 8;
+      weeks = Math.max(3, Math.round(8 * fastMult));
     } else if (type === 'tech') {
-      const node = this.data.techMap.get(techId);
+      const node = this.data.techMap.get(targetId);
       if (!node) return { ok: false, msg: 'Không tìm thấy khóa học.' };
       const missingPre = node.prerequisites.filter(pre => !emp.certifiedTechs.includes(pre));
       if (missingPre.length) {
         return { ok: false, msg: `Cần học trước: ${missingPre.map(id => this.data.techMap.get(id).name).join(', ')}` };
       }
       cost = Math.round(node.base_cost * era.I_era * node.difficulty_mult);
-      weeks = node.weeks;
+      weeks = Math.max(1, Math.round(node.weeks * fastMult));
+    } else if (type === 'trait') {
+      const tr = this.data.traitsMap.get(targetId);
+      if (!tr) return { ok: false, msg: 'Không tìm thấy kỹ năng đặc biệt này.' };
+      const curTraits = emp.traits || [];
+      const maxTraits = emp.isLegendary ? 3 : 2;
+      if (curTraits.length >= maxTraits) {
+        return { ok: false, msg: `Nhân viên đã đạt tối đa ${maxTraits} kỹ năng đặc biệt.` };
+      }
+      if (curTraits.includes(targetId)) {
+        return { ok: false, msg: 'Nhân viên đã sở hữu kỹ năng này.' };
+      }
+      if (tr.departments && !tr.departments.includes(emp.department)) {
+        return { ok: false, msg: 'Kỹ năng này không phù hợp với phòng ban của nhân viên.' };
+      }
+      cost = Math.round((tr.trainCost || 4500) * era.I_era);
+      weeks = Math.max(2, Math.round((tr.trainWeeks || 4) * fastMult));
     }
 
     if (state.finance.cash < cost) return { ok: false, msg: 'Không đủ tiền mặt.' };
     state.finance.cash -= cost;
-    emp.training = { type, techId, weeksLeft: weeks };
+    emp.training = {
+      type,
+      techId: type === 'tech' ? targetId : null,
+      traitId: type === 'trait' ? targetId : null,
+      weeksLeft: weeks
+    };
     if (withBond) {
       emp.bondUntilYear = state.clock.year + 2;
       emp.morale = Math.max(10, emp.morale - 8);
@@ -210,16 +253,27 @@ export class SimulationEngine {
     return { ok: true };
   }
 
-  _pickTraitForDept(dept) {
-    const poolByDept = {
-      engineering: ['clean_coder', 'bug_slayer', 'iron_stamina', 'team_inspirer'],
-      art: ['creative', 'iron_stamina', 'team_inspirer'],
-      design: ['creative', 'sound_wizard', 'team_inspirer'],
-      audio: ['sound_wizard', 'creative', 'iron_stamina'],
-      qa: ['bug_slayer', 'iron_stamina', 'team_inspirer']
-    };
-    const pool = poolByDept[dept] || ['iron_stamina', 'team_inspirer'];
-    return [pool[Math.floor(Math.random() * pool.length)]];
+  _rollInitialTraits(dept, rank) {
+    const chance = RANK_TRAIT_CHANCE[rank] ?? (1 / 6);
+    if (Math.random() >= chance) return [];
+    const pool = this.data.traitsConfig.filter(tr => tr.departments.includes(dept));
+    if (!pool.length) return [];
+    return [pool[Math.floor(Math.random() * pool.length)].id];
+  }
+
+  _generateUniqueName(usedNames) {
+    for (let tries = 0; tries < 40; tries++) {
+      const last = LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)];
+      const given = GIVEN_NAMES[Math.floor(Math.random() * GIVEN_NAMES.length)];
+      const fullName = `${last} ${given}`;
+      if (!usedNames.has(fullName)) {
+        usedNames.add(fullName);
+        return fullName;
+      }
+    }
+    const fallback = `${LAST_NAMES[0]} ${GIVEN_NAMES[0]} #${usedNames.size + 1}`;
+    usedNames.add(fallback);
+    return fallback;
   }
 
   refreshCandidates() {
@@ -229,7 +283,33 @@ export class SimulationEngine {
     const depts = ['engineering', 'art', 'design', 'audio', 'qa'];
     const ranksByEra = era.index === 0 ? ['F', 'E', 'D'] : era.index <= 2 ? ['E', 'D', 'C', 'B'] : ['D', 'C', 'B', 'A', 'S'];
 
+    const usedNames = new Set(state.staff.map(s => s.name));
+    const hiredLegendIds = new Set(state.staff.map(s => s.legendaryId).filter(Boolean));
     const list = [];
+
+    const availLegends = (this.data.legendaryStaff || []).filter(
+      l => year >= l.unlock_year && !hiredLegendIds.has(l.id)
+    );
+    if (availLegends.length && Math.random() < 0.35) {
+      const leg = availLegends[Math.floor(Math.random() * availLegends.length)];
+      const cfg = this.data.rankConfig[leg.rank];
+      usedNames.add(leg.name);
+      list.push({
+        id: `cand_leg_${leg.id}_${Date.now()}`,
+        legendaryId: leg.id,
+        isLegendary: true,
+        name: leg.name,
+        department: leg.department,
+        rank: leg.rank,
+        cap: leg.cap,
+        stats: { ...leg.stats },
+        traits: [...leg.traits],
+        certifiedTechs: [...leg.certifiedTechs],
+        signingBonus: Math.round(cfg.signingBonus * era.I_era * 1.45),
+        salaryMult: leg.salaryMult
+      });
+    }
+
     for (let i = 0; i < 5; i++) {
       const dept = depts[i];
       const rank = ranksByEra[Math.floor(Math.random() * ranksByEra.length)];
@@ -246,7 +326,9 @@ export class SimulationEngine {
 
       list.push({
         id: `cand_${Date.now()}_${i}`,
-        name: NAMES[Math.floor(Math.random() * NAMES.length)],
+        legendaryId: null,
+        isLegendary: false,
+        name: this._generateUniqueName(usedNames),
         department: dept,
         rank,
         cap: cfg.cap,
@@ -258,7 +340,7 @@ export class SimulationEngine {
           audio: dept === 'audio' ? baseStat : Math.round(baseStat * 0.2),
           qa: dept === 'qa' ? baseStat : Math.round(baseStat * 0.3)
         },
-        traits: this._pickTraitForDept(dept),
+        traits: this._rollInitialTraits(dept, rank),
         certifiedTechs: certified,
         signingBonus: Math.round(cfg.signingBonus * era.I_era * (isScarce ? 2.2 : 1.0)),
         salaryMult: isScarce ? 1.8 : 1.0
@@ -286,14 +368,16 @@ export class SimulationEngine {
 
     state.staff.push({
       id: `emp_${Date.now()}`,
+      legendaryId: cand.legendaryId || null,
+      isLegendary: !!cand.isLegendary,
       name: cand.name,
       department: cand.department,
       rank: cand.rank,
       stats: cand.stats,
       cap: cand.cap,
-      morale: 82,
+      morale: cand.isLegendary ? 92 : 82,
       stamina: 100,
-      traits: cand.traits && cand.traits.length ? cand.traits : this._pickTraitForDept(cand.department),
+      traits: Array.isArray(cand.traits) ? [...cand.traits] : [],
       certifiedTechs: cand.certifiedTechs,
       yearsAtCompany: 0,
       salaryMult: cand.salaryMult,
@@ -301,6 +385,10 @@ export class SimulationEngine {
       training: null,
       deskSlot: slot
     });
+
+    if (cand.isLegendary) {
+      this.bus.emit('TOAST', { text: `Chiêu mộ thành công nhân sự Huyền thoại: ${cand.name}!`, kind: 'good' });
+    }
     this.bus.emit('STATE_CHANGED', state);
     return { ok: true };
   }
@@ -384,7 +472,10 @@ export class SimulationEngine {
     const ct = state.activeContracts[0];
     const teamPower = state.staff
       .filter(s => !s.training)
-      .reduce((sum, s) => sum + (s.stats.code + s.stats.art + s.stats.design) * 0.45, 0);
+      .reduce((sum, s) => {
+        const algoBoost = (s.traits || []).includes('algo_genius') ? 1.15 : 1.0;
+        return sum + (s.stats.code + s.stats.art + s.stats.design) * 0.45 * algoBoost;
+      }, 0);
     ct.progress += Math.round(teamPower);
     ct.weeksLeft--;
 
