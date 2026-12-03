@@ -389,7 +389,7 @@ function showBrainstormModal(lastFeedback = '') {
     <div class="fragment-grid">${gridHtml}</div>
 
     <div class="bs-legend">
-      <span>⚡ <b>Nối mạch:</b> Đào miễn phí 4 ô kề cạnh</span>
+      <span>⚡ <b>Nối mạch:</b> Đào miễn phí 8 ô kề cạnh</span>
       <span>🌟 <b>Mảnh Vàng:</b> Điểm đột phá + Thu hút</span>
       <span>🧱 <b>Tắc nghẽn:</b> Tốn ${ctx.blockerCost} AP để phá</span>
       <span>🌀 <b>Cổng Tầng:</b> Sang bàn mới thưởng cao hơn</span>
