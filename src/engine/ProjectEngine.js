@@ -1,8 +1,8 @@
-// src/engine/ProjectEngine.js (v2.3 — Tác động của Hoang mang nội bộ: Chậm điểm, Tăng Bug, Kéo dài thời gian)
+// src/engine/ProjectEngine.js (v2.8.1 — Siết cân bằng cơ chế Đào não Fragment + Giữ 25 Câu hỏi Đề xuất)
 export const HEADCOUNT_RULES = {
-  indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1 },
-  aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000, order: 2 },
-  aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 55000, order: 3 }
+  indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1, maxFloors: 2 },
+  aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000, order: 2, maxFloors: 3 },
+  aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 55000, order: 3, maxFloors: 4 }
 };
 
 const RANK_OUTPUT_MULT = {
@@ -13,6 +13,35 @@ const RANK_OUTPUT_MULT = {
   B: 1.12,
   A: 1.42,
   S: 1.75
+};
+
+// Tốc độ tích AP/tuần đã siết cân bằng theo hạng F -> S
+const RANK_AP_RATE = {
+  F: 1.5,
+  E: 2.2,
+  D: 3.0,
+  C: 4.0,
+  B: 5.5,
+  A: 7.0,
+  S: 9.0
+};
+
+const RANK_SCORE = { F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, S: 7 };
+export const BRAINSTORM_FLOOR_MULTS = [1.0, 1.25, 1.55, 1.90];
+
+const PILLAR_TO_DEPT = {
+  code: 'engineering',
+  art: 'art',
+  design: 'design',
+  audio: 'audio',
+  qa: 'qa'
+};
+const PILLAR_NAMES_VI = {
+  code: 'Lập trình',
+  art: 'Đồ họa',
+  design: 'Thiết kế',
+  audio: 'Âm thanh',
+  qa: 'Kiểm thử'
 };
 
 export class ProjectEngine {
@@ -88,7 +117,7 @@ export class ProjectEngine {
     for (const pid of platformIds) {
       const plat = this.data.platformsMap.get(pid);
       if (!state.studio.ownedDevKits.includes(pid)) {
-        errors.push(`Chưa mua Dev Kit của ${plat.name}.`);
+        errors.push(`Chưa mua Bộ phát triển của ${plat.name}.`);
         continue;
       }
 
@@ -125,7 +154,7 @@ export class ProjectEngine {
     const mechObj = this._resolveMechanic(mechanicId || mechanic);
     const modeObj = this._resolvePlayMode(playMode);
     const anx = state.studio.anxiety || 0;
-    const timeAnxietyMult = 1 + anx * 0.003; // Tối đa +30% thời gian khi hoang mang 100%
+    const timeAnxietyMult = 1 + anx * 0.003;
 
     const portMult = isPortFrom ? (primaryPlat?.is_vr ? 0.55 : 0.35) : 1.0;
     const crossGenMult = 1 + Math.max(0, platformIds.length - 1) * 0.25;
@@ -180,9 +209,21 @@ export class ProjectEngine {
       extraWeeks: modeObj.extra_weeks || 0,
       triggeredMilestones: [],
       usedPitchIds: [],
+      usedPitchDepts: [],
       currentPitchCardId: null,
-      startYear: state.clock.year
+      currentPitchDept: null,
+      startYear: state.clock.year,
+      brainstorm: {
+        ap: 0, // Bắt đầu từ 0 AP, phải làm việc tích lũy thực tế
+        maxAp: 100,
+        floor: 1,
+        maxFloors: rule.maxFloors || 2,
+        totalDug: 0,
+        grid: null
+      }
     };
+
+    this.ensureBrainstormBoard();
 
     const anxNote = anx > 0 ? ` • Hoang mang ${Math.round(anx)}% làm kéo dài tiến độ!` : '';
     this.addNote(`Khởi tạo "${state.activeProject.title}" (${scale.toUpperCase()} • ${modeObj.name} • ${mechObj.name}, ${totalWeeks} tuần, phí SX -$${devCost.toLocaleString()}).${anxNote}`, anx >= 25 ? 'warn' : 'info');
@@ -192,6 +233,303 @@ export class ProjectEngine {
     });
     this.bus.emit('STATE_CHANGED', state);
     return true;
+  }
+
+  // ================= HỆ THỐNG ĐÀO NÃO (FRAGMENT / SƠ ĐỒ TƯ DUY — BẢN SIẾT CÂN BẰNG) =================
+
+  getBrainstormContext() {
+    const state = this.store.getState();
+    const era = this.data.erasConfig.eras[state.clock.eraIndex];
+    const active = state.staff.filter(s => !s.training);
+    const anx = state.studio.anxiety || 0;
+
+    const deptInfo = {};
+    for (const pillar of ['code', 'art', 'design', 'audio', 'qa']) {
+      const dept = PILLAR_TO_DEPT[pillar];
+      const members = active.filter(s => s.department === dept);
+      const count = members.length;
+      const avgStat = count > 0
+        ? members.reduce((sum, m) => sum + (m.stats[pillar] || 20), 0) / count
+        : 20;
+      const avgRankScore = count > 0
+        ? members.reduce((sum, m) => sum + (RANK_SCORE[m.rank] || 2), 0) / count
+        : 1;
+      deptInfo[pillar] = { dept, count, avgStat, avgRankScore, members };
+    }
+
+    const hasTrait = (id) => active.some(s => (s.traits || []).includes(id));
+
+    // Tính lượng AP tích lũy mỗi tuần (chỉ tính nhân sự đang làm việc !training)
+    let rawAp = 0;
+    for (const s of active) {
+      const base = RANK_AP_RATE[s.rank] || 2.2;
+      const staminaBonus = (s.traits || []).includes('iron_stamina') ? 1.2 : 1.0;
+      rawAp += base * staminaBonus;
+    }
+    const dampedAp = rawAp <= 14 ? rawAp : 14 + Math.sqrt(rawAp - 14) * 2.8;
+    const weeklyAp = Math.max(1, Math.round(dampedAp * Math.max(0.65, 1 - anx * 0.0035)));
+
+    // Phân bổ trọng số sinh mảnh màu (sàn 8% cho phòng thiếu, trần 45% cho phòng đông)
+    const rawWeights = {};
+    let weightSum = 0;
+    for (const pillar of ['code', 'art', 'design', 'audio', 'qa']) {
+      const c = deptInfo[pillar].count;
+      rawWeights[pillar] = c === 0 ? 0.08 : (0.18 + Math.min(0.32, Math.sqrt(c) * 0.14));
+      weightSum += rawWeights[pillar];
+    }
+    const weights = {};
+    for (const pillar of ['code', 'art', 'design', 'audio', 'qa']) {
+      weights[pillar] = Math.min(0.45, rawWeights[pillar] / weightSum);
+    }
+
+    return {
+      era,
+      active,
+      anx,
+      deptInfo,
+      weeklyAp,
+      weights,
+      kAnxiety: Math.max(0.55, 1 - anx * 0.0045),
+      hasCreative: hasTrait('creative'),
+      hasBugSlayer: hasTrait('bug_slayer'),
+      hasCleanCoder: hasTrait('clean_coder'),
+      hasHypeBuilder: hasTrait('hype_builder'),
+      blockerCost: hasTrait('bug_slayer') ? 10 : 20
+    };
+  }
+
+  ensureBrainstormBoard() {
+    const state = this.store.getState();
+    const proj = state.activeProject;
+    if (!proj) return null;
+
+    const rule = HEADCOUNT_RULES[proj.scale] || HEADCOUNT_RULES.indie;
+    if (!proj.brainstorm) {
+      proj.brainstorm = {
+        ap: 0,
+        maxAp: 100,
+        floor: 1,
+        maxFloors: rule.maxFloors || 2,
+        totalDug: 0,
+        grid: null
+      };
+    }
+    if (!Array.isArray(proj.brainstorm.grid) || proj.brainstorm.grid.length !== 5) {
+      proj.brainstorm.grid = this._generateFragmentBoard(proj.brainstorm.floor, proj.brainstorm.maxFloors);
+    }
+    return proj.brainstorm;
+  }
+
+  _pickWeightedPillar(weights, onlyActiveDeptInfo = null) {
+    const keys = ['code', 'art', 'design', 'audio', 'qa'].filter(k => !onlyActiveDeptInfo || onlyActiveDeptInfo[k].count > 0);
+    if (!keys.length) return 'code';
+    const total = keys.reduce((s, k) => s + (weights[k] || 0.1), 0);
+    let r = Math.random() * total;
+    for (const k of keys) {
+      r -= (weights[k] || 0.1);
+      if (r <= 0) return k;
+    }
+    return keys[0];
+  }
+
+  _generateFragmentBoard(floor = 1, maxFloors = 2) {
+    const ctx = this.getBrainstormContext();
+    const size = 5;
+    const grid = [];
+
+    let portalPos = null;
+    if (floor < maxFloors) {
+      const edgeCells = [];
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (Math.abs(r - 2) + Math.abs(c - 2) >= 3) edgeCells.push([r, c]);
+        }
+      }
+      portalPos = edgeCells[Math.floor(Math.random() * edgeCells.length)];
+    }
+
+    const avgTeamRank = ctx.active.length
+      ? ctx.active.reduce((s, e) => s + (RANK_SCORE[e.rank] || 2), 0) / ctx.active.length
+      : 2;
+
+    // Xác suất các ô đặc biệt đã siết cân bằng
+    const blockerChance = Math.min(0.30, (0.05 + ctx.anx * 0.0025) * (ctx.hasCleanCoder ? 0.65 : 1.0));
+    const goldChance = Math.min(0.18, 0.035 + Math.max(0, avgTeamRank - 2) * 0.016 + (ctx.hasCreative ? 0.05 : 0));
+    const lightningChance = Math.min(0.12, 0.035 + Math.max(0, avgTeamRank - 3) * 0.012 + (ctx.hasCreative ? 0.03 : 0));
+
+    for (let r = 0; r < size; r++) {
+      const row = [];
+      for (let c = 0; c < size; c++) {
+        if (r === 2 && c === 2) {
+          row.push({ r, c, kind: 'center', pillar: null, tier: 1, state: 'dug', cost: 0 });
+          continue;
+        }
+
+        const isAdjacentCenter = Math.abs(r - 2) + Math.abs(c - 2) === 1;
+        const initState = isAdjacentCenter ? 'available' : 'fog';
+
+        if (portalPos && portalPos[0] === r && portalPos[1] === c) {
+          row.push({ r, c, kind: 'portal', pillar: null, tier: 1, state: initState, cost: 10 });
+          continue;
+        }
+
+        const roll = Math.random();
+        if (!isAdjacentCenter && roll < blockerChance) {
+          row.push({ r, c, kind: 'blocker', pillar: null, tier: 1, state: initState, cost: ctx.blockerCost });
+        } else if (roll < blockerChance + lightningChance) {
+          row.push({ r, c, kind: 'lightning', pillar: null, tier: 1, state: initState, cost: 10 });
+        } else if (roll < blockerChance + lightningChance + goldChance && ctx.active.length > 0) {
+          const goldPillar = this._pickWeightedPillar(ctx.weights, ctx.deptInfo);
+          row.push({ r, c, kind: 'gold', pillar: goldPillar, tier: 2, state: initState, cost: 10 });
+        } else {
+          const pillar = this._pickWeightedPillar(ctx.weights, null);
+          const info = ctx.deptInfo[pillar];
+          const highTierChance = info.count > 0
+            ? Math.min(0.38, (info.count >= 3 ? 0.18 : 0) + Math.max(0, info.avgRankScore - 3) * 0.06)
+            : 0;
+          const tier = Math.random() < highTierChance ? 2 : 1;
+          row.push({ r, c, kind: 'pillar', pillar, tier, state: initState, cost: 10 });
+        }
+      }
+      grid.push(row);
+    }
+
+    return grid;
+  }
+
+  _calcPillarTileYield(pillar, tier, isGold, floor, ctx) {
+    const info = ctx.deptInfo[pillar];
+    const floorMult = BRAINSTORM_FLOOR_MULTS[Math.min(BRAINSTORM_FLOOR_MULTS.length - 1, Math.max(0, floor - 1))];
+    const baseEra = Math.max(2, ctx.era.T_era * 0.015);
+
+    const staffingMult = info.count === 0
+      ? 0.5
+      : (1 + 0.22 * Math.sqrt(info.count - 1));
+    const statMult = info.count === 0
+      ? 0.72
+      : Math.max(0.65, info.avgStat / 44);
+
+    let traitMult = 1.0;
+    const hasDeptTrait = (id) => info.members.some(m => (m.traits || []).includes(id));
+    if (pillar === 'code' && hasDeptTrait('algo_genius')) traitMult *= 1.20;
+    if (pillar === 'art' && (hasDeptTrait('pixel_artisan') || hasDeptTrait('creative'))) traitMult *= 1.20;
+    if (pillar === 'design' && (hasDeptTrait('trend_setter') || hasDeptTrait('narrative_architect') || hasDeptTrait('creative'))) traitMult *= 1.20;
+    if (pillar === 'audio' && (hasDeptTrait('sound_wizard') || hasDeptTrait('acoustic_maestro'))) traitMult *= 1.22;
+    if (pillar === 'qa' && (hasDeptTrait('bug_slayer') || hasDeptTrait('qa_perfectionist'))) traitMult *= 1.25;
+
+    const tierMult = isGold ? 2.0 : (tier === 2 ? 1.55 : 1.0);
+    return Math.max(1, Math.round(baseEra * staffingMult * statMult * traitMult * tierMult * floorMult * ctx.kAnxiety));
+  }
+
+  _revealNeighbors(grid, r, c) {
+    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5) {
+        if (grid[nr][nc].state === 'fog') {
+          grid[nr][nc].state = 'available';
+        }
+      }
+    }
+  }
+
+  _collectSingleTile(proj, tile, ctx) {
+    const floor = proj.brainstorm.floor;
+    if (tile.kind === 'pillar' || tile.kind === 'gold') {
+      const isGold = tile.kind === 'gold';
+      const amount = this._calcPillarTileYield(tile.pillar, tile.tier, isGold, floor, ctx);
+
+      if (tile.pillar === 'qa') {
+        const fixAmt = Math.max(1, Math.round(amount * 0.35));
+        const fixed = Math.min(proj.bugs, fixAmt);
+        proj.bugs = Math.max(0, proj.bugs - fixed);
+        const hypeGain = isGold ? (ctx.hasHypeBuilder ? 5 : 3) : (fixed === 0 ? 1 : 1);
+        proj.hype = Math.min(100, proj.hype + hypeGain);
+        return fixed > 0
+          ? `Xóa ${fixed} Lỗi & +${hypeGain} Thu hút`
+          : `Kiểm thử sạch sẽ (+${hypeGain} Thu hút)`;
+      } else {
+        proj.points[tile.pillar] += amount;
+        if (isGold) {
+          const hypeGain = ctx.hasHypeBuilder ? 5 : 3;
+          proj.hype = Math.min(100, proj.hype + hypeGain);
+          return `🌟 Đột phá +${amount} ${PILLAR_NAMES_VI[tile.pillar]} & +${hypeGain} Thu hút`;
+        }
+        return `+${amount} ${PILLAR_NAMES_VI[tile.pillar]}${tile.tier === 2 ? ' (Cấp cao)' : ''}`;
+      }
+    }
+
+    if (tile.kind === 'blocker') {
+      const fixed = Math.min(proj.bugs, 1);
+      proj.bugs = Math.max(0, proj.bugs - fixed);
+      return fixed > 0 ? `Phá Tắc nghẽn (-${fixed} Lỗi)` : 'Đã thông đường Tắc nghẽn';
+    }
+
+    return '';
+  }
+
+  digFragmentTile(r, c) {
+    const state = this.store.getState();
+    const proj = state.activeProject;
+    if (!proj) return { ok: false, msg: 'Không có dự án đang chạy.' };
+
+    const bs = this.ensureBrainstormBoard();
+    const tile = bs.grid?.[r]?.[c];
+    if (!tile) return { ok: false, msg: 'Ô không hợp lệ.' };
+    if (tile.state !== 'available') return { ok: false, msg: 'Chỉ có thể đào các ô sáng viền kế cận.' };
+
+    const ctx = this.getBrainstormContext();
+    const cost = tile.kind === 'blocker' ? ctx.blockerCost : (tile.cost || 10);
+    if (bs.ap < cost) {
+      return { ok: false, msg: `Không đủ Điểm Ý tưởng! Cần ${cost} AP (Hiện có ${bs.ap} AP).` };
+    }
+
+    bs.ap -= cost;
+    bs.totalDug++;
+
+    if (tile.kind === 'portal') {
+      if (bs.floor < bs.maxFloors) {
+        bs.floor++;
+        bs.ap = Math.min(bs.maxAp, bs.ap + 2);
+        bs.grid = this._generateFragmentBoard(bs.floor, bs.maxFloors);
+        const mult = BRAINSTORM_FLOOR_MULTS[Math.min(BRAINSTORM_FLOOR_MULTS.length - 1, bs.floor - 1)];
+        const msg = `🌀 Xuống Tầng tư duy ${bs.floor}/${bs.maxFloors} (Thưởng ${mult}x • Tặng +2 AP)!`;
+        this.addNote(`Đào não "${proj.title}": ${msg}`, 'good');
+        this.bus.emit('STATE_CHANGED', state);
+        return { ok: true, msg, kind: 'good', descended: true };
+      }
+    }
+
+    tile.state = 'dug';
+    this._revealNeighbors(bs.grid, r, c);
+
+    if (tile.kind === 'lightning') {
+      const gained = [];
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5) {
+          const nb = bs.grid[nr][nc];
+          if (nb.state !== 'dug' && nb.kind !== 'portal' && nb.kind !== 'center') {
+            nb.state = 'dug';
+            this._revealNeighbors(bs.grid, nr, nc);
+            const resText = this._collectSingleTile(proj, nb, ctx);
+            if (resText) gained.push(resText);
+          }
+        }
+      }
+      const msg = gained.length ? `⚡ Nối mạch: ${gained.join(' • ')}` : '⚡ Đã kích hoạt Tia chớp mở rộng sương mù!';
+      this.addNote(`Đào não "${proj.title}": ${msg}`, 'good');
+      this.bus.emit('STATE_CHANGED', state);
+      return { ok: true, msg, kind: 'good' };
+    }
+
+    const resText = this._collectSingleTile(proj, tile, ctx);
+    this.addNote(`Đào não "${proj.title}": ${resText}.`, tile.kind === 'gold' ? 'good' : 'info');
+    this.bus.emit('STATE_CHANGED', state);
+    return { ok: true, msg: resText, kind: tile.kind === 'gold' ? 'good' : 'info' };
   }
 
   delayProject(extraWeeks = 4) {
@@ -206,16 +544,16 @@ export class ProjectEngine {
     let hypeNote = '';
     if (proj.delayCount === 1 && proj.bugs >= 12) {
       proj.hype = Math.min(100, proj.hype + 3);
-      hypeNote = ' Cộng đồng đánh giá cao việc trau chuốt (+3 Hype).';
+      hypeNote = ' Cộng đồng đánh giá cao việc trau chuốt (+3 Thu hút).';
     } else if (proj.delayCount >= 2) {
       proj.hype = Math.max(0, proj.hype - 8);
-      hypeNote = ' Hoãn nhiều lần khiến fan sốt ruột (-8 Hype).';
+      hypeNote = ' Hoãn nhiều lần khiến người hâm mộ sốt ruột (-8 Thu hút).';
     }
 
     state.meta.pausedByModal = false;
-    this.addNote(`Hoãn "${proj.title}" +${extraWeeks} tuần để dọn Bug.${hypeNote}`, 'info');
+    this.addNote(`Hoãn "${proj.title}" +${extraWeeks} tuần để dọn Lỗi.${hypeNote}`, 'info');
     this.bus.emit('TOAST', {
-      text: `Đã hoãn "${proj.title}" thêm ${extraWeeks} tuần (Chế độ Dọn Bug)!${hypeNote}`,
+      text: `Đã hoãn "${proj.title}" thêm ${extraWeeks} tuần (Chế độ Dọn Lỗi)!${hypeNote}`,
       kind: 'good'
     });
     this.bus.emit('STATE_CHANGED', state);
@@ -233,14 +571,15 @@ export class ProjectEngine {
     if (!proj) return;
 
     if (!Array.isArray(proj.usedPitchIds)) proj.usedPitchIds = [];
+    if (!Array.isArray(proj.usedPitchDepts)) proj.usedPitchDepts = [];
+    const bs = this.ensureBrainstormBoard();
 
     const primaryPlat = this.data.platformsMap.get(proj.platformIds[0]);
     const modeObj = this._resolvePlayMode(proj.playMode);
 
-    // Ảnh hưởng trực tiếp từ chỉ số Hoang mang nội bộ (0 - 100%)
     const anx = state.studio.anxiety || 0;
-    const kAnxiety = Math.max(0.55, 1 - anx * 0.0045); // Giảm tới 45% tốc độ lên điểm
-    const bugAnxietyMult = 1 + anx * 0.008;            // Tăng tới +80% tỷ lệ sinh Bug
+    const kAnxiety = Math.max(0.55, 1 - anx * 0.0045);
+    const bugAnxietyMult = 1 + anx * 0.008;
 
     let weeklyCode = 0;
     let optSum = 0;
@@ -345,23 +684,8 @@ export class ProjectEngine {
       proj.bugs += newBugs;
     }
 
-    const creativeBonusChance = state.staff.some(s => !s.training && (s.traits || []).includes('creative')) ? 0.10 : 0;
-    if (Math.random() < 0.35 + creativeBonusChance) {
-      const working = state.staff.filter(s => !s.training);
-      if (working.length) {
-        const chosen = working[Math.floor(Math.random() * working.length)];
-        const hasCreativeChosen = (chosen.traits || []).includes('creative');
-        const roll = Math.random();
-        // Khi Hoang mang >= 30%, tăng tỷ lệ xuất hiện cảnh báo khủng hoảng đỏ
-        const crisisThreshold = anx >= 30 ? 0.72 : 0.85;
-        const kind = roll >= crisisThreshold
-          ? 'red_crisis'
-          : hasCreativeChosen && roll < 0.65
-            ? (roll < 0.35 ? 'idea_yellow' : 'art_pink')
-            : roll < 0.35 ? 'idea_yellow' : roll < 0.65 ? 'tech_blue' : 'art_pink';
-        this.bus.emit('IDEA_BUBBLE_SPAWNED', { id: `bub_${Date.now()}_${Math.random()}`, deskSlot: chosen.deskSlot, kind, eraT: currentEra.T_era });
-      }
-    }
+    const bsCtx = this.getBrainstormContext();
+    bs.ap = Math.min(bs.maxAp, bs.ap + bsCtx.weeklyAp);
 
     proj.weeksElapsed++;
     const pct = Math.min(100, Math.floor((proj.weeksElapsed / proj.totalWeeks) * 100));
@@ -373,6 +697,7 @@ export class ProjectEngine {
           const card = this._pickPitchCard(proj, m, state.clock.eraIndex, primaryPlat.category);
           if (card) {
             proj.currentPitchCardId = card.id;
+            proj.currentPitchDept = card.department;
             const pitcher = this._pickPitcherStaff(card.department);
             state.meta.pausedByModal = true;
             this.bus.emit('PITCH_TRIGGERED', { card, project: proj, pitcher });
@@ -388,58 +713,25 @@ export class ProjectEngine {
     }
   }
 
-  handleBubbleClicked(bubble) {
-    const state = this.store.getState();
-    const proj = state.activeProject;
-    if (!proj) return;
-    const bonus = Math.max(3, Math.round(0.015 * bubble.eraT));
-
-    if (bubble.kind === 'idea_yellow') {
-      proj.points.design += bonus;
-      this.addNote(`Bắt bong bóng Ý tưởng: +${bonus} điểm Design.`, 'good');
-      this.bus.emit('TOAST', { text: `Ý tưởng sáng tạo! +${bonus} điểm Design.`, kind: 'good' });
-    } else if (bubble.kind === 'tech_blue') {
-      const fixed = Math.min(proj.bugs, 4);
-      proj.bugs -= fixed;
-      const codeBonus = Math.round(bonus * 0.7);
-      proj.points.code += codeBonus;
-      this.addNote(`Bắt bong bóng Kỹ thuật: xóa ${fixed} Bug & +${codeBonus} Code.`, 'good');
-      this.bus.emit('TOAST', { text: `Cảm hứng kỹ thuật! Xóa ${fixed} Bug & +${codeBonus} Code.`, kind: 'good' });
-    } else if (bubble.kind === 'art_pink') {
-      const audBonus = Math.round(bonus * 0.5);
-      proj.points.art += bonus;
-      proj.points.audio += audBonus;
-      this.addNote(`Bắt bong bóng Mỹ thuật: +${bonus} Art & +${audBonus} Audio.`, 'good');
-      this.bus.emit('TOAST', { text: `Thăng hoa mỹ thuật! +${bonus} Art.`, kind: 'good' });
-    } else if (bubble.kind === 'red_crisis') {
-      this.addNote(`Xử lý kịp cảnh báo khủng hoảng đỏ, tránh phát sinh Bug.`, 'good');
-      this.bus.emit('TOAST', { text: `Đã xử lý kịp sự cố khủng hoảng cho nhân viên!`, kind: 'good' });
-    }
-  }
-
-  handleBubbleExpired(bubble) {
-    const proj = this.store.getState().activeProject;
-    if (!proj) return;
-    if (bubble.kind === 'red_crisis') {
-      proj.bugs += 8;
-      this.addNote(`Bỏ lỡ cảnh báo đỏ! Dự án phát sinh +8 Bug.`, 'warn');
-      this.bus.emit('TOAST', { text: `Bỏ lỡ cảnh báo đỏ! Dự án phát sinh +8 Bug.`, kind: 'warn' });
-    } else {
-      const label = bubble.kind === 'idea_yellow' ? 'Ý tưởng' : bubble.kind === 'tech_blue' ? 'Kỹ thuật' : 'Mỹ thuật';
-      this.addNote(`Bỏ lỡ bong bóng ${label} (hết thời gian).`, 'warn');
-    }
-  }
-
   applyPitchChoice(choice, eraIndex) {
     const state = this.store.getState();
     const proj = state.activeProject;
     if (!proj) return;
 
     if (!Array.isArray(proj.usedPitchIds)) proj.usedPitchIds = [];
+    if (!Array.isArray(proj.usedPitchDepts)) proj.usedPitchDepts = [];
+    if (!Array.isArray(state.studio.recentPitchIds)) state.studio.recentPitchIds = [];
+
     if (proj.currentPitchCardId && !proj.usedPitchIds.includes(proj.currentPitchCardId)) {
       proj.usedPitchIds.push(proj.currentPitchCardId);
+      state.studio.recentPitchIds.unshift(proj.currentPitchCardId);
+      if (state.studio.recentPitchIds.length > 6) state.studio.recentPitchIds.length = 6;
+    }
+    if (proj.currentPitchDept && !proj.usedPitchDepts.includes(proj.currentPitchDept)) {
+      proj.usedPitchDepts.push(proj.currentPitchDept);
     }
     proj.currentPitchCardId = null;
+    proj.currentPitchDept = null;
 
     if (choice.timeMod) {
       proj.totalWeeks = Math.max(proj.weeksElapsed + 1, Math.round(proj.totalWeeks * (1 + choice.timeMod)));
@@ -464,9 +756,9 @@ export class ProjectEngine {
 
     const parts = [];
     if (choice.timeMod) parts.push(`Lịch: ${choice.timeMod > 0 ? '+' : ''}${Math.round(choice.timeMod * 100)}%`);
-    if (choice.bugDelta) parts.push(`Bug: ${choice.bugDelta > 0 ? '+' : ''}${choice.bugDelta}`);
-    if (choice.hypeDelta) parts.push(`Hype: ${choice.hypeDelta > 0 ? '+' : ''}${choice.hypeDelta}`);
-    if (choice.morale) parts.push(`Morale: ${choice.morale > 0 ? '+' : ''}${choice.morale}`);
+    if (choice.bugDelta) parts.push(`Lỗi: ${choice.bugDelta > 0 ? '+' : ''}${choice.bugDelta}`);
+    if (choice.hypeDelta) parts.push(`Thu hút: ${choice.hypeDelta > 0 ? '+' : ''}${choice.hypeDelta}`);
+    if (choice.morale) parts.push(`Hài lòng: ${choice.morale > 0 ? '+' : ''}${choice.morale}`);
     this.addNote(`Quyết định "${choice.label}"${parts.length ? ` (${parts.join(', ')})` : ''}.`, 'info');
 
     state.meta.pausedByModal = false;
@@ -486,33 +778,67 @@ export class ProjectEngine {
 
   _pickPitcherStaff(dept) {
     const staff = this.store.getState().staff;
-    const sameDept = staff.filter(s => s.department === dept && !s.training);
-    if (sameDept.length) return sameDept[Math.floor(Math.random() * sameDept.length)];
+    const sameDeptActive = staff.filter(s => s.department === dept && !s.training);
+    if (sameDeptActive.length) {
+      return sameDeptActive[Math.floor(Math.random() * sameDeptActive.length)];
+    }
+    const sameDeptAll = staff.filter(s => s.department === dept);
+    if (sameDeptAll.length) {
+      return sameDeptAll[Math.floor(Math.random() * sameDeptAll.length)];
+    }
     const active = staff.filter(s => !s.training);
-    return active[0] || staff[0] || null;
+    if (active.length) {
+      return active[Math.floor(Math.random() * active.length)];
+    }
+    return staff.length ? staff[Math.floor(Math.random() * staff.length)] : null;
+  }
+
+  _pickBalancedCardFromPool(pool, recentSet) {
+    if (!pool.length) return null;
+
+    const freshPool = pool.filter(c => !recentSet.has(c.id));
+    const finalPool = freshPool.length ? freshPool : pool;
+
+    const byDept = new Map();
+    for (const card of finalPool) {
+      if (!byDept.has(card.department)) byDept.set(card.department, []);
+      byDept.get(card.department).push(card);
+    }
+    const depts = [...byDept.keys()];
+    const chosenDept = depts[Math.floor(Math.random() * depts.length)];
+    const deptCards = byDept.get(chosenDept);
+    return deptCards[Math.floor(Math.random() * deptCards.length)];
   }
 
   _pickPitchCard(proj, milestone, eraIndex, platCategory) {
+    const state = this.store.getState();
     const used = new Set(proj.usedPitchIds || []);
+    const usedDepts = new Set(proj.usedPitchDepts || []);
+    const recent = new Set(state.studio.recentPitchIds || []);
 
-    let candidates = this.data.pitchCards.filter(c =>
-      c.milestone === milestone &&
+    const workingStaff = state.staff.filter(s => !s.training);
+    const activeDeptSet = new Set((workingStaff.length ? workingStaff : state.staff).map(s => s.department));
+
+    const baseValid = this.data.pitchCards.filter(c =>
       eraIndex >= c.minEra &&
       eraIndex <= c.maxEra &&
       c.categories.includes(platCategory) &&
       !used.has(c.id)
     );
 
-    if (!candidates.length) {
-      candidates = this.data.pitchCards.filter(c =>
-        eraIndex >= c.minEra &&
-        eraIndex <= c.maxEra &&
-        c.categories.includes(platCategory) &&
-        !used.has(c.id)
-      );
-    }
+    const byActiveDepts = baseValid.filter(c => activeDeptSet.has(c.department));
 
-    if (!candidates.length) return null;
-    return candidates[Math.floor(Math.random() * candidates.length)];
+    const tier1 = byActiveDepts.filter(c => c.milestone === milestone && !usedDepts.has(c.department));
+    if (tier1.length) return this._pickBalancedCardFromPool(tier1, recent);
+
+    const tier2 = byActiveDepts.filter(c => c.milestone === milestone);
+    if (tier2.length) return this._pickBalancedCardFromPool(tier2, recent);
+
+    const tier3 = byActiveDepts.filter(c => !usedDepts.has(c.department));
+    if (tier3.length) return this._pickBalancedCardFromPool(tier3, recent);
+
+    if (byActiveDepts.length) return this._pickBalancedCardFromPool(byActiveDepts, recent);
+
+    return this._pickBalancedCardFromPool(baseValid, recent);
   }
 }
