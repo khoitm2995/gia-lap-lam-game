@@ -1,4 +1,4 @@
-// src/main.js (v1.8 — Mở đầu Dừng thời gian chờ bấm Bắt Đầu + Note ghi chép sự kiện/bong bóng + Cân bằng TGA)
+// src/main.js (v1.8.2 — Note dạng nút bấm mới hiện modal, không hiển thị song song)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -250,42 +250,28 @@ bus.on('TOAST', ({ text, kind }) => {
   setTimeout(() => el.remove(), 4500);
 });
 
-// ================= PANEL NOTE (GHI CHÚ THAY ĐỔI & BỎ LỠ BONG BÓNG) =================
-function ensureNotePanel() {
-  if ($('studio-note-panel')) return $('studio-note-panel');
-  const host = $('active-project-panel')?.parentElement || document.body;
-  const panel = document.createElement('div');
-  panel.id = 'studio-note-panel';
-  panel.style.cssText = 'margin-top:10px;padding:10px;background:rgba(15,23,42,0.88);border:1px solid #334155;border-radius:6px;font-size:12px;';
-  host.appendChild(panel);
-  return panel;
+// ================= NÚT NOTE (ẤN VÀO MỚI HIỆN MODAL) =================
+function ensureNoteButton() {
+  if ($('btn-studio-note')) return $('btn-studio-note');
+  const host = $('btn-history')?.parentElement || $('active-project-panel')?.parentElement || document.body;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'btn-studio-note';
+  btn.className = 'px-btn accent';
+  btn.style.cssText = 'margin-top:8px;width:100%;';
+  btn.textContent = '📝 Note (0)';
+  btn.addEventListener('click', () => {
+    sfx.playClickUI();
+    showNotesModal();
+  });
+  host.appendChild(btn);
+  return btn;
 }
 
-function renderNotePanel() {
-  const panel = ensureNotePanel();
-  const logs = store.getState().logs || [];
-  const itemsHtml = logs.slice(0, 6).map(item => {
-    const color = item.kind === 'warn' ? '#f87171' : item.kind === 'good' ? '#4ade80' : '#cbd5e1';
-    return `<div style="padding:3px 0;border-bottom:1px dashed rgba(148,163,184,0.2);color:${color};line-height:1.35;">
-      <small style="color:#94a3b8">[${item.time}]</small> ${item.text}
-    </div>`;
-  }).join('') || '<div style="color:#94a3b8">Chưa có ghi chú nào.</div>';
-
-  panel.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <strong style="color:#fbbf24;">📝 Note (Thay đổi & Bong bóng)</strong>
-      <button type="button" id="btn-open-full-note" class="px-btn" style="padding:2px 8px;font-size:11px;">Xem tất cả (${logs.length})</button>
-    </div>
-    <div id="note-list-compact">${itemsHtml}</div>
-  `;
-
-  const btnFull = $('btn-open-full-note');
-  if (btnFull) {
-    btnFull.onclick = () => {
-      sfx.playClickUI();
-      showNotesModal();
-    };
-  }
+function updateNoteButton() {
+  const btn = ensureNoteButton();
+  const count = (store.getState().logs || []).length;
+  btn.textContent = `📝 Note (${count})`;
 }
 
 function showNotesModal() {
@@ -310,12 +296,12 @@ function showNotesModal() {
   $('btn-clear-notes').addEventListener('click', () => {
     sfx.playClickUI();
     store.getState().logs = [];
-    renderNotePanel();
+    updateNoteButton();
     showNotesModal();
   });
 }
 
-bus.on('LOG_UPDATED', renderNotePanel);
+bus.on('LOG_UPDATED', updateNoteButton);
 
 // ================= CẬP NHẬT HUD =================
 function renderHUD() {
@@ -369,7 +355,7 @@ function renderHUD() {
     pPanel.classList.add('hidden');
   }
 
-  renderNotePanel();
+  updateNoteButton();
 }
 
 bus.on('STATE_CHANGED', renderHUD);
