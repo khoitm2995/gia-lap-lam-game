@@ -1,4 +1,4 @@
-// src/render/OfficeCanvas.js (v2.4 — Biển hiệu tên công ty động theo cấp văn phòng & nhân vật hoạt họa)
+// src/render/OfficeCanvas.js
 import { PixelSpriteFactory } from './PixelSpriteFactory.js';
 
 export class OfficeCanvas {
@@ -16,6 +16,14 @@ export class OfficeCanvas {
     this.time = 0;
 
     this._bindEvents();
+  }
+
+  _ensureBubbles(state) {
+    if (!state) return [];
+    if (!Array.isArray(state.bubbles)) {
+      state.bubbles = [];
+    }
+    return state.bubbles;
   }
 
   _buildDeskLayout() {
@@ -47,12 +55,13 @@ export class OfficeCanvas {
       const my = (e.clientY - rect.top) * scaleY;
 
       const state = this.store.getState();
-      for (let i = state.bubbles.length - 1; i >= 0; i--) {
-        const b = state.bubbles[i];
+      const bubbles = this._ensureBubbles(state);
+      for (let i = bubbles.length - 1; i >= 0; i--) {
+        const b = bubbles[i];
         const dx = mx - b.x;
         const dy = my - b.y;
         if (dx * dx + dy * dy <= 24 * 24) {
-          state.bubbles.splice(i, 1);
+          bubbles.splice(i, 1);
           this.bus.emit('IDEA_BUBBLE_CLICKED', b);
           return;
         }
@@ -113,7 +122,6 @@ export class OfficeCanvas {
       }
     }
 
-    // Cửa sổ trời đổi màu theo buổi/mùa trong năm
     const isNight = (state.clock.week % 2 === 0);
     const winX = lv >= 2 ? 235 : 250;
     const winW = lv >= 2 ? 150 : 120;
@@ -133,7 +141,6 @@ export class OfficeCanvas {
       ctx.fillRect(winX + 86, 46, 32, 8);
     }
 
-    // Khung song cửa sổ
     ctx.fillStyle = '#0d111e';
     ctx.fillRect(winX + Math.floor(winW / 2) - 2, 24, 4, 58);
     ctx.fillRect(winX + 4, 51, winW - 8, 4);
@@ -142,13 +149,11 @@ export class OfficeCanvas {
   _drawCompanySignboard(ctx, lv, rawCompanyName) {
     const name = (rawCompanyName || 'PixelForge Studio').trim() || 'PixelForge Studio';
 
-    // Vị trí biển hiệu chính giữa bức tường phía trên
     const signW = 290;
     const signH = 54;
     const signX = Math.floor((this.W - signW) / 2);
     const signY = 24;
 
-    // Dây treo / giá đỡ gắn tường
     ctx.fillStyle = '#0b0f1c';
     ctx.fillRect(signX + 24, 14, 4, 12);
     ctx.fillRect(signX + signW - 28, 14, 4, 12);
@@ -156,11 +161,9 @@ export class OfficeCanvas {
     ctx.fillRect(signX + 23, 13, 6, 4);
     ctx.fillRect(signX + signW - 29, 13, 6, 4);
 
-    // Bóng đổ trên tường
     ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
     ctx.fillRect(signX + 4, signY + 5, signW, signH);
 
-    // Bảng màu khung biển hiệu nâng cấp theo cấp văn phòng
     const styles = [
       { border: '#78350f', innerBorder: '#b45309', bg: '#291d16', badge: '#d97706', text: '#fef3c7', glow: false },
       { border: '#334155', innerBorder: '#64748b', bg: '#0f172a', badge: '#38bdf8', text: '#f8fafc', glow: false },
@@ -169,7 +172,6 @@ export class OfficeCanvas {
     ];
     const st = styles[Math.min(styles.length - 1, Math.max(0, lv - 1))];
 
-    // Khung ngoài & viền sáng pixel
     ctx.fillStyle = '#090c16';
     ctx.fillRect(signX - 2, signY - 2, signW + 4, signH + 4);
     ctx.fillStyle = st.border;
@@ -179,14 +181,12 @@ export class OfficeCanvas {
     ctx.fillStyle = st.bg;
     ctx.fillRect(signX + 6, signY + 6, signW - 12, signH - 12);
 
-    // Đinh tán / đèn góc trang trí
     ctx.fillStyle = st.badge;
     ctx.fillRect(signX + 8, signY + 8, 3, 3);
     ctx.fillRect(signX + signW - 11, signY + 8, 3, 3);
     ctx.fillRect(signX + 8, signY + signH - 11, 3, 3);
     ctx.fillRect(signX + signW - 11, signY + signH - 11, 3, 3);
 
-    // Nhãn nhỏ phía trên tên công ty
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -196,7 +196,6 @@ export class OfficeCanvas {
     const subLabel = lv >= 4 ? '★ GLOBAL HQ ★' : lv === 3 ? '◆ GAME STUDIO ◆' : lv === 2 ? '• STUDIO OFFICE •' : 'GARAGE DEV';
     ctx.fillText(subLabel, signX + signW / 2, signY + 16);
 
-    // Tự động co cỡ chữ & cắt gọn nếu tên công ty quá dài để không tràn khung
     const maxTextW = signW - 28;
     let fontSize = 15;
     ctx.font = `bold ${fontSize}px monospace`;
@@ -227,7 +226,6 @@ export class OfficeCanvas {
   }
 
   _drawDecorations(ctx, lv, state) {
-    // Kệ cúp GOTY bên trái
     ctx.fillStyle = '#5c3a21';
     ctx.fillRect(36, 30, 128, 76);
     ctx.fillStyle = '#3b2313';
@@ -243,7 +241,6 @@ export class OfficeCanvas {
       ctx.fillRect(tx + 2, ty + 12, 6, 4);
     }
 
-    // Cây xanh & máy pha cà phê từ cấp văn phòng 2 trở lên
     if (lv >= 2) {
       ctx.fillStyle = '#9a3412';
       ctx.fillRect(795, 76, 26, 28);
@@ -253,7 +250,6 @@ export class OfficeCanvas {
       ctx.fillRect(795, 42, 26, 14);
     }
 
-    // Tủ Server nhấp nháy đèn ở cấp văn phòng 3+
     if (lv >= 3) {
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(710, 32, 46, 74);
@@ -275,17 +271,14 @@ export class OfficeCanvas {
   _drawDeskAndStaff(ctx, desk, staff, isWorking, isVR, eraIdx) {
     const { x, y } = desk;
 
-    // Bóng dưới bàn
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.fillRect(x - 42, y + 26, 84, 14);
 
-    // Mặt bàn làm việc
     ctx.fillStyle = '#78553a';
     ctx.fillRect(x - 40, y - 4, 80, 26);
     ctx.fillStyle = '#573b26';
     ctx.fillRect(x - 40, y + 22, 80, 8);
 
-    // Màn hình máy tính theo kỷ nguyên
     if (eraIdx <= 1) {
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(x - 16, y - 24, 32, 22);
@@ -323,7 +316,6 @@ export class OfficeCanvas {
 
     ctx.drawImage(sprite, x - 16, y + 6, 32, 32);
 
-    // Bảng tên nhân viên + trạng thái
     ctx.fillStyle = 'rgba(12, 16, 32, 0.84)';
     ctx.fillRect(x - 42, y + 39, 84, 15);
     ctx.fillStyle = staff.training ? '#c084fc' : (staff.stamina < 25 ? '#f87171' : '#f8fafc');
@@ -335,11 +327,12 @@ export class OfficeCanvas {
   }
 
   _updateAndDrawBubbles(ctx, dt, state) {
-    for (let i = state.bubbles.length - 1; i >= 0; i--) {
-      const b = state.bubbles[i];
+    const bubbles = this._ensureBubbles(state);
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
       b.ttl -= dt;
       if (b.ttl <= 0) {
-        state.bubbles.splice(i, 1);
+        bubbles.splice(i, 1);
         this.bus.emit('IDEA_BUBBLE_EXPIRED', b);
         continue;
       }
@@ -355,7 +348,6 @@ export class OfficeCanvas {
         red_crisis: { bg: '#b91c1c', border: '#fca5a5', icon: 'BUG!' }
       }[b.kind] || { bg: '#334155', border: '#fff', icon: '!' };
 
-      // Vòng đếm ngược quanh bong bóng
       const ratio = Math.max(0, b.ttl / b.maxTtl);
       ctx.beginPath();
       ctx.arc(bx, by, 21, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
@@ -363,7 +355,6 @@ export class OfficeCanvas {
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Thân bong bóng
       ctx.beginPath();
       ctx.arc(bx, by, 17, 0, Math.PI * 2);
       ctx.fillStyle = palette.bg;
