@@ -953,8 +953,7 @@ function showCreateProjectModal() {
         </select>
       </div>
       <div class="form-group">
-        <label>Cơ chế Gameplay (Mở theo năm & công nghệ)</label>
-        <select id="inp-mech">
+      <label>Cơ chế Gameplay (${DATA_PACK.combosConfig.mechanics.length} cơ chế)</label>        <select id="inp-mech">
           ${DATA_PACK.combosConfig.mechanics.map(m => {
             const lockedYear = year < m.unlock_year;
             const scaleTag = m.min_scale !== 'indie' ? ` • ${getScaleLabel(m.min_scale)}+` : '';
