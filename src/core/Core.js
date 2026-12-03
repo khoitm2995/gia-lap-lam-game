@@ -1,3 +1,30 @@
+// src/core/Core.js (v1.8 — Mở đầu Dừng thời gian speed=0 + Đồng bộ logs khi load/reset)
+const SAVE_KEY = 'game_studio_sim_v1_save';
+
+export class EventBus {
+  constructor() {
+    this.listeners = new Map();
+  }
+
+  on(event, fn) {
+    if (!this.listeners.has(event)) this.listeners.set(event, []);
+    this.listeners.get(event).push(fn);
+  }
+
+  off(event, fn) {
+    const arr = this.listeners.get(event);
+    if (!arr) return;
+    const idx = arr.indexOf(fn);
+    if (idx !== -1) arr.splice(idx, 1);
+  }
+
+  emit(event, payload) {
+    const arr = this.listeners.get(event);
+    if (!arr) return;
+    for (const fn of [...arr]) fn(payload);
+  }
+}
+
 export function createInitialState(difficulty = 'normal', dataPack) {
   const cash = dataPack.erasConfig.starting_cash[difficulty] || 30000;
   return {
@@ -78,4 +105,137 @@ export function createInitialState(difficulty = 'normal', dataPack) {
     ],
     news: '1977: Thị trường game gia đình bùng nổ với Atari 2600 và Apple II!'
   };
+}
+
+export class Store {
+  constructor(initialState, bus) {
+    this.state = initialState;
+    this.bus = bus;
+  }
+
+  getState() {
+    return this.state;
+  }
+
+  _normalizeState(raw) {
+    const base = createInitialState(raw?.meta?.difficulty || 'normal', {
+      erasConfig: { starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 } }
+    });
+    const merged = {
+      ...base,
+      ...(raw || {}),
+      meta: {
+        ...base.meta,
+        ...(raw?.meta || {}),
+        speed: 0,
+        pausedByModal: false
+      },
+      clock: { ...base.clock, ...(raw?.clock || {}) },
+      studio: { ...base.studio, ...(raw?.studio || {}) },
+      finance: { ...base.finance, ...(raw?.finance || {}) },
+      staff: Array.isArray(raw?.staff) && raw.staff.length ? raw.staff : base.staff,
+      candidates: Array.isArray(raw?.candidates) ? raw.candidates : [],
+      releasedGames: Array.isArray(raw?.releasedGames) ? raw.releasedGames : [],
+      availableContracts: Array.isArray(raw?.availableContracts) ? raw.availableContracts : [],
+      activeContracts: Array.isArray(raw?.activeContracts) ? raw.activeContracts : [],
+      gotyHistory: Array.isArray(raw?.gotyHistory) ? raw.gotyHistory : [],
+      logs: Array.isArray(raw?.logs) ? raw.logs : base.logs
+    };
+    return merged;
+  }
+
+  save() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(this.state));
+      this.bus.emit('TOAST', { text: 'Đã lưu tiến trình studio!', kind: 'good' });
+    } catch (err) {
+      this.bus.emit('TOAST', { text: `Không thể lưu game: ${err.message}`, kind: 'warn' });
+    }
+  }
+
+  load() {
+    try {
+      const rawStr = localStorage.getItem(SAVE_KEY);
+      if (!rawStr) {
+        this.state = this._normalizeState(this.state);
+        return false;
+      }
+      const parsed = JSON.parse(rawStr);
+      this.state = this._normalizeState(parsed);
+      return true;
+    } catch {
+      this.state = this._normalizeState(this.state);
+      return false;
+    }
+  }
+
+  reset(newState) {
+    this.state = this._normalizeState(newState);
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn localStorage
+    }
+    this.bus.emit('STATE_CHANGED', this.state);
+  }
+}
+
+export class GameLoop {
+  constructor(store, simEngine, officeCanvas) {
+    this.store = store;
+    this.sim = simEngine;
+    this.canvas = officeCanvas;
+
+    this.lastTime = 0;
+    this.weekAccumulator = 0;
+    this.rafId = null;
+  }
+
+  start() {
+    if (this.rafId) return;
+    this.lastTime = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(100, Math.max(0, now - this.lastTime));
+      this.lastTime = now;
+
+      const state = this.store.getState();
+      const speed = (state.meta.gameOver || state.meta.pausedByModal) ? 0 : (state.meta.speed || 0);
+
+      if (speed > 0) {
+        // Mỗi tuần mô phỏng chuẩn mất ~1100ms ở tốc độ 1x
+        const weekInterval = 1100 / speed;
+        this.weekAccumulator += dt;
+        while (this.weekAccumulator >= weekInterval && !state.meta.pausedByModal && !state.meta.gameOver) {
+          this.weekAccumulator -= weekInterval;
+          this.sim.stepWeek();
+          if (this.store.getState().meta.pausedByModal || this.store.getState().meta.gameOver) {
+            break;
+          }
+        }
+      }
+
+      if (this.canvas && typeof this.canvas.update === 'function') {
+        this.canvas.update(dt, speed);
+      }
+      if (this.canvas && typeof this.canvas.render === 'function') {
+        this.canvas.render();
+      }
+
+      this.rafId = requestAnimationFrame(tick);
+    };
+    this.rafId = requestAnimationFrame(tick);
+  }
+
+  stop() {
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+}
+
+export function formatMoney(amount) {
+  const num = Number(amount) || 0;
+  const sign = num < 0 ? '-' : '';
+  return `${sign}$${Math.abs(Math.round(num)).toLocaleString('en-US')}`;
 }
