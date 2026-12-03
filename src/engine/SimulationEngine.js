@@ -1,4 +1,4 @@
-// src/engine/SimulationEngine.js (v1.6 — Thông báo Hệ máy Mới Đầu năm + Chi phí Vận hành + GOTY)
+// src/engine/SimulationEngine.js (v1.7 — Tích hợp Kỹ năng Đặc biệt traits cho Nhân sự & Ứng viên)
 const NAMES = [
   'Tuấn Anh', 'Hoàng Nam', 'Thảo Vy', 'Quốc Bảo', 'Ngọc Hân',
   'Gia Huy', 'Minh Thư', 'Đức Mạnh', 'Khánh Linh', 'Thanh Tùng',
@@ -53,13 +53,14 @@ export class SimulationEngine {
     }
 
     for (const s of state.staff) {
+      const hasIronStamina = (s.traits || []).includes('iron_stamina');
       if (s.training) {
         s.training.weeksLeft--;
         if (s.training.weeksLeft <= 0) {
           this._finishTraining(s);
         }
       } else if (!state.activeProject) {
-        s.stamina = Math.min(100, s.stamina + 15);
+        s.stamina = Math.min(100, s.stamina + (hasIronStamina ? 22 : 15));
       }
     }
 
@@ -109,6 +110,15 @@ export class SimulationEngine {
     const state = this.store.getState();
     const era = this.reviewSales.getCurrentEra();
     const office = this.data.officeLevels[state.studio.officeLevel - 1];
+
+    // Kỹ năng Truyền Lửa Đội Ngũ (team_inspirer) cộng +3 Morale cho toàn đội mỗi tháng
+    const inspirerCount = state.staff.filter(s => (s.traits || []).includes('team_inspirer')).length;
+    if (inspirerCount > 0) {
+      const moraleGain = inspirerCount * 3;
+      for (const s of state.staff) {
+        s.morale = Math.min(100, s.morale + moraleGain);
+      }
+    }
 
     const totalSalaries = state.staff.reduce((sum, s) => sum + this.getStaffSalary(s), 0);
     const rent = Math.round(office.baseRent * era.I_era);
@@ -200,6 +210,18 @@ export class SimulationEngine {
     return { ok: true };
   }
 
+  _pickTraitForDept(dept) {
+    const poolByDept = {
+      engineering: ['clean_coder', 'bug_slayer', 'iron_stamina', 'team_inspirer'],
+      art: ['creative', 'iron_stamina', 'team_inspirer'],
+      design: ['creative', 'sound_wizard', 'team_inspirer'],
+      audio: ['sound_wizard', 'creative', 'iron_stamina'],
+      qa: ['bug_slayer', 'iron_stamina', 'team_inspirer']
+    };
+    const pool = poolByDept[dept] || ['iron_stamina', 'team_inspirer'];
+    return [pool[Math.floor(Math.random() * pool.length)]];
+  }
+
   refreshCandidates() {
     const state = this.store.getState();
     const year = state.clock.year;
@@ -236,6 +258,7 @@ export class SimulationEngine {
           audio: dept === 'audio' ? baseStat : Math.round(baseStat * 0.2),
           qa: dept === 'qa' ? baseStat : Math.round(baseStat * 0.3)
         },
+        traits: this._pickTraitForDept(dept),
         certifiedTechs: certified,
         signingBonus: Math.round(cfg.signingBonus * era.I_era * (isScarce ? 2.2 : 1.0)),
         salaryMult: isScarce ? 1.8 : 1.0
@@ -270,7 +293,7 @@ export class SimulationEngine {
       cap: cand.cap,
       morale: 82,
       stamina: 100,
-      traits: Math.random() < 0.35 ? ['clean_coder'] : [],
+      traits: cand.traits && cand.traits.length ? cand.traits : this._pickTraitForDept(cand.department),
       certifiedTechs: cand.certifiedTechs,
       yearsAtCompany: 0,
       salaryMult: cand.salaryMult,

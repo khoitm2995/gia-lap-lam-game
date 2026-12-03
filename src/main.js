@@ -1,4 +1,4 @@
-// src/main.js (v1.6.1 — Tích hợp sẵn Hệ máy Pixel chi tiết + Thông báo Đầu năm + GOTY + Kinh tế v1.4)
+// src/main.js (v1.7 — Hiển thị Kỹ năng Đặc biệt traits trên Nhân viên & Ứng viên)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -46,7 +46,6 @@ function getPlatformArtDataURL(plat) {
   ctx.fillStyle = '#232c47';
   ctx.fillRect(0, 46, W, 18);
 
-  // Bóng đổ pixel
   ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
   ctx.fillRect(10, 50, 46, 8);
 
@@ -86,7 +85,6 @@ function getPlatformArtDataURL(plat) {
     ctx.fillRect(32, 33, 3, 3);
     ctx.fillRect(35, 36, 3, 3);
 
-    // 2 băng game màu sắc bên trái
     const carts = [['#facc15', '#ca8a04'], ['#38bdf8', '#0284c7']];
     carts.forEach(([cHi, cSh], idx) => {
       const cx = 6 + idx * 4;
@@ -188,6 +186,15 @@ function getPlatformArtDataURL(plat) {
   const url = c.toDataURL();
   platformArtCache.set(key, url);
   return url;
+}
+
+function renderTraitsHtml(traits = []) {
+  if (!traits.length) return '<span class="tag">Không có kỹ năng đặc biệt</span>';
+  return traits.map(id => {
+    const tr = DATA_PACK.traitsMap?.get(id);
+    if (!tr) return `<span class="tag">${id}</span>`;
+    return `<div style="margin-top:4px;"><span class="tag" style="border-color:var(--gold);color:var(--gold);">★ ${tr.name}</span> <small style="color:var(--muted)">${tr.desc}</small></div>`;
+  }).join('');
 }
 
 // ================= DOM & MODAL HELPERS =================
@@ -323,7 +330,6 @@ $('btn-reset').addEventListener('click', () => {
 
 // ================= CÁC MÀN HÌNH QUẢN LÝ (MODALS) =================
 
-// 1. TẠO GAME / PORT GAME
 function showCreateProjectModal() {
   const st = store.getState();
   if (st.activeProject) {
@@ -504,7 +510,6 @@ function getTrainableTechsForStaff(staff, currentYear) {
   );
 }
 
-// 2. NHÂN SỰ, TUYỂN DỤNG, ĐÀO TẠO CHỨNG CHỈ & SA THẢI
 function showStaffModal(activeTab = 'team') {
   const st = store.getState();
   const era = reviewSales.getCurrentEra();
@@ -536,6 +541,7 @@ function showStaffModal(activeTab = 'team') {
               <div>Lương: <b>${formatMoney(salary)}/th</b> | Cap: <b>${s.cap}</b></div>
             </div>
           </div>
+          <div style="margin:4px 0 6px;">${renderTraitsHtml(s.traits)}</div>
           <div>Chỉ số: Code <b>${s.stats.code}</b> • Art <b>${s.stats.art}</b> • Des <b>${s.stats.design}</b> • Aud <b>${s.stats.audio}</b> • QA <b>${s.stats.qa}</b></div>
           <div>Thể lực: <b>${s.stamina}%</b> • Hài lòng: <b>${s.morale}%</b></div>
           <div style="margin:5px 0;">Chứng chỉ hiện có: ${certNames.length ? certNames.map(n => `<span class="tag ok">${n}</span>`).join('') : '<span class="tag">Chưa có</span>'}</div>
@@ -581,6 +587,7 @@ function showStaffModal(activeTab = 'team') {
               <div>Phí ký HĐ: <b>${formatMoney(c.signingBonus)}</b></div>
             </div>
           </div>
+          <div style="margin:4px 0 6px;">${renderTraitsHtml(c.traits)}</div>
           <div>Code <b>${c.stats.code}</b> • Art <b>${c.stats.art}</b> • Des <b>${c.stats.design}</b> • Aud <b>${c.stats.audio}</b> • QA <b>${c.stats.qa}</b></div>
           <div style="margin:5px 0;">Chứng chỉ có sẵn: ${readyCerts.length ? readyCerts.map(n => `<span class="tag ok">${n}</span>`).join('') : '<span class="tag">Chưa có</span>'}</div>
           <button class="px-btn primary btn-hire" data-id="${c.id}" style="width:100%;margin-top:6px;">Tuyển nhân viên</button>
@@ -640,7 +647,6 @@ function showStaffModal(activeTab = 'team') {
   }));
 }
 
-// 3. BẢNG SO SÁNH THỊ PHẦN, HÌNH ẢNH HỆ MÁY & MUA DEV KIT
 function showMarketModal() {
   const st = store.getState();
   const activePlats = market.getActivePlatforms(st.clock.year)
@@ -691,7 +697,6 @@ function showMarketModal() {
   }));
 }
 
-// 4. HỢP ĐỒNG GIA CÔNG, VAY VỐN & CHI PHÍ VẬN HÀNH HẰNG THÁNG
 function showFinanceModal() {
   const st = store.getState();
   const era = reviewSales.getCurrentEra();
@@ -748,7 +753,6 @@ function showFinanceModal() {
   $('btn-loan-18').addEventListener('click', () => { sim.takeLoan(18); sfx.playCash(); showFinanceModal(); });
 }
 
-// 5. LỊCH SỬ GAME, BÌA GAME, GOTY & STUDIO WIKI
 function showHistoryModal() {
   const st = store.getState();
   const gamesHtml = st.releasedGames.length ? `
@@ -803,7 +807,6 @@ function showHistoryModal() {
 
 // ================= POPUP SỰ KIỆN TỰ ĐỘNG =================
 
-// Thông báo Đầu năm khi có hệ máy mới ra đời kèm điều kiện đầy đủ
 bus.on('NEW_YEAR_PLATFORMS', ({ year, platforms }) => {
   sfx.playPitchAlert();
   const st = store.getState();

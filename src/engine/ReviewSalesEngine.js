@@ -1,4 +1,4 @@
-// src/engine/ReviewSalesEngine.js (v1.4 — Cân bằng Doanh số + Đề cử Tháng 11 + GOTY hằng năm)
+// src/engine/ReviewSalesEngine.js (v1.5 — Độ khó GOTY & Đề cử cân bằng hơn)
 import { HEADCOUNT_RULES } from './ProjectEngine.js';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -187,7 +187,6 @@ export class ReviewSalesEngine {
       if (g.weeksOnSale === 1) {
         units = Math.round(0.32 * g.totalPotentialUnits * (isHoliday ? 1.35 : 1.0));
       } else {
-        // Cân bằng tốc độ giữ khách qua từng tuần để tránh lạm phát doanh thu sớm
         const retention = 0.42 + 0.032 * g.reviews.meta;
         let boost = 0;
         if (g.easterEgg && g.weeksOnSale >= 3 && g.weeksOnSale <= 5) {
@@ -215,17 +214,74 @@ export class ReviewSalesEngine {
 
   _buildCategoriesForYear(year) {
     const era = this.getCurrentEra();
+    const isDebutYear = year === 1977;
+
     const cats = [
-      { id: 'goty', name: 'Game of the Year (GOTY)', baseThreshold: 7.4, metric: g => g.reviews.meta, prize: Math.round(35000 * era.I_era) },
-      { id: 'art', name: 'Best Art Direction', baseThreshold: 7.2, metric: g => g.lockArtAward ? 0 : g.pillars.art, prize: Math.round(15000 * era.I_era) },
-      { id: 'design', name: 'Best Game Design', baseThreshold: 7.2, metric: g => g.pillars.design, prize: Math.round(15000 * era.I_era) },
-      { id: 'audio', name: 'Best Soundtrack & Audio', baseThreshold: 7.0, metric: g => g.pillars.audio, prize: Math.round(12000 * era.I_era) },
-      { id: 'indie', name: 'Best Indie Game', baseThreshold: 7.0, metric: g => g.scale === 'indie' ? g.reviews.meta : 0, prize: Math.round(15000 * era.I_era) },
-      { id: 'tech', name: 'Technical Achievement', baseThreshold: 7.3, metric: g => g.bugsAtLaunch <= 12 ? g.reviews.TB : g.reviews.TB - 1.2, prize: Math.round(18000 * era.I_era) }
+      {
+        id: 'goty',
+        name: 'Game of the Year (GOTY)',
+        baseThreshold: isDebutYear ? 8.5 : 8.1 + era.index * 0.15,
+        nomMinScore: isDebutYear ? 7.6 : 7.0,
+        metric: g => {
+          if (isDebutYear) return 0; // Năm 1977 chào sân, chưa trao cúp GOTY lớn cho studio tân binh
+          const scaleBonus = g.scale === 'aaa' ? 0.35 : g.scale === 'aa' ? 0.15 : -0.25;
+          return clamp(g.reviews.meta + scaleBonus, 1.0, 10.0);
+        },
+        prize: Math.round(35000 * era.I_era)
+      },
+      {
+        id: 'art',
+        name: 'Best Art Direction',
+        baseThreshold: 7.9 + era.index * 0.12,
+        nomMinScore: 6.8,
+        metric: g => g.lockArtAward ? 0 : g.pillars.art,
+        prize: Math.round(15000 * era.I_era)
+      },
+      {
+        id: 'design',
+        name: 'Best Game Design',
+        baseThreshold: 7.9 + era.index * 0.12,
+        nomMinScore: 6.8,
+        metric: g => g.pillars.design,
+        prize: Math.round(15000 * era.I_era)
+      },
+      {
+        id: 'audio',
+        name: 'Best Soundtrack & Audio',
+        baseThreshold: 7.8 + era.index * 0.12,
+        nomMinScore: 6.8,
+        metric: g => g.pillars.audio,
+        prize: Math.round(12000 * era.I_era)
+      },
+      {
+        id: 'indie',
+        name: 'Best Indie Game',
+        baseThreshold: 7.8 + era.index * 0.1,
+        nomMinScore: 6.8,
+        metric: g => g.scale === 'indie' ? g.reviews.meta : 0,
+        prize: Math.round(15000 * era.I_era)
+      },
+      {
+        id: 'tech',
+        name: 'Technical Achievement',
+        baseThreshold: 8.0 + era.index * 0.14,
+        nomMinScore: 6.9,
+        metric: g => g.bugsAtLaunch <= 8 ? g.reviews.TB : g.reviews.TB - 1.5,
+        prize: Math.round(18000 * era.I_era)
+      }
     ];
+
     if (year >= 2016) {
-      cats.push({ id: 'vr', name: 'Best VR / AR Game', baseThreshold: 7.1, metric: g => g.isVR ? g.reviews.meta : 0, prize: Math.round(20000 * era.I_era) });
+      cats.push({
+        id: 'vr',
+        name: 'Best VR / AR Game',
+        baseThreshold: 8.0,
+        nomMinScore: 7.0,
+        metric: g => g.isVR ? g.reviews.meta : 0,
+        prize: Math.round(20000 * era.I_era)
+      });
     }
+
     return cats;
   }
 
@@ -239,14 +295,18 @@ export class ReviewSalesEngine {
   prepareGOTYNominations() {
     const state = this.store.getState();
     const year = state.clock.year;
+    const era = this.getCurrentEra();
     const cats = this._buildCategoriesForYear(year);
     const eligible = state.releasedGames.filter(g => g.year === year && !g.banGoty);
 
     const nominations = cats.map((cat, cIdx) => {
       const rival1 = this._pickRivalGame(year, cIdx, 0);
       const rival2 = this._pickRivalGame(year, cIdx, 1);
-      const score1 = Number(clamp(cat.baseThreshold + ((year + cIdx) % 15) * 0.1, 6.8, 9.6).toFixed(1));
-      const score2 = Number(clamp(score1 - 0.3 - (cIdx % 3) * 0.1, 6.2, 9.2).toFixed(1));
+
+      const wave1 = ((year * 3 + cIdx * 5) % 9) * 0.1;
+      const wave2 = ((year * 5 + cIdx * 3) % 7) * 0.1;
+      const score1 = Number(clamp(cat.baseThreshold + wave1 + era.index * 0.05, 7.6, 9.8).toFixed(1));
+      const score2 = Number(clamp(score1 - 0.25 - (cIdx % 3) * 0.1, 7.2, 9.5).toFixed(1));
 
       let bestPlayerGame = null;
       let bestPlayerScore = 0;
@@ -260,7 +320,7 @@ export class ReviewSalesEngine {
         { name: rival2.gameTitle, studio: rival2.studio, score: score2, isPlayer: false }
       ];
 
-      if (bestPlayerGame && bestPlayerScore >= 5.5) {
+      if (bestPlayerGame && bestPlayerScore >= cat.nomMinScore) {
         contenders.push({
           name: bestPlayerGame.title,
           studio: state.studio.name,
@@ -318,7 +378,7 @@ export class ReviewSalesEngine {
         category: nom.category,
         winnerTitle: top ? top.name : 'Unknown Title',
         winnerStudio: top ? top.studio : 'Rival Studio',
-        score: top ? top.score : 8.0,
+        score: top ? top.score : 8.2,
         runnerUps,
         playerWon: false,
         prize: 0

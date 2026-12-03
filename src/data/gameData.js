@@ -1,4 +1,4 @@
-// src/data/gameData.js (v1.4 — Cân bằng M_era & baseUtilities + Đầy đủ thẻ Pitch)
+// src/data/gameData.js (v1.7 — Tích hợp traitsConfig & traitsMap cho Kỹ năng Đặc biệt Nhân viên)
 export const DATA_PACK = {
   erasConfig: {
     starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 },
@@ -22,6 +22,39 @@ export const DATA_PACK = {
     A: { cap: 97, baseSalary: 6000, signingBonus: 35000 },
     S: { cap: 100, baseSalary: 10000, signingBonus: 90000 }
   },
+
+  traitsConfig: [
+    {
+      id: 'clean_coder',
+      name: 'Code Sạch',
+      desc: 'Giảm ~28% số Bug phát sinh khi lập trình.'
+    },
+    {
+      id: 'creative',
+      name: 'Sáng Tạo Đột Phá',
+      desc: '+18% điểm Art & Design mỗi tuần, dễ nảy sinh ý tưởng.'
+    },
+    {
+      id: 'bug_slayer',
+      name: 'Săn Bug Thiện Chiến',
+      desc: 'Dọn Bug nhanh hơn +35% mỗi tuần.'
+    },
+    {
+      id: 'sound_wizard',
+      name: 'Phù Thủy Âm Thanh',
+      desc: '+25% điểm Audio mỗi tuần & +0.25 StoryCraft khi ra mắt.'
+    },
+    {
+      id: 'iron_stamina',
+      name: 'Thể Lực Bền Bỉ',
+      desc: 'Giảm 50% hao thể lực khi làm việc & hồi phục nhanh hơn.'
+    },
+    {
+      id: 'team_inspirer',
+      name: 'Truyền Lửa Đội Ngũ',
+      desc: 'Cộng +3 Hài lòng (Morale) cho toàn đội mỗi tháng.'
+    }
+  ],
 
   officeLevels: [
     { level: 1, name: 'Nhà kho / Gara', maxStaff: 4, baseRent: 800, baseUtilities: 250, upgradeCost: 0 },
@@ -310,3 +343,4 @@ export const DATA_PACK = {
 DATA_PACK.platformsMap = new Map(DATA_PACK.platforms.map(p => [p.id, p]));
 DATA_PACK.techMap = new Map(DATA_PACK.techTree.map(t => [t.id, t]));
 DATA_PACK.genresMap = new Map(DATA_PACK.combosConfig.genres.map(g => [g.id, g]));
+DATA_PACK.traitsMap = new Map(DATA_PACK.traitsConfig.map(tr => [tr.id, tr]));
