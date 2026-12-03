@@ -1,4 +1,4 @@
-/* style.css (v2.6 — Giao diện Tông Kem Sáng kiểu Game Dev Tycoon) */
+/* style.css (v2.6.1 — Dời bảng tiến độ dự án sang góc trên trái, không che nhân vật) */
 :root {
   --bg-cream: #f6ead4;
   --bg-panel: rgba(255, 252, 245, 0.92);
@@ -170,35 +170,35 @@ html, body {
   cursor: pointer;
 }
 
-/* BẢNG TIẾN ĐỘ NỔI CHÍNH GIỮA PHÍA TRÊN KIỂU GAME DEV TYCOON */
+/* BẢNG TIẾN ĐỘ NỔI GÓC TRÊN BÊN TRÁI (KHÔNG CHE NHÂN VẬT) */
 .floating-project {
   position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 390px;
-  max-width: calc(100% - 24px);
-  padding: 10px 14px;
+  top: 14px;
+  left: 14px;
+  transform: none;
+  width: 265px;
+  max-width: calc(100% - 28px);
+  padding: 10px 12px;
   background: rgba(255, 252, 245, 0.94);
   backdrop-filter: blur(8px);
   border: 2px solid #cbd5e1;
-  border-radius: 14px;
-  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.18);
-  font-size: 12.5px;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+  font-size: 12px;
   color: #1e293b;
   z-index: 5;
 }
 
 .pillar-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
   margin-top: 7px;
   padding-top: 6px;
   border-top: 1px dashed #cbd5e1;
   font-weight: 700;
   font-size: 11.5px;
-  text-align: center;
+  text-align: left;
 }
 
 .polish-badge {
