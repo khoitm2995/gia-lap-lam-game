@@ -1,4 +1,4 @@
-// src/engine/SimulationEngine.js (v2.3 — Hệ thống Hoang mang khi sa thải người lâu năm + Giới tính nhân sự)
+// src/engine/SimulationEngine.js (v2.8 — Thăng hạng tự động F->S + Tăng lương theo hạng + Lạm phát vận hành +2.5%/năm)
 const LAST_NAMES = [
   'Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ',
   'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý', 'Tạ', 'Trương'
@@ -26,6 +26,8 @@ const RANK_TRAIT_CHANCE = {
   S: 1.0
 };
 
+const RANK_ORDER = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
+
 export class SimulationEngine {
   constructor(store, data, market, project, reviewSales, bus) {
     this.store = store;
@@ -40,6 +42,23 @@ export class SimulationEngine {
     this.refreshContracts();
   }
 
+  // Hệ số lạm phát chi phí vận hành +2.5%/năm trong từng kỷ nguyên (GĐ 7 đã có lạm phát kép riêng)
+  getAnnualInflationMult() {
+    const state = this.store.getState();
+    const era = this.reviewSales.getCurrentEra();
+    if (era.index >= 6) return 1.0;
+    const yearsInEra = Math.max(0, state.clock.year - era.start_year);
+    return Number(Math.min(1.28, Math.pow(1.025, yearsInEra)).toFixed(4));
+  }
+
+  getNextRankInfo(emp) {
+    const idx = RANK_ORDER.indexOf(emp.rank);
+    if (idx === -1 || idx >= RANK_ORDER.length - 1) return null;
+    const nextRank = RANK_ORDER[idx + 1];
+    const cfg = this.data.rankConfig[nextRank];
+    return { nextRank, reqCap: cfg.cap, nextBaseSalary: cfg.baseSalary };
+  }
+
   getStaffSalary(emp) {
     const era = this.reviewSales.getCurrentEra();
     const base = this.data.rankConfig[emp.rank].baseSalary;
@@ -48,7 +67,6 @@ export class SimulationEngine {
     return Math.round(base * era.I_era * (1 + techBonus + yearBonus) * emp.salaryMult);
   }
 
-  // Dự tính mức độ ảnh hưởng khi sa thải nhân viên theo thâm niên
   getFireImpactPreview(emp) {
     const tenure = Math.max(0, emp?.yearsAtCompany || 0);
     const isVeteran = tenure >= 2;
@@ -83,7 +101,6 @@ export class SimulationEngine {
       }
     }
 
-    // Giảm dần chỉ số Hoang mang theo từng tuần
     if ((state.studio.anxiety || 0) > 0) {
       const inspirerCount = state.staff.filter(s => !s.training && (s.traits || []).includes('team_inspirer')).length;
       const weeklyDecay = 1.5 + inspirerCount * 0.5;
@@ -147,6 +164,7 @@ export class SimulationEngine {
   _processMonthlyFinance() {
     const state = this.store.getState();
     const era = this.reviewSales.getCurrentEra();
+    const annualMult = this.getAnnualInflationMult();
     const office = this.data.officeLevels[state.studio.officeLevel - 1];
 
     const inspirerCount = state.staff.filter(s => (s.traits || []).includes('team_inspirer')).length;
@@ -158,9 +176,9 @@ export class SimulationEngine {
     }
 
     const totalSalaries = state.staff.reduce((sum, s) => sum + this.getStaffSalary(s), 0);
-    const rent = Math.round(office.baseRent * era.I_era);
+    const rent = Math.round(office.baseRent * era.I_era * annualMult);
     const staffUtility = state.staff.length * 180;
-    const utilities = Math.round(((office.baseUtilities ?? 300) + staffUtility) * era.I_era);
+    const utilities = Math.round(((office.baseUtilities ?? 300) + staffUtility) * era.I_era * annualMult);
 
     let loanPayment = 0;
     for (let i = state.finance.loans.length - 1; i >= 0; i--) {
@@ -189,6 +207,26 @@ export class SimulationEngine {
     }
   }
 
+  _checkPromotion(staff) {
+    let promotedTo = null;
+    while (true) {
+      const next = this.getNextRankInfo(staff);
+      if (!next) break;
+      if (staff.cap >= next.reqCap) {
+        staff.rank = next.nextRank;
+        promotedTo = next.nextRank;
+      } else {
+        break;
+      }
+    }
+    if (promotedTo) {
+      const newSal = this.getStaffSalary(staff);
+      const msg = `🎉 ${staff.name} đã thăng lên Bậc ${promotedTo}! Năng suất tăng mạnh (Lương mới: $${newSal.toLocaleString()}/tháng).`;
+      this.project.addNote(msg, 'good');
+      this.bus.emit('TOAST', { text: msg, kind: 'good' });
+    }
+  }
+
   _finishTraining(staff) {
     const t = staff.training;
     if (t.type === 'workshop') {
@@ -198,7 +236,7 @@ export class SimulationEngine {
         staff.department === 'design' ? 'design' :
         staff.department === 'audio' ? 'audio' : 'qa';
       staff.stats[mainKey] = Math.min(staff.cap, staff.stats[mainKey] + 5);
-      this.bus.emit('TOAST', { text: `${staff.name} hoàn thành Workshop (+5 ${mainKey.toUpperCase()})!`, kind: 'good' });
+      this.bus.emit('TOAST', { text: `${staff.name} hoàn thành Luyện kỹ năng (+5)!`, kind: 'good' });
     } else if (t.type === 'tech') {
       if (!staff.certifiedTechs.includes(t.techId)) staff.certifiedTechs.push(t.techId);
       const tech = this.data.techMap.get(t.techId);
@@ -210,7 +248,8 @@ export class SimulationEngine {
       this.bus.emit('TOAST', { text: `${staff.name} đã học thành công kỹ năng đặc biệt [★ ${tr?.name || t.traitId}]!`, kind: 'good' });
     } else if (t.type === 'masterclass') {
       staff.cap = Math.min(100, staff.cap + 12);
-      this.bus.emit('TOAST', { text: `${staff.name} tốt nghiệp Masterclass (Cap mới: ${staff.cap})!`, kind: 'good' });
+      this.bus.emit('TOAST', { text: `${staff.name} tốt nghiệp Khóa nâng cao (Giới hạn mới: ${staff.cap})!`, kind: 'good' });
+      this._checkPromotion(staff);
     }
     staff.training = null;
   }
@@ -437,13 +476,11 @@ export class SimulationEngine {
     state.finance.cash -= severance;
     state.staff.splice(idx, 1);
 
-    // Tăng chỉ số Hoang mang nội bộ & trừ Morale toàn đội
     state.studio.anxiety = Math.min(100, Number(((state.studio.anxiety || 0) + impact.anxietyGain).toFixed(1)));
     for (const s of state.staff) {
       s.morale = Math.max(10, s.morale - impact.moraleDrop);
     }
 
-    // Nếu đang có dự án và sa thải người lâu năm -> làm trễ tiến độ dự án hiện tại
     let delayNote = '';
     if (state.activeProject && impact.projectDelayWeeks > 0) {
       state.activeProject.totalWeeks += impact.projectDelayWeeks;
@@ -452,8 +489,8 @@ export class SimulationEngine {
 
     const sevNote = severance > 0 ? ` (Trợ cấp -$${severance.toLocaleString()})` : '';
     const msg = impact.isVeteran
-      ? `Sa thải nhân sự lâu năm ${emp.name} (${impact.tenure} năm)${sevNote}! Toàn đội hoang mang +${impact.anxietyGain}% (Tổng: ${Math.round(state.studio.anxiety)}%), Morale -${impact.moraleDrop}%.${delayNote}`
-      : `Đã sa thải ${emp.name}${sevNote}. Hoang mang +${impact.anxietyGain}%, Morale -${impact.moraleDrop}%.`;
+      ? `Sa thải nhân sự lâu năm ${emp.name} (${impact.tenure} năm)${sevNote}! Toàn đội hoang mang +${impact.anxietyGain}% (Tổng: ${Math.round(state.studio.anxiety)}%), Hài lòng -${impact.moraleDrop}%.${delayNote}`
+      : `Đã sa thải ${emp.name}${sevNote}. Hoang mang +${impact.anxietyGain}%, Hài lòng -${impact.moraleDrop}%.`;
 
     this.project.addNote(msg, 'warn');
     this.bus.emit('TOAST', { text: msg, kind: 'warn' });
@@ -464,12 +501,12 @@ export class SimulationEngine {
   buyDevKit(platformId) {
     const state = this.store.getState();
     const plat = this.data.platformsMap.get(platformId);
-    if (!plat || state.studio.ownedDevKits.includes(platformId)) return { ok: false, msg: 'Đã sở hữu Dev Kit này.' };
-    if (state.finance.cash < plat.dev_kit_cost) return { ok: false, msg: 'Không đủ tiền mua Dev Kit.' };
+    if (!plat || state.studio.ownedDevKits.includes(platformId)) return { ok: false, msg: 'Đã sở hữu Bộ phát triển này.' };
+    if (state.finance.cash < plat.dev_kit_cost) return { ok: false, msg: 'Không đủ tiền mua Bộ phát triển.' };
 
     state.finance.cash -= plat.dev_kit_cost;
     state.studio.ownedDevKits.push(platformId);
-    this.bus.emit('TOAST', { text: `Đã mua Dev Kit cho ${plat.name}!`, kind: 'good' });
+    this.bus.emit('TOAST', { text: `Đã mua Bộ phát triển cho ${plat.name}!`, kind: 'good' });
     this.bus.emit('STATE_CHANGED', state);
     return { ok: true };
   }
@@ -490,7 +527,7 @@ export class SimulationEngine {
   refreshContracts() {
     const state = this.store.getState();
     const era = this.reviewSales.getCurrentEra();
-    const names = ['Sửa lỗi bản vá khẩn cấp', 'Gia công gói Sprite/3D Asset', 'Tối ưu khung hình bản Port', 'Soạn nhạc nền Trailer'];
+    const names = ['Sửa lỗi bản vá khẩn cấp', 'Gia công gói Sprite/3D Asset', 'Tối ưu khung hình bản Chuyển hệ', 'Soạn nhạc nền Trailer'];
     state.availableContracts = names.slice(0, 3).map((title, idx) => {
       const reqPoints = Math.round((80 + idx * 55) * (era.T_era / 100));
       const reward = Math.round(reqPoints * 25 * era.I_era * (idx === 2 ? 1.35 : 1.0));
