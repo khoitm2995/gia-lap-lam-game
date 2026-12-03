@@ -1,4 +1,4 @@
-// src/data/gameData.js (v2.1 — 40 Chủ đề, 18 Thể loại, 20 Cơ chế mở theo lịch sử/kỹ thuật, 4 Chế độ chơi & 36+ Combo)
+// src/data/gameData.js (v2.7 — 25 thẻ Đề xuất phủ đủ 5 vị trí Lập trình/Đồ họa/Thiết kế/Âm thanh/Kiểm thử từ GĐ 1)
 export const DATA_PACK = {
   erasConfig: {
     starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 },
@@ -42,16 +42,126 @@ export const DATA_PACK = {
   ],
 
   legendaryStaff: [
-    { id: 'leg_minh_8bit', name: '★ Kiến trúc sư 8-bit Minh Quân', department: 'engineering', rank: 'A', cap: 97, unlock_year: 1979, stats: { code: 84, opt: 88, art: 25, design: 55, audio: 30, qa: 62 }, traits: ['clean_coder', 'iron_stamina'], certifiedTechs: ['code_asm_6502', 'code_basic'], salaryMult: 1.25 },
-    { id: 'leg_shigeru_des', name: '★ Bậc thầy Thiết kế Kenji Sato', department: 'design', rank: 'S', cap: 100, unlock_year: 1983, stats: { code: 35, opt: 30, art: 72, design: 94, audio: 65, qa: 50 }, traits: ['creative', 'team_inspirer'], certifiedTechs: ['gfx_8bit_tile'], salaryMult: 1.35 },
-    { id: 'leg_koji_audio', name: '★ Nhạc sĩ Chiptune Nobuo T.', department: 'audio', rank: 'S', cap: 100, unlock_year: 1987, stats: { code: 20, opt: 20, art: 40, design: 68, audio: 95, qa: 35 }, traits: ['sound_wizard', 'acoustic_maestro'], certifiedTechs: [], salaryMult: 1.25 },
-    { id: 'leg_carmack_3d', name: '★ Pháp sư Engine 3D John C.', department: 'engineering', rank: 'S', cap: 100, unlock_year: 1993, stats: { code: 96, opt: 98, art: 30, design: 55, audio: 25, qa: 75 }, traits: ['clean_coder', 'algo_genius'], certifiedTechs: ['code_c_16bit', 'code_cpp_3d', 'code_directx'], salaryMult: 1.45 },
-    { id: 'leg_linh_art', name: '★ Giám đốc Mỹ thuật Hạ Linh', department: 'art', rank: 'A', cap: 97, unlock_year: 1996, stats: { code: 28, opt: 25, art: 91, design: 74, audio: 45, qa: 40 }, traits: ['creative', 'pixel_artisan'], certifiedTechs: ['gfx_16bit_parallax', 'gfx_lowpoly_3d'], salaryMult: 1.25 },
-    { id: 'leg_kojima_story', name: '★ Đạo diễn Cốt truyện Hideo K.', department: 'design', rank: 'S', cap: 100, unlock_year: 2000, stats: { code: 40, opt: 35, art: 78, design: 96, audio: 82, qa: 55 }, traits: ['narrative_architect', 'trend_setter'], certifiedTechs: ['gfx_highpoly_3d'], salaryMult: 1.40 },
-    { id: 'leg_tuan_qa', name: '★ Thợ săn Bug Huyền thoại Quốc Tuấn', department: 'qa', rank: 'A', cap: 97, unlock_year: 2005, stats: { code: 60, opt: 70, art: 30, design: 52, audio: 25, qa: 94 }, traits: ['bug_slayer', 'qa_perfectionist'], certifiedTechs: ['code_directx'], salaryMult: 1.20 },
-    { id: 'leg_elena_shader', name: '★ Chuyên gia Đồ họa HD Elena V.', department: 'art', rank: 'S', cap: 100, unlock_year: 2011, stats: { code: 55, opt: 60, art: 95, design: 70, audio: 40, qa: 50 }, traits: ['pixel_artisan', 'iron_stamina'], certifiedTechs: ['gfx_hd_shader', 'gfx_pbr_1080p'], salaryMult: 1.35 },
-    { id: 'leg_alex_vr', name: '★ Tiên phong Thực tế Ảo Alex R.', department: 'engineering', rank: 'S', cap: 100, unlock_year: 2016, stats: { code: 92, opt: 94, art: 48, design: 68, audio: 40, qa: 72 }, traits: ['opt_master', 'bug_slayer'], certifiedTechs: ['code_modern_x86', 'vr_6dof_90fps'], salaryMult: 1.40 },
-    { id: 'leg_vu_xr', name: '★ Kiến trúc sư Spatial XR Hoàng Vũ', department: 'engineering', rank: 'S', cap: 100, unlock_year: 2023, stats: { code: 95, opt: 96, art: 55, design: 72, audio: 45, qa: 80 }, traits: ['opt_master', 'team_inspirer'], certifiedTechs: ['code_lowlevel_api', 'vr_mobile_xr', 'vr_spatial_mr'], salaryMult: 1.45 }
+    {
+      id: 'leg_minh_8bit',
+      name: '★ Kiến trúc sư 8-bit Minh Quân',
+      department: 'engineering',
+      rank: 'A',
+      cap: 97,
+      unlock_year: 1979,
+      stats: { code: 84, opt: 88, art: 25, design: 55, audio: 30, qa: 62 },
+      traits: ['clean_coder', 'iron_stamina'],
+      certifiedTechs: ['code_asm_6502', 'code_basic'],
+      salaryMult: 1.25
+    },
+    {
+      id: 'leg_shigeru_des',
+      name: '★ Bậc thầy Thiết kế Kenji Sato',
+      department: 'design',
+      rank: 'S',
+      cap: 100,
+      unlock_year: 1983,
+      stats: { code: 35, opt: 30, art: 72, design: 94, audio: 65, qa: 50 },
+      traits: ['creative', 'team_inspirer'],
+      certifiedTechs: ['gfx_8bit_tile'],
+      salaryMult: 1.35
+    },
+    {
+      id: 'leg_koji_audio',
+      name: '★ Nhạc sĩ Chiptune Nobuo T.',
+      department: 'audio',
+      rank: 'S',
+      cap: 100,
+      unlock_year: 1987,
+      stats: { code: 20, opt: 20, art: 40, design: 68, audio: 95, qa: 35 },
+      traits: ['sound_wizard', 'acoustic_maestro'],
+      certifiedTechs: [],
+      salaryMult: 1.25
+    },
+    {
+      id: 'leg_carmack_3d',
+      name: '★ Pháp sư Engine 3D John C.',
+      department: 'engineering',
+      rank: 'S',
+      cap: 100,
+      unlock_year: 1993,
+      stats: { code: 96, opt: 98, art: 30, design: 55, audio: 25, qa: 75 },
+      traits: ['clean_coder', 'algo_genius'],
+      certifiedTechs: ['code_c_16bit', 'code_cpp_3d', 'code_directx'],
+      salaryMult: 1.45
+    },
+    {
+      id: 'leg_linh_art',
+      name: '★ Giám đốc Mỹ thuật Hạ Linh',
+      department: 'art',
+      rank: 'A',
+      cap: 97,
+      unlock_year: 1996,
+      stats: { code: 28, opt: 25, art: 91, design: 74, audio: 45, qa: 40 },
+      traits: ['creative', 'pixel_artisan'],
+      certifiedTechs: ['gfx_16bit_parallax', 'gfx_lowpoly_3d'],
+      salaryMult: 1.25
+    },
+    {
+      id: 'leg_kojima_story',
+      name: '★ Đạo diễn Cốt truyện Hideo K.',
+      department: 'design',
+      rank: 'S',
+      cap: 100,
+      unlock_year: 2000,
+      stats: { code: 40, opt: 35, art: 78, design: 96, audio: 82, qa: 55 },
+      traits: ['narrative_architect', 'trend_setter'],
+      certifiedTechs: ['gfx_highpoly_3d'],
+      salaryMult: 1.40
+    },
+    {
+      id: 'leg_tuan_qa',
+      name: '★ Thợ săn Bug Huyền thoại Quốc Tuấn',
+      department: 'qa',
+      rank: 'A',
+      cap: 97,
+      unlock_year: 2005,
+      stats: { code: 60, opt: 70, art: 30, design: 52, audio: 25, qa: 94 },
+      traits: ['bug_slayer', 'qa_perfectionist'],
+      certifiedTechs: ['code_directx'],
+      salaryMult: 1.20
+    },
+    {
+      id: 'leg_elena_shader',
+      name: '★ Chuyên gia Đồ họa HD Elena V.',
+      department: 'art',
+      rank: 'S',
+      cap: 100,
+      unlock_year: 2011,
+      stats: { code: 55, opt: 60, art: 95, design: 70, audio: 40, qa: 50 },
+      traits: ['pixel_artisan', 'iron_stamina'],
+      certifiedTechs: ['gfx_hd_shader', 'gfx_pbr_1080p'],
+      salaryMult: 1.35
+    },
+    {
+      id: 'leg_alex_vr',
+      name: '★ Tiên phong Thực tế Ảo Alex R.',
+      department: 'engineering',
+      rank: 'S',
+      cap: 100,
+      unlock_year: 2016,
+      stats: { code: 92, opt: 94, art: 48, design: 68, audio: 40, qa: 72 },
+      traits: ['opt_master', 'bug_slayer'],
+      certifiedTechs: ['code_modern_x86', 'vr_6dof_90fps'],
+      salaryMult: 1.40
+    },
+    {
+      id: 'leg_vu_xr',
+      name: '★ Kiến trúc sư Spatial XR Hoàng Vũ',
+      department: 'engineering',
+      rank: 'S',
+      cap: 100,
+      unlock_year: 2023,
+      stats: { code: 95, opt: 96, art: 55, design: 72, audio: 45, qa: 80 },
+      traits: ['opt_master', 'team_inspirer'],
+      certifiedTechs: ['code_lowlevel_api', 'vr_mobile_xr', 'vr_spatial_mr'],
+      salaryMult: 1.45
+    }
   ],
 
   officeLevels: [
@@ -134,16 +244,14 @@ export const DATA_PACK = {
     { id: 'valve_steam_frame', name: 'Valve Steam Frame XR', category: 'vr', release_year: 2026, peak_year: 2029, discontinued_year: null, successor_id: null, peak_market_share: 0.035, dev_kit_cost: 180000, net_margin: 0.70, dev_difficulty: 1.5, strict_qa: true, is_vr: true, req_code_tech: 'code_lowlevel_api', req_gfx_tech: 'gfx_4k_raytracing', req_vr_tech: 'vr_spatial_mr' }
   ],
 
-  // 4 CHẾ ĐỘ KẾT NỐI (Online chỉ mở từ 1995 khi Internet ra đời)
   playModes: [
-    { id: 'offline', name: 'Offline (Chơi đơn)', unlock_year: 1977, cost_mult: 1.0, time_mult: 1.0, audience_mult: 1.0, extra_weeks: 0, bug_mult: 1.0, desc: 'Chơi độc lập không cần mạng. Ổn định, ít Bug.' },
-    { id: 'lan', name: 'LAN (Mạng nội bộ)', unlock_year: 1991, cost_mult: 1.12, time_mult: 1.08, audience_mult: 1.14, extra_weeks: 2, bug_mult: 1.1, desc: 'Đấu nối máy phòng Net / LAN party (Mở từ 1991).' },
-    { id: 'online', name: 'Online (Trực tuyến)', unlock_year: 1995, cost_mult: 1.28, time_mult: 1.18, audience_mult: 1.26, extra_weeks: 6, bug_mult: 1.25, desc: 'Cần hạ tầng Internet (Mở từ 1995). Bán cực bền, mạnh ở Esports/MMO.' },
-    { id: 'hybrid', name: 'Hybrid (Offline + Online)', unlock_year: 2001, cost_mult: 1.42, time_mult: 1.25, audience_mult: 1.38, extra_weeks: 8, bug_mult: 1.3, desc: 'Có cả chiến dịch Offline lẫn Co-op/PvP Online (Mở từ 2001). Tệp khách lớn nhất.' }
+    { id: 'offline', name: 'Chơi đơn (Offline)', unlock_year: 1977, cost_mult: 1.0, time_mult: 1.0, audience_mult: 1.0, extra_weeks: 0, bug_mult: 1.0, desc: 'Chơi độc lập không cần mạng. Ổn định, ít lỗi.' },
+    { id: 'lan', name: 'Mạng LAN', unlock_year: 1991, cost_mult: 1.12, time_mult: 1.08, audience_mult: 1.14, extra_weeks: 2, bug_mult: 1.1, desc: 'Đấu nối máy phòng Net / LAN party (Mở từ 1991).' },
+    { id: 'online', name: 'Trực tuyến (Online)', unlock_year: 1995, cost_mult: 1.28, time_mult: 1.18, audience_mult: 1.26, extra_weeks: 6, bug_mult: 1.25, desc: 'Cần hạ tầng Internet (Mở từ 1995). Bán cực bền, mạnh ở Esports/MMO.' },
+    { id: 'hybrid', name: 'Kết hợp (Hybrid)', unlock_year: 2001, cost_mult: 1.42, time_mult: 1.25, audience_mult: 1.38, extra_weeks: 8, bug_mult: 1.3, desc: 'Có cả chiến dịch chơi đơn lẫn trực tuyến (Mở từ 2001). Tệp khách lớn nhất.' }
   ],
 
   combosConfig: {
-    // 40 CHỦ ĐỀ ĐA DẠNG
     themes: [
       'Cyberpunk', 'Hậu tận thế', 'Giả tưởng Trung cổ', 'Thần thoại Hy Lạp',
       'Thần thoại Bắc Âu', 'Thần thoại Ai Cập', 'Nông trại & Làng quê', 'Trạm Vũ trụ',
@@ -157,7 +265,6 @@ export const DATA_PACK = {
       'Robot Mecha', 'Cao bồi Miền Tây', 'Du hành Thời gian', 'Đấu vật Giải trí'
     ],
 
-    // 18 THỂ LOẠI (kèm trọng số 4 trụ cột & chế độ chơi ưu thế)
     genres: [
       { id: 'rpg', name: 'Nhập vai (RPG)', weights: { code: 0.25, art: 0.25, design: 0.35, audio: 0.15 }, idealModes: ['offline', 'online', 'hybrid'] },
       { id: 'action', name: 'Hành động', weights: { code: 0.30, art: 0.30, design: 0.25, audio: 0.15 }, idealModes: ['offline', 'hybrid'] },
@@ -179,7 +286,6 @@ export const DATA_PACK = {
       { id: 'stealth', name: 'Hành động Lén lút', weights: { code: 0.25, art: 0.25, design: 0.35, audio: 0.15 }, idealModes: ['offline', 'hybrid'] }
     ],
 
-    // 20 CƠ CHẾ GAMEPLAY (Ràng buộc năm mở khóa, quy mô tối thiểu, công nghệ & dung lượng/thời gian)
     mechanics: [
       { id: 'mech_highscore', name: 'Điểm số Arcade', unlock_year: 1977, min_scale: 'indie', req_tech: null, cost_mult: 1.00, time_mult: 0.95, desc: 'Vòng lặp tính điểm kinh điển (1977+).' },
       { id: 'mech_puzzle_hidden', name: 'Giải đố ẩn', unlock_year: 1977, min_scale: 'indie', req_tech: null, cost_mult: 1.00, time_mult: 1.00, desc: 'Tìm manh mối & giải đố màn chơi (1977+).' },
@@ -205,7 +311,6 @@ export const DATA_PACK = {
 
     synergy_multipliers: { gold: 1.14, good: 1.06, neutral: 1.00, clash: 0.85, cult_classic: 1.20 },
 
-    // 36 COMBO VÀNG / HAY / PHÁ CÁCH (Hỗ trợ tối ưu doanh số theo Chủ đề + Thể loại + Cơ chế + Chế độ chơi)
     known_combos: [
       { theme: 'Trạm Vũ trụ', genre: 'action', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Âm nhạc Neon', genre: 'puzzle', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
@@ -258,7 +363,122 @@ export const DATA_PACK = {
     ]
   },
 
+  // 25 THẺ ĐỀ XUẤT PHỦ ĐỦ 5 PHÒNG BAN (Lập trình, Đồ họa, Thiết kế, Âm thanh, Kiểm thử) TỪ NĂM 1977
   pitchCards: [
+    // ===== PHÒNG LẬP TRÌNH (ENGINEERING) =====
+    {
+      id: 'pitch_camera_layout', department: 'engineering', milestone: 20, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile'],
+      title: 'Cấu trúc Màn hình & Tốc độ Xử lý',
+      dialogue: 'Em đang dựng vòng lặp chính cho game. Sếp muốn làm kiểu màn hình cố định siêu mượt hay làm cuộn cảnh (scrolling) rộng hơn nhưng tốn thêm chút công tối ưu?',
+      choices: [
+        { id: 'scrolling_map', label: 'Cuộn cảnh mở rộng (+8% thời gian, +2 Lỗi, tăng điểm Lối chơi & Thị hiếu)', timeMod: 0.08, bugDelta: 2, hypeDelta: 6, audienceMult: 1.08, morale: 8, eraMods: [{ PW: 0.5, GP: 0.4 }, { PW: 0.6, GP: 0.4 }, { PW: 0.3 }, { PW: 0.3 }, { PW: 0.2 }, { PW: 0.2 }, { PW: 0.2 }] },
+        { id: 'fixed_screen', label: 'Màn hình cố định gọn nhẹ (-4% thời gian, -3 Lỗi, ổn định tốc độ)', timeMod: -0.04, bugDelta: -3, hypeDelta: 0, audienceMult: 1.0, morale: 4, eraMods: [{ TB: 0.5 }, { TB: 0.3 }, { GP: -0.2 }, { GP: -0.3 }, { GP: -0.3 }, { GP: -0.3 }, { GP: -0.3 }] }
+      ]
+    },
+    {
+      id: 'pitch_fps_vs_visuals', department: 'engineering', milestone: 20, minEra: 2, maxEra: 6, categories: ['console', 'pc', 'hybrid', 'vr'],
+      title: 'Ưu tiên Tốc độ Khung hình (FPS) hay Hiệu ứng Nặng?',
+      dialogue: 'Khi viết engine khung cảnh, sếp muốn tụi em khóa tốc độ khung hình cực mượt và ít lỗi, hay dồn lực đẩy hiệu ứng hình ảnh cao nhất?',
+      choices: [
+        { id: 'perf_first', label: 'Ưu tiên Khung hình mượt & Ít lỗi (-6 Lỗi, tăng điểm kỹ thuật GĐ 4-7 & VR)', timeMod: 0.04, bugDelta: -6, hypeDelta: 3, audienceMult: 1.08, morale: 8, vrComfortDelta: 14, eraMods: [{}, {}, { TB: 0.2 }, { TB: 0.5, GP: 0.3 }, { TB: 0.7, GP: 0.5 }, { TB: 0.9, GP: 0.6 }, { TB: 0.9, GP: 0.6 }] },
+        { id: 'visual_heavy', label: 'Dồn sức Hiệu ứng & Độ phân giải (+8% thời gian, +6 Lỗi, mạnh GĐ 3-4)', timeMod: 0.08, bugDelta: 6, hypeDelta: 10, audienceMult: 1.12, morale: 5, vrComfortDelta: -10, eraMods: [{}, {}, { TB: 0.7, GP: 0.4 }, { TB: 0.6 }, { TB: -0.3, GP: -0.4 }, { TB: -0.6, GP: -0.5 }, { TB: -0.5, GP: -0.4 }] }
+      ]
+    },
+    {
+      id: 'pitch_easter_eggs', department: 'engineering', milestone: 50, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Thêm Trứng Phục Sinh (Easter Eggs)',
+      dialogue: 'Em muốn giấu căn phòng bí mật và mã cheat cà khịa game cũ của công ty. Sếp cho thêm 1 tuần nhé?',
+      choices: [
+        { id: 'yes_egg', label: 'Duyệt giấu Trứng Phục Sinh (+1 tuần, hồi sinh doanh số Tuần 3)', timeMod: 0.08, bugDelta: 4, hypeDelta: 5, audienceMult: 1.0, morale: 14, easterEgg: true, eraMods: [{ PW: 0.3 }, { PW: 0.4 }, { PW: 0.4, GP: 0.3 }, { GP: 0.4 }, { GP: 0.5 }, { GP: 0.5 }, { GP: 0.5 }] },
+        { id: 'no_egg', label: 'Từ chối để giữ đúng tiến độ (-5 Hài lòng)', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: -5, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+    {
+      id: 'pitch_multiplayer', department: 'engineering', milestone: 50, minEra: 1, maxEra: 6, categories: ['console', 'pc', 'hybrid'],
+      title: 'Định hướng Chơi Nhiều Người (Multiplayer)',
+      dialogue: 'Sếp muốn làm chế độ chia đôi màn hình ngồi chơi cùng bạn bè hay đẩy sang chơi mạng Online / Cross-play?',
+      choices: [
+        { id: 'split_screen', label: 'Chia đôi màn hình / Co-op tại chỗ (Cực mạnh GĐ 2-3 & máy Switch)', timeMod: 0.08, bugDelta: 4, hypeDelta: 8, audienceMult: 1.18, morale: 8, eraMods: [{}, { GP: 0.7 }, { GP: 1.0, PW: 0.4 }, { GP: 0.2 }, { GP: 0.5 }, { GP: 0.6 }, { GP: 0.5 }] },
+        { id: 'always_online', label: 'Ép kết nối Online / Nhét Multiplayer (Tốt ở GĐ 4, bị ghét ở GĐ 6)', timeMod: 0.12, bugDelta: 10, hypeDelta: 10, audienceMult: 1.15, morale: -4, eraMods: [{}, { TB: -1.0 }, { GP: 0.2 }, { GP: 0.8 }, { GP: -0.6 }, { GP: -1.5, PW: -0.5 }, { GP: -1.4 }] },
+        { id: 'crossplay', label: 'Đầu tư Chơi chéo Cross-play (+16% thời gian, bán cực bền GĐ 5-7)', timeMod: 0.16, bugDelta: 8, hypeDelta: 14, audienceMult: 1.28, morale: 10, extraWeeks: 6, eraMods: [{}, { TB: -1.2 }, { TB: -1.0 }, { TB: -0.4 }, { GP: 0.8 }, { GP: 0.9 }, { GP: 1.0 }] }
+      ]
+    },
+    {
+      id: 'pitch_rom_bug_polish', department: 'engineering', milestone: 80, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Tối ưu Dung lượng & Ép Lỗi Trước Đóng Gói',
+      dialogue: 'Sắp chốt bản hoàn thiện rồi sếp ơi! Tụi em có thể dành thêm 10% thời gian nén dung lượng và ép sạch lỗi vặt trước khi xuất bản.',
+      choices: [
+        { id: 'squeeze_clean', label: 'Duyệt Nén & Ép Lỗi (+10% thời gian, -7 Lỗi, cộng Kỹ thuật & Thị hiếu)', timeMod: 0.10, bugDelta: -7, hypeDelta: 4, audienceMult: 1.06, morale: 6, eraMods: [{ TB: 0.5, GP: 0.2 }, { TB: 0.5, GP: 0.3 }, { TB: 0.4 }, { TB: 0.4 }, { TB: 0.5 }, { TB: 0.6 }, { TB: 0.6 }] },
+        { id: 'ship_as_is', label: 'Giữ nguyên bản hiện tại để ra mắt đúng lịch (+3 Thu hút, +2 Lỗi)', timeMod: 0, bugDelta: 2, hypeDelta: 3, audienceMult: 1.0, morale: 3, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+    {
+      id: 'pitch_drm_pc', department: 'engineering', milestone: 80, minEra: 2, maxEra: 6, categories: ['pc'],
+      title: 'Bảo vệ Bản quyền (DRM) trên PC',
+      dialogue: 'Bản PC có nguy cơ bị bẻ khóa ngay ngày đầu. Ta nên gắn DRM chạy ngầm hạng nặng hay thả tự do không DRM?',
+      choices: [
+        { id: 'heavy_drm', label: 'Gắn DRM Hạng nặng (+18% doanh thu chặn lậu, tụt FPS ở GĐ 5-6)', timeMod: 0.03, bugDelta: 6, hypeDelta: -8, audienceMult: 1.18, morale: -4, eraMods: [{}, {}, { TB: -0.2 }, { TB: -0.3 }, { TB: -1.0, GP: -0.6 }, { TB: -1.2, GP: -0.8 }, { TB: -1.0, GP: -0.7 }] },
+        { id: 'no_drm', label: 'Tuyên bố Không DRM — Tin tưởng game thủ (+14 Thu hút, mất ít doanh thu ở GĐ 3)', timeMod: 0, bugDelta: 0, hypeDelta: 14, audienceMult: 0.92, morale: 10, eraMods: [{}, {}, { GP: 0.2 }, { GP: 0.4 }, { GP: 0.7 }, { GP: 0.8 }, { GP: 0.8 }] }
+      ]
+    },
+    {
+      id: 'pitch_mod_support', department: 'engineering', milestone: 80, minEra: 2, maxEra: 6, categories: ['pc', 'hybrid'],
+      title: 'Mở Hỗ trợ Mod & Công cụ Cộng đồng?',
+      dialogue: 'Mã nguồn cấu trúc khá sạch, tụi em có thể mở thêm bộ công cụ Mod cho người chơi tự làm màn/skin. Sếp có đồng ý không?',
+      choices: [
+        { id: 'open_mods', label: 'Mở Hỗ trợ Mod (+8% thời gian, +12 Thu hút & kéo dài vòng đời bán)', timeMod: 0.08, bugDelta: 3, hypeDelta: 12, audienceMult: 1.14, morale: 10, extraWeeks: 6, eraMods: [{}, {}, { GP: 0.1 }, { GP: 0.4 }, { GP: 0.7 }, { GP: 0.8 }, { GP: 0.8 }] },
+        { id: 'closed_code', label: 'Khóa kín mã nguồn để tập trung bản gốc', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: 2, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+
+    // ===== PHÒNG ĐỒ HỌA (ART) =====
+    {
+      id: 'pitch_art_palette', department: 'art', milestone: 20, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Phong cách Mỹ thuật & Bảng màu',
+      dialogue: 'Em đang phác thảo tạo hình nhân vật và bối cảnh. Sếp muốn dùng tông màu tương phản nổi bật dễ nhìn hay trau chuốt chi tiết phức tạp hơn?',
+      choices: [
+        { id: 'vivid_style', label: 'Phong cách Rực rỡ, Bắt mắt (+6% thời gian, tăng điểm Đồ họa & Thị hiếu)', timeMod: 0.06, bugDelta: 0, hypeDelta: 7, audienceMult: 1.08, morale: 10, eraMods: [{ TB: 0.5, GP: 0.3 }, { TB: 0.5, GP: 0.4 }, { TB: 0.4, GP: 0.3 }, { TB: 0.4, GP: 0.3 }, { TB: 0.4, GP: 0.3 }, { TB: 0.4, GP: 0.3 }, { TB: 0.4, GP: 0.3 }] },
+        { id: 'minimal_clean', label: 'Tối giản, Rõ nét (-4% thời gian, ít rối mắt khi chơi nhanh)', timeMod: -0.04, bugDelta: -1, hypeDelta: 2, audienceMult: 1.0, morale: 4, eraMods: [{ PW: 0.3 }, { PW: 0.2 }, { PW: 0.2 }, { PW: 0.2 }, { PW: 0.3 }, { PW: 0.3 }, { PW: 0.3 }] }
+      ]
+    },
+    {
+      id: 'pitch_boxart_manual', department: 'art', milestone: 50, minEra: 0, maxEra: 3, categories: ['console', 'pc', 'handheld'],
+      title: 'Đầu tư Bìa hộp & Sách hướng dẫn In màu',
+      dialogue: 'Người mua ở tiệm băng đĩa hay nhìn bìa hộp trước tiên. Sếp cho em đầu tư vẽ bìa minh họa lớn kèm sách cốt truyện in màu trong hộp nhé?',
+      choices: [
+        { id: 'deluxe_box', label: 'Vẽ Bìa lớn & Sách hướng dẫn màu (+6% thời gian, +12 Thu hút, +12% tệp mua)', timeMod: 0.06, bugDelta: 0, hypeDelta: 12, audienceMult: 1.12, morale: 10, eraMods: [{ GP: 0.5, SC: 0.3 }, { GP: 0.5, SC: 0.4 }, { GP: 0.4, SC: 0.3 }, { GP: 0.2 }, {}, {}, {}] },
+        { id: 'standard_box', label: 'Dùng bìa tiêu chuẩn để tiết kiệm tiến độ', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: -2, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+    {
+      id: 'pitch_photo_streamer', department: 'art', milestone: 50, minEra: 3, maxEra: 6, categories: ['console', 'pc', 'hybrid', 'vr'],
+      title: 'Chế độ Chụp ảnh (Photo Mode) & Streamer Mode',
+      dialogue: 'Đội Đồ họa muốn dành thêm chút thời gian làm Photo Mode tự do và công tắc tắt nhạc bản quyền cho Streamer.',
+      choices: [
+        { id: 'add_photo_stream', label: 'Duyệt Photo Mode + Streamer Mode (+20 Thu hút lan truyền từ GĐ 5)', timeMod: 0.06, bugDelta: 1, hypeDelta: 20, audienceMult: 1.14, morale: 10, eraMods: [{}, {}, {}, { GP: 0.1 }, { GP: 0.5 }, { GP: 0.6 }, { GP: 0.6 }] },
+        { id: 'skip_photo', label: 'Bỏ qua để tập trung nội dung chính', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: -2, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+    {
+      id: 'pitch_genai', department: 'art', milestone: 50, minEra: 5, maxEra: 6, categories: ['console', 'pc', 'mobile', 'hybrid', 'vr'],
+      title: 'Dùng AI Tạo sinh Thay thế Khâu Vẽ Đồ họa?',
+      dialogue: 'Chi phí đội Đồ họa đang tăng rất mạnh. Dùng AI vẽ thay sẽ giảm 20% thời gian làm game, nhưng cộng đồng đang rất gay gắt!',
+      choices: [
+        { id: 'use_ai', label: 'Duyệt dùng AI vẽ thay (-20% thời gian, rủi ro mất điểm & khóa giải Art)', timeMod: -0.20, bugDelta: 0, hypeDelta: -18, audienceMult: 0.88, morale: -25, lockArtAward: true, eraMods: [{}, {}, {}, {}, {}, { GP: -1.5, SC: -1.0, PW: -0.5 }, { GP: -0.8, SC: -0.6 }] },
+        { id: 'human_art', label: 'Cam kết 100% Họa sĩ thực hiện (+18 Hài lòng, +12 Thu hút)', timeMod: 0, bugDelta: 0, hypeDelta: 12, audienceMult: 1.08, morale: 18, eraMods: [{}, {}, {}, {}, {}, { GP: 0.5, SC: 0.4 }, { GP: 0.4, SC: 0.4 }] }
+      ]
+    },
+    {
+      id: 'pitch_extra_animations', department: 'art', milestone: 80, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Trau chuốt Hoạt ảnh & Hiệu ứng Chuyển cảnh',
+      dialogue: 'Trước khi chốt bản, em có thể vẽ thêm khung hình hoạt ảnh và hiệu ứng chiến thắng cho nhân vật sống động hơn hẳn. Sếp duyệt không?',
+      choices: [
+        { id: 'polish_anim', label: 'Thêm Khung hình Hoạt ảnh (+7% thời gian, +2 Lỗi, cộng điểm Đồ họa & Cốt truyện)', timeMod: 0.07, bugDelta: 2, hypeDelta: 6, audienceMult: 1.07, morale: 10, eraMods: [{ TB: 0.5, SC: 0.2 }, { TB: 0.5, SC: 0.3 }, { TB: 0.5, SC: 0.3 }, { TB: 0.5, SC: 0.3 }, { TB: 0.5, SC: 0.3 }, { TB: 0.5, SC: 0.3 }, { TB: 0.5, SC: 0.3 }] },
+        { id: 'keep_anim', label: 'Giữ hoạt ảnh hiện tại để ra mắt sớm (-3 Hài lòng)', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: -3, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+
+    // ===== PHÒNG THIẾT KẾ (DESIGN) =====
     {
       id: 'pitch_protagonist', department: 'design', milestone: 20, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
       title: 'Định hướng Nhân vật Chính',
@@ -283,45 +503,17 @@ export const DATA_PACK = {
       title: 'Cấu trúc Bản đồ: Tuyến tính hay Thế giới Mở?',
       dialogue: 'Thị trường đang rất để ý quy mô bản đồ. Ta làm tuyến tính cô đọng hay bung Thế giới Mở đầy nhiệm vụ phụ?',
       choices: [
-        { id: 'linear', label: 'Tuyến tính chặt chẽ, ít Bug (Hồi sinh mạnh ở GĐ 6)', timeMod: 0, bugDelta: -5, hypeDelta: 0, audienceMult: 1.0, morale: 6, eraMods: [{ PW: 0.5 }, { PW: 0.5 }, { PW: 0.4 }, { GP: -0.4 }, { PW: 0.2 }, { GP: 0.6 }, { PW: 0.5 }] },
+        { id: 'linear', label: 'Tuyến tính chặt chẽ, ít Lỗi (Hồi sinh mạnh ở GĐ 6)', timeMod: 0, bugDelta: -5, hypeDelta: 0, audienceMult: 1.0, morale: 6, eraMods: [{ PW: 0.5 }, { PW: 0.5 }, { PW: 0.4 }, { GP: -0.4 }, { PW: 0.2 }, { GP: 0.6 }, { PW: 0.5 }] },
         { id: 'open_world', label: 'Thế giới Mở rộng lớn (+25% thời gian, siêu lời GĐ 3-4, rủi ro GĐ 6)', timeMod: 0.25, bugDelta: 16, hypeDelta: 18, audienceMult: 1.25, morale: -5, eraMods: [{ TB: -2.0 }, { TB: -1.5 }, { GP: 0.9, PW: 0.6 }, { GP: 1.0, PW: 0.5 }, { GP: 0.2, PW: -0.4 }, { GP: -1.0, PW: -0.8 }, { GP: -0.8, PW: -0.6 }] }
       ]
     },
     {
-      id: 'pitch_fps_vs_visuals', department: 'engineering', milestone: 20, minEra: 2, maxEra: 6, categories: ['console', 'pc', 'hybrid', 'vr'],
-      title: 'Ưu tiên Tốc độ Khung hình (FPS) hay Hiệu ứng Nặng?',
-      dialogue: 'Khi viết engine khung cảnh, sếp muốn tụi em khóa tốc độ khung hình cực mượt và ít lỗi, hay dồn lực đẩy hiệu ứng hình ảnh cao nhất?',
+      id: 'pitch_powerups_secrets', department: 'design', milestone: 50, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile'],
+      title: 'Thêm Vật phẩm Tăng lực & Màn chơi Bí mật',
+      dialogue: 'Em muốn thiết kế thêm chuỗi vật phẩm tăng sức mạnh và lối tắt bí mật để người chơi rủ nhau truyền tai cách mở khóa. Sếp thấy sao?',
       choices: [
-        { id: 'perf_first', label: 'Ưu tiên Khung hình mượt & Ít lỗi (-6 Bug, tăng điểm kỹ thuật GĐ 4-7 & VR)', timeMod: 0.04, bugDelta: -6, hypeDelta: 3, audienceMult: 1.08, morale: 8, vrComfortDelta: 14, eraMods: [{}, {}, { TB: 0.2 }, { TB: 0.5, GP: 0.3 }, { TB: 0.7, GP: 0.5 }, { TB: 0.9, GP: 0.6 }, { TB: 0.9, GP: 0.6 }] },
-        { id: 'visual_heavy', label: 'Dồn sức Hiệu ứng & Độ phân giải (+8% thời gian, +6 Bug, mạnh GĐ 3-4)', timeMod: 0.08, bugDelta: 6, hypeDelta: 10, audienceMult: 1.12, morale: 5, vrComfortDelta: -10, eraMods: [{}, {}, { TB: 0.7, GP: 0.4 }, { TB: 0.6 }, { TB: -0.3, GP: -0.4 }, { TB: -0.6, GP: -0.5 }, { TB: -0.5, GP: -0.4 }] }
-      ]
-    },
-    {
-      id: 'pitch_easter_eggs', department: 'engineering', milestone: 50, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
-      title: 'Thêm Trứng Phục Sinh (Easter Eggs)',
-      dialogue: 'Em muốn giấu căn phòng bí mật và mã cheat cà khịa game cũ của công ty. Sếp cho thêm 1 tuần nhé?',
-      choices: [
-        { id: 'yes_egg', label: 'Duyệt giấu Trứng Phục Sinh (+1 tuần, hồi sinh doanh số Tuần 3)', timeMod: 0.08, bugDelta: 4, hypeDelta: 5, audienceMult: 1.0, morale: 14, easterEgg: true, eraMods: [{ PW: 0.3 }, { PW: 0.4 }, { PW: 0.4, GP: 0.3 }, { GP: 0.4 }, { GP: 0.5 }, { GP: 0.5 }, { GP: 0.5 }] },
-        { id: 'no_egg', label: 'Từ chối để giữ đúng tiến độ (-5 Morale)', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: -5, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
-      ]
-    },
-    {
-      id: 'pitch_chiptune_hook', department: 'design', milestone: 50, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
-      title: 'Đầu tư Giai điệu Nhạc nền (Chiptune / OST)',
-      dialogue: 'Phần nhạc nền hiện tại khá đơn giản. Sếp có muốn dành thêm chút thời gian viết giai điệu bắt tai để người chơi ngân nga mãi không quên không?',
-      choices: [
-        { id: 'catchy_hook', label: 'Duyệt viết Giai điệu Bắt tai (+6% thời gian, +6 Hype, mạnh ở GĐ 1-3)', timeMod: 0.06, bugDelta: 0, hypeDelta: 6, audienceMult: 1.06, morale: 9, eraMods: [{ SC: 0.6, GP: 0.3 }, { SC: 0.7, GP: 0.4 }, { SC: 0.6, GP: 0.3 }, { SC: 0.4 }, { SC: 0.4 }, { SC: 0.4 }, { SC: 0.4 }] },
-        { id: 'minimal_sfx', label: 'Chỉ giữ tiếng bíp/hiệu ứng gọn nhẹ để tiết kiệm thời gian (-4% thời gian)', timeMod: -0.04, bugDelta: 0, hypeDelta: 0, audienceMult: 0.98, morale: 2, eraMods: [{ SC: 0.1 }, { SC: -0.2 }, { SC: -0.4 }, { SC: -0.5 }, { SC: -0.4 }, { SC: -0.4 }, { SC: -0.4 }] }
-      ]
-    },
-    {
-      id: 'pitch_multiplayer', department: 'engineering', milestone: 50, minEra: 1, maxEra: 6, categories: ['console', 'pc', 'hybrid'],
-      title: 'Định hướng Chơi Nhiều Người (Multiplayer)',
-      dialogue: 'Sếp muốn làm chế độ chia đôi màn hình ngồi chơi cùng bạn bè hay đẩy sang chơi mạng Online / Cross-play?',
-      choices: [
-        { id: 'split_screen', label: 'Chia đôi màn hình / Co-op tại chỗ (Cực mạnh GĐ 2-3 & máy Switch)', timeMod: 0.08, bugDelta: 4, hypeDelta: 8, audienceMult: 1.18, morale: 8, eraMods: [{}, { GP: 0.7 }, { GP: 1.0, PW: 0.4 }, { GP: 0.2 }, { GP: 0.5 }, { GP: 0.6 }, { GP: 0.5 }] },
-        { id: 'always_online', label: 'Ép kết nối Online / Nhét Multiplayer (Tốt ở GĐ 4, bị ghét ở GĐ 6)', timeMod: 0.12, bugDelta: 10, hypeDelta: 10, audienceMult: 1.15, morale: -4, eraMods: [{}, { TB: -1.0 }, { GP: 0.2 }, { GP: 0.8 }, { GP: -0.6 }, { GP: -1.5, PW: -0.5 }, { GP: -1.4 }] },
-        { id: 'crossplay', label: 'Đầu tư Chơi chéo Cross-play (+16% thời gian, bán cực bền GĐ 5-7)', timeMod: 0.16, bugDelta: 8, hypeDelta: 14, audienceMult: 1.28, morale: 10, extraWeeks: 6, eraMods: [{}, { TB: -1.2 }, { TB: -1.0 }, { TB: -0.4 }, { GP: 0.8 }, { GP: 0.9 }, { GP: 1.0 }] }
+        { id: 'add_powerups', label: 'Duyệt Vật phẩm & Màn bí mật (+7% thời gian, +2 Lỗi, tăng mạnh Lối chơi)', timeMod: 0.07, bugDelta: 2, hypeDelta: 8, audienceMult: 1.10, morale: 10, eraMods: [{ PW: 0.6, GP: 0.3 }, { PW: 0.6, GP: 0.4 }, { PW: 0.5, GP: 0.3 }, { PW: 0.4, GP: 0.3 }, { PW: 0.4, GP: 0.3 }, { PW: 0.4, GP: 0.3 }, { PW: 0.4, GP: 0.3 }] },
+        { id: 'keep_core_loop', label: 'Giữ vòng chơi gọn gàng, không thêm nhánh phụ', timeMod: 0, bugDelta: -1, hypeDelta: 0, audienceMult: 1.0, morale: 2, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
       ]
     },
     {
@@ -330,26 +522,8 @@ export const DATA_PACK = {
       dialogue: 'Với bản VR này, ta dùng Dịch chuyển tức thời chống say hay Di chuyển tự do & bật Mixed Reality xuyên thấu phòng thật?',
       choices: [
         { id: 'teleport', label: 'Dịch chuyển Tức thời (+22 Độ Êm VR, chống hoàn tiền)', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.15, morale: 4, vrComfortDelta: 22, eraMods: [{}, {}, {}, {}, { PW: -0.3, TB: 0.4 }, { PW: -0.4, TB: 0.3 }, { PW: -0.4, TB: 0.3 }] },
-        { id: 'smooth', label: 'Di chuyển Tự do (+0.6 PixelWeekly, giảm 15 Độ Êm VR)', timeMod: 0.06, bugDelta: 5, hypeDelta: 8, audienceMult: 1.0, morale: 8, vrComfortDelta: -15, eraMods: [{}, {}, {}, {}, { PW: 0.6 }, { PW: 0.6 }, { PW: 0.6 }] },
-        { id: 'mr_mode', label: 'Bật Chế độ Mixed Reality (+25 Hype, cực mạnh từ 2023)', timeMod: 0.14, bugDelta: 8, hypeDelta: 25, audienceMult: 1.25, morale: 14, vrComfortDelta: 15, eraMods: [{}, {}, {}, {}, { TB: -0.5 }, { TB: 0.8, GP: 0.7 }, { TB: 0.9, GP: 0.8 }] }
-      ]
-    },
-    {
-      id: 'pitch_photo_streamer', department: 'art', milestone: 50, minEra: 3, maxEra: 6, categories: ['console', 'pc', 'hybrid', 'vr'],
-      title: 'Chế độ Chụp ảnh (Photo Mode) & Streamer Mode',
-      dialogue: 'Đội Art muốn dành thêm chút thời gian làm Photo Mode tự do và công tắc tắt nhạc bản quyền cho Streamer.',
-      choices: [
-        { id: 'add_photo_stream', label: 'Duyệt Photo Mode + Streamer Mode (+25 Hype lan truyền từ GĐ 5)', timeMod: 0.06, bugDelta: 1, hypeDelta: 20, audienceMult: 1.14, morale: 10, eraMods: [{}, {}, {}, { GP: 0.1 }, { GP: 0.5 }, { GP: 0.6 }, { GP: 0.6 }] },
-        { id: 'skip_photo', label: 'Bỏ qua để tập trung nội dung chính', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: -2, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
-      ]
-    },
-    {
-      id: 'pitch_genai', department: 'art', milestone: 50, minEra: 5, maxEra: 6, categories: ['console', 'pc', 'mobile', 'hybrid', 'vr'],
-      title: 'Dùng AI Tạo sinh Thay thế Khâu Vẽ Đồ họa?',
-      dialogue: 'Chi phí đội Art đang tăng rất mạnh. Dùng AI vẽ thay sẽ giảm 20% thời gian làm game, nhưng cộng đồng đang rất gay gắt!',
-      choices: [
-        { id: 'use_ai', label: 'Duyệt dùng AI vẽ thay (-20% thời gian, rủi ro mất điểm & khóa giải Art)', timeMod: -0.20, bugDelta: 0, hypeDelta: -18, audienceMult: 0.88, morale: -25, lockArtAward: true, eraMods: [{}, {}, {}, {}, {}, { GP: -1.5, SC: -1.0, PW: -0.5 }, { GP: -0.8, SC: -0.6 }] },
-        { id: 'human_art', label: 'Cam kết 100% Họa sĩ thực hiện (+18 Morale, +12 Hype)', timeMod: 0, bugDelta: 0, hypeDelta: 12, audienceMult: 1.08, morale: 18, eraMods: [{}, {}, {}, {}, {}, { GP: 0.5, SC: 0.4 }, { GP: 0.4, SC: 0.4 }] }
+        { id: 'smooth', label: 'Di chuyển Tự do (+0.6 Lối chơi, giảm 15 Độ Êm VR)', timeMod: 0.06, bugDelta: 5, hypeDelta: 8, audienceMult: 1.0, morale: 8, vrComfortDelta: -15, eraMods: [{}, {}, {}, {}, { PW: 0.6 }, { PW: 0.6 }, { PW: 0.6 }] },
+        { id: 'mr_mode', label: 'Bật Chế độ Mixed Reality (+25 Thu hút, cực mạnh từ 2023)', timeMod: 0.14, bugDelta: 8, hypeDelta: 25, audienceMult: 1.25, morale: 14, vrComfortDelta: 15, eraMods: [{}, {}, {}, {}, { TB: -0.5 }, { TB: 0.8, GP: 0.7 }, { TB: 0.9, GP: 0.8 }] }
       ]
     },
     {
@@ -357,35 +531,66 @@ export const DATA_PACK = {
       title: 'Gợi ý Ẩn (Lore Hints) hay Nút Trợ giúp?',
       dialogue: 'Sắp xong rồi! Sếp muốn cài bí mật ẩn mở đường cho Phần 2 hay thêm nút gợi ý cho người mới?',
       choices: [
-        { id: 'lore_hint', label: 'Cài Hint ẩn & Đoạn kết mở (+điểm StoryCraft, tăng Hype Phần 2)', timeMod: 0.08, bugDelta: 2, hypeDelta: 6, audienceMult: 1.04, morale: 12, eraMods: [{ SC: 0.2 }, { SC: 0.3 }, { SC: 0.5 }, { SC: 0.5 }, { SC: 0.6, GP: 0.3 }, { SC: 0.6, GP: 0.4 }, { SC: 0.6, GP: 0.4 }] },
+        { id: 'lore_hint', label: 'Cài Hint ẩn & Đoạn kết mở (+điểm Cốt truyện, tăng Thu hút Phần 2)', timeMod: 0.08, bugDelta: 2, hypeDelta: 6, audienceMult: 1.04, morale: 12, eraMods: [{ SC: 0.2 }, { SC: 0.3 }, { SC: 0.5 }, { SC: 0.5 }, { SC: 0.6, GP: 0.3 }, { SC: 0.6, GP: 0.4 }, { SC: 0.6, GP: 0.4 }] },
         { id: 'casual_hint', label: 'Thêm Gợi ý đường đi cho người mới (+15% khách đại chúng)', timeMod: 0.05, bugDelta: 1, hypeDelta: 2, audienceMult: 1.15, morale: 5, eraMods: [{ PW: -0.3 }, { PW: -0.3 }, { PW: -0.2 }, { GP: 0.3 }, { GP: 0.3, PW: -0.1 }, { GP: 0.4 }, { GP: 0.4 }] }
       ]
     },
+
+    // ===== PHÒNG ÂM THANH (AUDIO) =====
     {
-      id: 'pitch_rom_bug_polish', department: 'engineering', milestone: 80, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
-      title: 'Tối ưu Dung lượng & Ép Bug Trước Đóng Gói',
-      dialogue: 'Sắp chốt bản hoàn thiện rồi sếp ơi! Tụi em có thể dành thêm 10% thời gian nén dung lượng và ép sạch lỗi vặt trước khi xuất bản.',
+      id: 'pitch_audio_focus', department: 'audio', milestone: 20, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Định hướng Âm thanh: Hiệu ứng Đã tai hay Nhạc nền?',
+      dialogue: 'Bộ phận Âm thanh đang lên kế hoạch thu âm. Sếp muốn ưu tiên tiếng hiệu ứng va chạm/kỹ năng thật đã tai hay dồn lực cho bản nhạc chủ đề?',
       choices: [
-        { id: 'squeeze_clean', label: 'Duyệt Nén & Ép Bug (+10% thời gian, -7 Bug, cộng TechByte & GamerPulse)', timeMod: 0.10, bugDelta: -7, hypeDelta: 4, audienceMult: 1.06, morale: 6, eraMods: [{ TB: 0.5, GP: 0.2 }, { TB: 0.5, GP: 0.3 }, { TB: 0.4 }, { TB: 0.4 }, { TB: 0.5 }, { TB: 0.6 }, { TB: 0.6 }] },
-        { id: 'ship_as_is', label: 'Giữ nguyên bản hiện tại để ra mắt đúng lịch (+3 Hype, +2 Bug)', timeMod: 0, bugDelta: 2, hypeDelta: 3, audienceMult: 1.0, morale: 3, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+        { id: 'punchy_sfx', label: 'Hiệu ứng Âm thanh Đã tai (+4% thời gian, tăng điểm Lối chơi & Kỹ thuật)', timeMod: 0.04, bugDelta: 0, hypeDelta: 4, audienceMult: 1.05, morale: 7, eraMods: [{ PW: 0.4, TB: 0.3 }, { PW: 0.4, TB: 0.3 }, { PW: 0.4, TB: 0.3 }, { PW: 0.4, TB: 0.3 }, { PW: 0.4, TB: 0.3 }, { PW: 0.4, TB: 0.3 }, { PW: 0.4, TB: 0.3 }] },
+        { id: 'main_theme', label: 'Bản Nhạc Chủ đề Giàu cảm xúc (+6% thời gian, tăng mạnh Cốt truyện/OST)', timeMod: 0.06, bugDelta: 0, hypeDelta: 6, audienceMult: 1.06, morale: 9, eraMods: [{ SC: 0.6 }, { SC: 0.7 }, { SC: 0.7 }, { SC: 0.6 }, { SC: 0.6 }, { SC: 0.6 }, { SC: 0.6 }] }
       ]
     },
     {
-      id: 'pitch_drm_pc', department: 'engineering', milestone: 80, minEra: 2, maxEra: 6, categories: ['pc'],
-      title: 'Bảo vệ Bản quyền (DRM) trên PC',
-      dialogue: 'Bản PC có nguy cơ bị bẻ khóa ngay ngày đầu. Ta nên gắn DRM chạy ngầm hạng nặng hay thả tự do không DRM?',
+      id: 'pitch_chiptune_hook', department: 'audio', milestone: 50, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Đầu tư Giai điệu Nhạc nền Bắt tai (Chiptune / OST)',
+      dialogue: 'Phần nhạc nền hiện tại khá đơn giản. Sếp có muốn dành thêm chút thời gian viết giai điệu bắt tai để người chơi ngân nga mãi không quên không?',
       choices: [
-        { id: 'heavy_drm', label: 'Gắn DRM Hạng nặng (+18% doanh thu chặn lậu, tụt FPS ở GĐ 5-6)', timeMod: 0.03, bugDelta: 6, hypeDelta: -8, audienceMult: 1.18, morale: -4, eraMods: [{}, {}, { TB: -0.2 }, { TB: -0.3 }, { TB: -1.0, GP: -0.6 }, { TB: -1.2, GP: -0.8 }, { TB: -1.0, GP: -0.7 }] },
-        { id: 'no_drm', label: 'Tuyên bố Không DRM — Tin tưởng game thủ (+14 Hype, mất ít doanh thu ở GĐ 3)', timeMod: 0, bugDelta: 0, hypeDelta: 14, audienceMult: 0.92, morale: 10, eraMods: [{}, {}, { GP: 0.2 }, { GP: 0.4 }, { GP: 0.7 }, { GP: 0.8 }, { GP: 0.8 }] }
+        { id: 'catchy_hook', label: 'Duyệt viết Giai điệu Bắt tai (+6% thời gian, +6 Thu hút, mạnh ở GĐ 1-3)', timeMod: 0.06, bugDelta: 0, hypeDelta: 6, audienceMult: 1.06, morale: 9, eraMods: [{ SC: 0.6, GP: 0.3 }, { SC: 0.7, GP: 0.4 }, { SC: 0.6, GP: 0.3 }, { SC: 0.4 }, { SC: 0.4 }, { SC: 0.4 }, { SC: 0.4 }] },
+        { id: 'minimal_sfx', label: 'Chỉ giữ tiếng hiệu ứng gọn nhẹ để tiết kiệm thời gian (-4% thời gian)', timeMod: -0.04, bugDelta: 0, hypeDelta: 0, audienceMult: 0.98, morale: 2, eraMods: [{ SC: 0.1 }, { SC: -0.2 }, { SC: -0.4 }, { SC: -0.5 }, { SC: -0.4 }, { SC: -0.4 }, { SC: -0.4 }] }
       ]
     },
     {
-      id: 'pitch_mod_support', department: 'engineering', milestone: 80, minEra: 2, maxEra: 6, categories: ['pc', 'hybrid'],
-      title: 'Mở Hỗ trợ Mod & Công cụ Cộng đồng?',
-      dialogue: 'Mã nguồn cấu trúc khá sạch, tụi em có thể mở thêm bộ công cụ Mod cho người chơi tự làm màn/skin. Sếp có đồng ý không?',
+      id: 'pitch_dynamic_ost', department: 'audio', milestone: 80, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Nhạc Đấu trùm & Chuyển nhịp Theo Kịch tính',
+      dialogue: 'Em muốn phối thêm đoạn nhạc chuyển nhịp gấp gáp khi người chơi sắp hết máu hoặc gặp trùm cuối. Cần thêm ít thời gian cân bằng âm lượng!',
       choices: [
-        { id: 'open_mods', label: 'Mở Hỗ trợ Mod (+8% thời gian code, +12 Hype & kéo dài vòng đời bán)', timeMod: 0.08, bugDelta: 3, hypeDelta: 12, audienceMult: 1.14, morale: 10, extraWeeks: 6, eraMods: [{}, {}, { GP: 0.1 }, { GP: 0.4 }, { GP: 0.7 }, { GP: 0.8 }, { GP: 0.8 }] },
-        { id: 'closed_code', label: 'Khóa kín mã nguồn để tập trung bản gốc', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: 2, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+        { id: 'dynamic_music', label: 'Duyệt Nhạc Chuyển nhịp (+6% thời gian, +1 Lỗi, tăng điểm Cốt truyện & Lối chơi)', timeMod: 0.06, bugDelta: 1, hypeDelta: 6, audienceMult: 1.06, morale: 10, eraMods: [{ SC: 0.5, PW: 0.3 }, { SC: 0.6, PW: 0.3 }, { SC: 0.6, PW: 0.3 }, { SC: 0.6, PW: 0.3 }, { SC: 0.6, PW: 0.3 }, { SC: 0.6, PW: 0.3 }, { SC: 0.6, PW: 0.3 }] },
+        { id: 'static_music', label: 'Dùng nhạc lặp cố định cho gọn nhẹ', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: -2, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+
+    // ===== PHÒNG KIỂM THỬ (QA) =====
+    {
+      id: 'pitch_age_rating', department: 'qa', milestone: 20, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile'],
+      title: 'Định hướng Độ tuổi & Kiểm duyệt Nội dung',
+      dialogue: 'Đội Kiểm thử cần chốt tiêu chuẩn nội dung từ sớm: làm thân thiện để gia đình và trẻ nhỏ đều mua được, hay giữ nét gai góc cho game thủ lớn tuổi?',
+      choices: [
+        { id: 'family_friendly', label: 'Thân thiện Gia đình (+14% tệp khách đại chúng, tăng Thị hiếu)', timeMod: 0.02, bugDelta: -1, hypeDelta: 4, audienceMult: 1.14, morale: 5, eraMods: [{ GP: 0.4 }, { GP: 0.4 }, { GP: 0.3 }, { GP: 0.3 }, { GP: 0.3 }, { GP: 0.3 }, { GP: 0.3 }] },
+        { id: 'edgy_mature', label: 'Giữ nét Gai góc / Trưởng thành (+8 Thu hút, tăng Cốt truyện, kén khách hơn)', timeMod: 0, bugDelta: 0, hypeDelta: 8, audienceMult: 0.96, morale: 8, eraMods: [{ SC: 0.3 }, { SC: 0.4 }, { SC: 0.6, PW: 0.2 }, { SC: 0.6, PW: 0.2 }, { SC: 0.5, PW: 0.2 }, { SC: 0.5, PW: 0.2 }, { SC: 0.5, PW: 0.2 }] }
+      ]
+    },
+    {
+      id: 'pitch_internal_playtest', department: 'qa', milestone: 50, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Tổ chức Buổi Chơi thử Nghiệm (Playtest)',
+      dialogue: 'Bản dựng giữa kỳ đã chơi được rồi. Sếp có muốn tổ chức một đợt Playtest kỹ để bắt lỗi sớm và chỉnh lại độ cân bằng màn chơi không?',
+      choices: [
+        { id: 'run_playtest', label: 'Mở đợt Playtest (+6% thời gian, -6 Lỗi, tăng điểm Lối chơi & Kỹ thuật)', timeMod: 0.06, bugDelta: -6, hypeDelta: 5, audienceMult: 1.06, morale: 8, eraMods: [{ PW: 0.4, TB: 0.4 }, { PW: 0.4, TB: 0.4 }, { PW: 0.4, TB: 0.4 }, { PW: 0.4, TB: 0.4 }, { PW: 0.4, TB: 0.4 }, { PW: 0.4, TB: 0.4 }, { PW: 0.4, TB: 0.4 }] },
+        { id: 'skip_playtest', label: 'Bỏ qua để chạy thẳng về đích (+3 Lỗi, -3 Hài lòng)', timeMod: -0.04, bugDelta: 3, hypeDelta: 0, audienceMult: 1.0, morale: -3, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+    {
+      id: 'pitch_press_preview', department: 'qa', milestone: 80, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Gửi Bản chơi thử cho Tạp chí / Nhà phê bình',
+      dialogue: 'Sắp đến ngày phát hành! Tụi em có thể đóng gói bản chơi thử gửi trước cho báo giới để kéo Thu hút, nhưng nếu còn nhiều lỗi sẽ phản tác dụng đấy sếp.',
+      choices: [
+        { id: 'send_preview', label: 'Gửi Bản thử sớm (+14 Thu hút, +10% tệp mua, đòi hỏi ít lỗi)', timeMod: 0.03, bugDelta: -2, hypeDelta: 14, audienceMult: 1.10, morale: 8, eraMods: [{ GP: 0.4 }, { GP: 0.5 }, { GP: 0.5 }, { GP: 0.5 }, { GP: 0.5 }, { GP: 0.5 }, { GP: 0.5 }] },
+        { id: 'keep_secret', label: 'Giữ kín tới ngày mở bán (-2 Lỗi vì tập trung sửa lỗi cuối)', timeMod: 0, bugDelta: -2, hypeDelta: 2, audienceMult: 1.0, morale: 4, eraMods: [{ TB: 0.2 }, { TB: 0.2 }, { TB: 0.2 }, { TB: 0.2 }, { TB: 0.2 }, { TB: 0.2 }, { TB: 0.2 }] }
       ]
     },
     {
