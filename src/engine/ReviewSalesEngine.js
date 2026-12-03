@@ -1,4 +1,4 @@
-// src/engine/ReviewSalesEngine.js (v1.8 — Đầy đủ cân bằng Doanh số + Nâng độ khó The Game Awards & Đề cử)
+// src/engine/ReviewSalesEngine.js (v2.1 — Combo 4 yếu tố Chủ đề + Thể loại + Cơ chế + Mạng + TGA)
 import { HEADCOUNT_RULES } from './ProjectEngine.js';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -41,6 +41,8 @@ export class ReviewSalesEngine {
     const rule = HEADCOUNT_RULES[proj.scale] || HEADCOUNT_RULES.indie;
     const genreObj = this.data.genresMap.get(proj.genre);
     const primaryPlat = this.data.platformsMap.get(proj.platformIds[0]);
+    const netMode = proj.networkMode || 'offline';
+    const netObj = this.data.networkModesMap?.get(netMode) || { id: 'offline', name: 'Offline' };
 
     const pillars = {};
     for (const key of ['code', 'art', 'design', 'audio']) {
@@ -51,18 +53,31 @@ export class ReviewSalesEngine {
     const hasQualArt = state.staff.some(s => s.certifiedTechs.includes(primaryPlat.req_gfx_tech));
     if (!hasQualArt) pillars.art = Math.min(4.5, pillars.art);
 
+    // Tính độ khớp Combo 4 yếu tố: Chủ đề + Thể loại + Cơ chế + Chế độ Kết nối
     const comboMatch = this.data.combosConfig.known_combos.find(
       c => c.theme === proj.theme && c.genre === proj.genre && c.mechanic === proj.mechanic
     );
     let synTier = comboMatch ? comboMatch.tier : 'neutral';
     let kSyn = this.data.combosConfig.synergy_multipliers[synTier];
+
     if (synTier === 'clash' && pillars.design >= 8.2 && Math.random() < 0.25) {
       synTier = 'cult_classic';
       kSyn = this.data.combosConfig.synergy_multipliers.cult_classic;
     }
+
+    // Cộng/trừ điểm tương thích theo Chế độ Kết nối (Offline / LAN / Online / Hybrid)
+    if (comboMatch?.preferred_net) {
+      if (comboMatch.preferred_net.includes(netMode)) kSyn += 0.05;
+      else if (netMode === 'offline' && comboMatch.preferred_net.every(n => n !== 'offline')) kSyn -= 0.08;
+    } else {
+      if (proj.genre === 'moba_br' && (netMode === 'online' || netMode === 'hybrid')) kSyn += 0.08;
+      if (proj.genre === 'moba_br' && netMode === 'offline') kSyn -= 0.18;
+      if (['fighting', 'racing', 'sports', 'fps'].includes(proj.genre) && netMode !== 'offline') kSyn += 0.04;
+    }
+
     if (primaryPlat.is_vr && comboMatch?.vr_bonus) kSyn += comboMatch.vr_bonus;
 
-    state.studio.discoveredCombos[`${proj.theme} + ${genreObj.name} + ${proj.mechanic}`] = synTier;
+    state.studio.discoveredCombos[`${proj.theme} + ${genreObj.name} + ${proj.mechanic} (${netObj.name})`] = synTier;
 
     const kStrict = primaryPlat.strict_qa ? 1.25 : 1.0;
     const bugPenalty = Math.min(4.0, 0.045 * proj.bugs * kStrict);
@@ -83,7 +98,8 @@ export class ReviewSalesEngine {
       }
     }
 
-    const comboKey = `${proj.theme}|${proj.genre}`;
+    // Cho phép làm game chung Chủ đề + Thể loại nếu khác chế độ kết nối (Offline vs Online/LAN/Hybrid)
+    const comboKey = `${proj.theme}|${proj.genre}|${netMode}`;
     const repeatPenalty = (state.studio.lastThemeGenre === comboKey && state.clock.year - state.studio.lastThemeGenreYear < 2) ? 0.6 : 0;
     const alpha = proj.scale === 'indie' ? (era.index === 0 ? 1.0 : 0.40) : (proj.scale === 'aa' ? 0.70 : 1.0);
     const refPrice = Math.round(era.P_era * alpha);
@@ -139,6 +155,7 @@ export class ReviewSalesEngine {
       theme: proj.theme,
       genre: proj.genre,
       mechanic: proj.mechanic,
+      networkMode: netMode,
       platformIds: proj.platformIds,
       isVR: primaryPlat.is_vr,
       vrComfort,

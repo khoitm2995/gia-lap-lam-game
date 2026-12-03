@@ -1,4 +1,4 @@
-// src/engine/MarketEngine.js (v1.6 — Thông báo Hệ máy Mới Đầu năm kèm Điều kiện)
+// src/engine/MarketEngine.js (v2.2 — Quét hệ máy mới, chế độ mạng, cơ chế gameplay, chứng chỉ & huyền thoại theo năm)
 import { HEADCOUNT_RULES } from './ProjectEngine.js';
 
 export class MarketEngine {
@@ -10,120 +10,164 @@ export class MarketEngine {
 
   getActivePlatforms(year) {
     return this.data.platforms.filter(p =>
-      year >= p.release_year && (p.discontinued_year === null || year <= p.discontinued_year + 2)
+      year >= p.release_year && (p.discontinued_year === null || year <= p.discontinued_year)
     );
-  }
-
-  /**
-   * Trả về danh sách hệ máy ra mắt trong đúng năm `year` kèm điều kiện mở khóa & vận hành
-   */
-  getNewYearPlatforms(year) {
-    return this.data.platforms
-      .filter(p => p.release_year === year)
-      .map(p => {
-        const reqCode = this.data.techMap.get(p.req_code_tech)?.name || p.req_code_tech;
-        const reqGfx = this.data.techMap.get(p.req_gfx_tech)?.name || p.req_gfx_tech;
-        const reqVr = p.req_vr_tech ? (this.data.techMap.get(p.req_vr_tech)?.name || p.req_vr_tech) : null;
-
-        return {
-          id: p.id,
-          name: p.name,
-          category: p.category,
-          isVR: !!p.is_vr,
-          releaseYear: p.release_year,
-          devKitCost: p.dev_kit_cost,
-          netMargin: Math.round(p.net_margin * 100),
-          peakShare: Math.round(p.peak_market_share * 100),
-          reqCode,
-          reqGfx,
-          reqVr,
-          headcountHint: `Indie: ≥${HEADCOUNT_RULES.indie.eng} Dev, ≥${HEADCOUNT_RULES.indie.art} Art | AA: ≥${HEADCOUNT_RULES.aa.eng} Dev, ≥${HEADCOUNT_RULES.aa.art} Art | AAA: ≥${HEADCOUNT_RULES.aaa.eng} Dev, ≥${HEADCOUNT_RULES.aaa.art} Art`
-        };
-      });
   }
 
   recalculateShares() {
     const state = this.store.getState();
     const year = state.clock.year;
-    const rawWeights = {};
-    let total = 0;
+    const active = this.getActivePlatforms(year);
+    const raw = {};
+    let sum = 0;
 
-    for (const p of this.data.platforms) {
-      if (year < p.release_year) continue;
-      if (p.discontinued_year !== null && year > p.discontinued_year + 2) continue;
-
-      let lifecycleFactor = 1.0;
-      if (year <= p.peak_year) {
+    for (const p of active) {
+      let factor = 0.25;
+      if (year === p.release_year) {
+        factor = 0.28;
+      } else if (year < p.peak_year) {
         const span = Math.max(1, p.peak_year - p.release_year);
-        const t = (year - p.release_year) / span;
-        lifecycleFactor = 0.25 + 0.75 * Math.sin((t * Math.PI) / 2);
-      } else if (p.discontinued_year !== null) {
-        const span = Math.max(1, p.discontinued_year - p.peak_year);
-        const t = Math.min(1.2, (year - p.peak_year) / span);
-        lifecycleFactor = Math.max(0.05, 1.0 - 0.85 * t);
+        factor = 0.28 + 0.72 * ((year - p.release_year) / span);
+      } else if (year === p.peak_year) {
+        factor = 1.00;
+      } else {
+        const endY = p.discontinued_year ?? (p.peak_year + 8);
+        const span = Math.max(1, endY - p.peak_year);
+        const progress = Math.min(1, (year - p.peak_year) / span);
+        factor = Math.max(0.12, 1.0 - 0.88 * Math.pow(progress, 1.35));
       }
-
-      const w = p.peak_market_share * lifecycleFactor;
-      rawWeights[p.id] = w;
-      total += w;
+      const w = p.peak_market_share * factor;
+      raw[p.id] = w;
+      sum += w;
     }
 
-    const normalized = {};
-    if (total > 0) {
-      for (const [id, w] of Object.entries(rawWeights)) {
-        normalized[id] = Number((w / total).toFixed(4));
-      }
+    const shares = {};
+    for (const p of active) {
+      shares[p.id] = sum > 0 ? raw[p.id] / sum : 1 / active.length;
     }
-    state.market.platformShares = normalized;
-
-    if (!Array.isArray(state.market.announcedPlatforms)) {
-      state.market.announcedPlatforms = ['atari_2600', 'apple_ii'];
-    }
-
-    for (const p of this.data.platforms) {
-      if (year >= p.release_year && !state.market.announcedPlatforms.includes(p.id)) {
-        state.market.announcedPlatforms.push(p.id);
-      }
-    }
-  }
-
-  /**
-   * Phát sự kiện thông báo đầu năm khi bước sang năm mới có hệ máy ra đời
-   */
-  announceNewYearPlatforms(year) {
-    const newPlats = this.getNewYearPlatforms(year);
-    if (!newPlats.length) return null;
-
-    const state = this.store.getState();
-    const names = newPlats.map(p => p.name).join(', ');
-    state.news = `ĐẦU NĂM ${year}: Thị trường đón nhận hệ máy mới [${names}]! Xem ngay điều kiện Dev Kit & Chứng chỉ.`;
-
-    this.bus.emit('TOAST', {
-      text: `Đầu năm ${year}: Ra mắt ${names}!`,
-      kind: 'good'
-    });
-
-    const payload = { year, platforms: newPlats };
-    this.bus.emit('NEW_YEAR_PLATFORMS', payload);
-    return payload;
+    state.market.platformShares = shares;
   }
 
   getLegacyInfo(platformId, year, isCrossGen = false) {
     const plat = this.data.platformsMap.get(platformId);
-    if (!plat || !plat.successor_id) {
-      return { decay: 0, yearsBehind: 0, status: 'Đang thịnh hành' };
-    }
-    const succ = this.data.platformsMap.get(plat.successor_id);
-    if (!succ || year < succ.release_year) {
-      return { decay: 0, yearsBehind: 0, status: 'Đang thịnh hành' };
+    if (!plat) return { status: 'Chuẩn', decay: 0, yearsBehind: 0 };
+
+    let yearsBehind = 0;
+    if (plat.discontinued_year !== null && year > plat.discontinued_year) {
+      yearsBehind = year - plat.discontinued_year;
+    } else if (year > plat.peak_year + 3) {
+      yearsBehind = year - (plat.peak_year + 3);
     }
 
-    const diff = year - succ.release_year;
-    if (isCrossGen && diff <= 2) {
-      return { decay: 0, yearsBehind: diff, status: 'Cross-Gen (Miễn phạt)' };
+    if (yearsBehind <= 0) {
+      return { status: 'Đang thịnh hành', decay: 0, yearsBehind: 0 };
     }
-    if (diff === 0) return { decay: 0.25, yearsBehind: 1, status: 'Lỗi thời Năm 1 (-25%)' };
-    if (diff === 1) return { decay: 0.60, yearsBehind: 2, status: 'Thoái trào (-60%)' };
-    return { decay: 0.90, yearsBehind: diff + 1, status: 'Gần khai tử (-90%)' };
+
+    let decay = yearsBehind === 1 ? 0.25 : yearsBehind === 2 ? 0.50 : yearsBehind === 3 ? 0.75 : 0.90;
+    let status = yearsBehind === 1 ? 'Bắt đầu thoái trào' : yearsBehind === 2 ? 'Thoái trào' : 'Lỗi thời / Legacy';
+
+    if (isCrossGen) {
+      decay *= 0.5;
+      status += ' (Cross-Gen giảm phạt)';
+    }
+    return { status, decay, yearsBehind };
+  }
+
+  getNewItemsForYear(year) {
+    const platforms = this.data.platforms
+      .filter(p => p.release_year === year)
+      .map(p => {
+        const reqCode = this.data.techMap.get(p.req_code_tech)?.name || p.req_code_tech;
+        const reqGfx = this.data.techMap.get(p.req_gfx_tech)?.name || p.req_gfx_tech;
+        const reqVr = p.req_vr_tech ? (this.data.techMap.get(p.req_vr_tech)?.name || p.req_vr_tech) : null;
+        return {
+          id: p.id,
+          name: p.name,
+          category: p.category,
+          isVR: !!p.is_vr,
+          peakShare: (p.peak_market_share * 100).toFixed(1),
+          devKitCost: p.dev_kit_cost,
+          netMargin: Math.round(p.net_margin * 100),
+          reqCode,
+          reqGfx,
+          reqVr,
+          headcountHint: `Indie (${HEADCOUNT_RULES.indie.eng} Dev, ${HEADCOUNT_RULES.indie.art} Art) • AA (${HEADCOUNT_RULES.aa.eng} Dev, ${HEADCOUNT_RULES.aa.art} Art) • AAA (${HEADCOUNT_RULES.aaa.eng} Dev, ${HEADCOUNT_RULES.aaa.art} Art)`
+        };
+      });
+
+    const networkModes = (this.data.networkModes || [])
+      .filter(n => n.unlock_year === year)
+      .map(n => ({
+        id: n.id,
+        name: n.name,
+        desc: n.desc,
+        costPct: Math.round((n.costMult - 1) * 100),
+        timePct: Math.round((n.timeMult - 1) * 100),
+        extraWeeks: n.extraWeeks || 0
+      }));
+
+    const mechanics = (this.data.combosConfig?.mechanics || [])
+      .filter(m => m.unlock_year === year)
+      .map(m => ({
+        id: m.id,
+        name: m.name,
+        minScale: (m.min_scale || 'indie').toUpperCase(),
+        costPct: Math.round((m.costMult - 1) * 100),
+        timePct: Math.round((m.timeMult - 1) * 100),
+        reqNet: m.req_network ? m.req_network.join(' / ').toUpperCase() : null
+      }));
+
+    const techs = (this.data.techTree || [])
+      .filter(t => t.unlock_year === year)
+      .map(t => ({
+        id: t.id,
+        name: t.name,
+        department: t.department.toUpperCase(),
+        branch: t.branch.toUpperCase(),
+        weeks: t.weeks,
+        baseCost: t.base_cost
+      }));
+
+    const legendaries = (this.data.legendaryStaff || [])
+      .filter(l => l.unlock_year === year)
+      .map(l => ({
+        id: l.id,
+        name: l.name,
+        department: l.department.toUpperCase(),
+        rank: l.rank,
+        cap: l.cap
+      }));
+
+    const hasAny =
+      platforms.length > 0 ||
+      networkModes.length > 0 ||
+      mechanics.length > 0 ||
+      techs.length > 0 ||
+      legendaries.length > 0;
+
+    return { year, hasAny, platforms, networkModes, mechanics, techs, legendaries };
+  }
+
+  announceNewYearUpdates(year) {
+    const digest = this.getNewItemsForYear(year);
+    if (!digest.hasAny) return false;
+
+    const onlyPlatforms =
+      digest.platforms.length > 0 &&
+      digest.networkModes.length === 0 &&
+      digest.mechanics.length === 0 &&
+      digest.techs.length === 0 &&
+      digest.legendaries.length === 0;
+
+    if (onlyPlatforms) {
+      this.bus.emit('NEW_YEAR_PLATFORMS', { year, platforms: digest.platforms });
+    } else {
+      this.bus.emit('NEW_YEAR_DIGEST', digest);
+    }
+    return true;
+  }
+
+  announceNewYearPlatforms(year) {
+    return this.announceNewYearUpdates(year);
   }
 }

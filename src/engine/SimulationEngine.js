@@ -1,4 +1,4 @@
-// src/engine/SimulationEngine.js (v2.0 — Tỷ lệ Trait F->S 1/7..100% + Học Kỹ năng Đặc biệt)
+// src/engine/SimulationEngine.js (v2.2 — Thông báo tổng hợp mỗi khi có nội dung/công nghệ/hệ máy mới đầu năm)
 const LAST_NAMES = [
   'Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ',
   'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý', 'Tạ', 'Trương'
@@ -62,7 +62,7 @@ export class SimulationEngine {
       }
       this._onNewMonth();
       if (enteredNewYear) {
-        const announced = this.market.announceNewYearPlatforms(c.year);
+        const announced = this.market.announceNewYearUpdates(c.year);
         if (announced) {
           state.meta.pausedByModal = true;
         }

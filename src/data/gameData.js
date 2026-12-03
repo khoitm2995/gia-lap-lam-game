@@ -1,4 +1,4 @@
-// src/data/gameData.js (v2.0 — 15 Kỹ năng Đặc biệt theo phòng ban + 10 Nhân viên Huyền thoại)
+// src/data/gameData.js (v2.1 — 32 Chủ đề, 16 Thể loại, 18 Cơ chế khóa theo Năm/Quy mô, 4 Chế độ Kết nối)
 export const DATA_PACK = {
   erasConfig: {
     starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 },
@@ -42,126 +42,16 @@ export const DATA_PACK = {
   ],
 
   legendaryStaff: [
-    {
-      id: 'leg_minh_8bit',
-      name: '★ Kiến trúc sư 8-bit Minh Quân',
-      department: 'engineering',
-      rank: 'A',
-      cap: 97,
-      unlock_year: 1979,
-      stats: { code: 84, opt: 88, art: 25, design: 55, audio: 30, qa: 62 },
-      traits: ['clean_coder', 'iron_stamina'],
-      certifiedTechs: ['code_asm_6502', 'code_basic'],
-      salaryMult: 1.25
-    },
-    {
-      id: 'leg_shigeru_des',
-      name: '★ Bậc thầy Thiết kế Kenji Sato',
-      department: 'design',
-      rank: 'S',
-      cap: 100,
-      unlock_year: 1983,
-      stats: { code: 35, opt: 30, art: 72, design: 94, audio: 65, qa: 50 },
-      traits: ['creative', 'team_inspirer'],
-      certifiedTechs: ['gfx_8bit_tile'],
-      salaryMult: 1.35
-    },
-    {
-      id: 'leg_koji_audio',
-      name: '★ Nhạc sĩ Chiptune Nobuo T.',
-      department: 'audio',
-      rank: 'S',
-      cap: 100,
-      unlock_year: 1987,
-      stats: { code: 20, opt: 20, art: 40, design: 68, audio: 95, qa: 35 },
-      traits: ['sound_wizard', 'acoustic_maestro'],
-      certifiedTechs: [],
-      salaryMult: 1.25
-    },
-    {
-      id: 'leg_carmack_3d',
-      name: '★ Pháp sư Engine 3D John C.',
-      department: 'engineering',
-      rank: 'S',
-      cap: 100,
-      unlock_year: 1993,
-      stats: { code: 96, opt: 98, art: 30, design: 55, audio: 25, qa: 75 },
-      traits: ['clean_coder', 'algo_genius'],
-      certifiedTechs: ['code_c_16bit', 'code_cpp_3d', 'code_directx'],
-      salaryMult: 1.45
-    },
-    {
-      id: 'leg_linh_art',
-      name: '★ Giám đốc Mỹ thuật Hạ Linh',
-      department: 'art',
-      rank: 'A',
-      cap: 97,
-      unlock_year: 1996,
-      stats: { code: 28, opt: 25, art: 91, design: 74, audio: 45, qa: 40 },
-      traits: ['creative', 'pixel_artisan'],
-      certifiedTechs: ['gfx_16bit_parallax', 'gfx_lowpoly_3d'],
-      salaryMult: 1.25
-    },
-    {
-      id: 'leg_kojima_story',
-      name: '★ Đạo diễn Cốt truyện Hideo K.',
-      department: 'design',
-      rank: 'S',
-      cap: 100,
-      unlock_year: 2000,
-      stats: { code: 40, opt: 35, art: 78, design: 96, audio: 82, qa: 55 },
-      traits: ['narrative_architect', 'trend_setter'],
-      certifiedTechs: ['gfx_highpoly_3d'],
-      salaryMult: 1.40
-    },
-    {
-      id: 'leg_tuan_qa',
-      name: '★ Thợ săn Bug Huyền thoại Quốc Tuấn',
-      department: 'qa',
-      rank: 'A',
-      cap: 97,
-      unlock_year: 2005,
-      stats: { code: 60, opt: 70, art: 30, design: 52, audio: 25, qa: 94 },
-      traits: ['bug_slayer', 'qa_perfectionist'],
-      certifiedTechs: ['code_directx'],
-      salaryMult: 1.20
-    },
-    {
-      id: 'leg_elena_shader',
-      name: '★ Chuyên gia Đồ họa HD Elena V.',
-      department: 'art',
-      rank: 'S',
-      cap: 100,
-      unlock_year: 2011,
-      stats: { code: 55, opt: 60, art: 95, design: 70, audio: 40, qa: 50 },
-      traits: ['pixel_artisan', 'iron_stamina'],
-      certifiedTechs: ['gfx_hd_shader', 'gfx_pbr_1080p'],
-      salaryMult: 1.35
-    },
-    {
-      id: 'leg_alex_vr',
-      name: '★ Tiên phong Thực tế Ảo Alex R.',
-      department: 'engineering',
-      rank: 'S',
-      cap: 100,
-      unlock_year: 2016,
-      stats: { code: 92, opt: 94, art: 48, design: 68, audio: 40, qa: 72 },
-      traits: ['opt_master', 'bug_slayer'],
-      certifiedTechs: ['code_modern_x86', 'vr_6dof_90fps'],
-      salaryMult: 1.40
-    },
-    {
-      id: 'leg_vu_xr',
-      name: '★ Kiến trúc sư Spatial XR Hoàng Vũ',
-      department: 'engineering',
-      rank: 'S',
-      cap: 100,
-      unlock_year: 2023,
-      stats: { code: 95, opt: 96, art: 55, design: 72, audio: 45, qa: 80 },
-      traits: ['opt_master', 'team_inspirer'],
-      certifiedTechs: ['code_lowlevel_api', 'vr_mobile_xr', 'vr_spatial_mr'],
-      salaryMult: 1.45
-    }
+    { id: 'leg_minh_8bit', name: '★ Kiến trúc sư 8-bit Minh Quân', department: 'engineering', rank: 'A', cap: 97, unlock_year: 1979, stats: { code: 84, opt: 88, art: 25, design: 55, audio: 30, qa: 62 }, traits: ['clean_coder', 'iron_stamina'], certifiedTechs: ['code_asm_6502', 'code_basic'], salaryMult: 1.25 },
+    { id: 'leg_shigeru_des', name: '★ Bậc thầy Thiết kế Kenji Sato', department: 'design', rank: 'S', cap: 100, unlock_year: 1983, stats: { code: 35, opt: 30, art: 72, design: 94, audio: 65, qa: 50 }, traits: ['creative', 'team_inspirer'], certifiedTechs: ['gfx_8bit_tile'], salaryMult: 1.35 },
+    { id: 'leg_koji_audio', name: '★ Nhạc sĩ Chiptune Nobuo T.', department: 'audio', rank: 'S', cap: 100, unlock_year: 1987, stats: { code: 20, opt: 20, art: 40, design: 68, audio: 95, qa: 35 }, traits: ['sound_wizard', 'acoustic_maestro'], certifiedTechs: [], salaryMult: 1.25 },
+    { id: 'leg_carmack_3d', name: '★ Pháp sư Engine 3D John C.', department: 'engineering', rank: 'S', cap: 100, unlock_year: 1993, stats: { code: 96, opt: 98, art: 30, design: 55, audio: 25, qa: 75 }, traits: ['clean_coder', 'algo_genius'], certifiedTechs: ['code_c_16bit', 'code_cpp_3d', 'code_directx'], salaryMult: 1.45 },
+    { id: 'leg_linh_art', name: '★ Giám đốc Mỹ thuật Hạ Linh', department: 'art', rank: 'A', cap: 97, unlock_year: 1996, stats: { code: 28, opt: 25, art: 91, design: 74, audio: 45, qa: 40 }, traits: ['creative', 'pixel_artisan'], certifiedTechs: ['gfx_16bit_parallax', 'gfx_lowpoly_3d'], salaryMult: 1.25 },
+    { id: 'leg_kojima_story', name: '★ Đạo diễn Cốt truyện Hideo K.', department: 'design', rank: 'S', cap: 100, unlock_year: 2000, stats: { code: 40, opt: 35, art: 78, design: 96, audio: 82, qa: 55 }, traits: ['narrative_architect', 'trend_setter'], certifiedTechs: ['gfx_highpoly_3d'], salaryMult: 1.40 },
+    { id: 'leg_tuan_qa', name: '★ Thợ săn Bug Huyền thoại Quốc Tuấn', department: 'qa', rank: 'A', cap: 97, unlock_year: 2005, stats: { code: 60, opt: 70, art: 30, design: 52, audio: 25, qa: 94 }, traits: ['bug_slayer', 'qa_perfectionist'], certifiedTechs: ['code_directx'], salaryMult: 1.20 },
+    { id: 'leg_elena_shader', name: '★ Chuyên gia Đồ họa HD Elena V.', department: 'art', rank: 'S', cap: 100, unlock_year: 2011, stats: { code: 55, opt: 60, art: 95, design: 70, audio: 40, qa: 50 }, traits: ['pixel_artisan', 'iron_stamina'], certifiedTechs: ['gfx_hd_shader', 'gfx_pbr_1080p'], salaryMult: 1.35 },
+    { id: 'leg_alex_vr', name: '★ Tiên phong Thực tế Ảo Alex R.', department: 'engineering', rank: 'S', cap: 100, unlock_year: 2016, stats: { code: 92, opt: 94, art: 48, design: 68, audio: 40, qa: 72 }, traits: ['opt_master', 'bug_slayer'], certifiedTechs: ['code_modern_x86', 'vr_6dof_90fps'], salaryMult: 1.40 },
+    { id: 'leg_vu_xr', name: '★ Kiến trúc sư Spatial XR Hoàng Vũ', department: 'engineering', rank: 'S', cap: 100, unlock_year: 2023, stats: { code: 95, opt: 96, art: 55, design: 72, audio: 45, qa: 80 }, traits: ['opt_master', 'team_inspirer'], certifiedTechs: ['code_lowlevel_api', 'vr_mobile_xr', 'vr_spatial_mr'], salaryMult: 1.45 }
   ],
 
   officeLevels: [
@@ -209,7 +99,6 @@ export const DATA_PACK = {
     { id: 'sega_genesis', name: 'Sega Genesis', category: 'console', release_year: 1988, peak_year: 1993, discontinued_year: 1997, successor_id: 'sega_saturn', peak_market_share: 0.26, dev_kit_cost: 22000, net_margin: 0.28, dev_difficulty: 1.1, strict_qa: false, is_vr: false, req_code_tech: 'code_z80_68k', req_gfx_tech: 'gfx_16bit_parallax', req_vr_tech: null },
     { id: 'game_boy', name: 'Game Boy', category: 'handheld', release_year: 1989, peak_year: 1997, discontinued_year: 2002, successor_id: 'gba', peak_market_share: 0.24, dev_kit_cost: 15000, net_margin: 0.30, dev_difficulty: 1.0, strict_qa: true, is_vr: false, req_code_tech: 'code_z80_68k', req_gfx_tech: 'gfx_8bit_tile', req_vr_tech: null },
     { id: 'snes', name: 'Super Nintendo (SNES)', category: 'console', release_year: 1990, peak_year: 1994, discontinued_year: 1998, successor_id: 'n64', peak_market_share: 0.38, dev_kit_cost: 28000, net_margin: 0.28, dev_difficulty: 1.05, strict_qa: true, is_vr: false, req_code_tech: 'code_c_16bit', req_gfx_tech: 'gfx_16bit_parallax', req_vr_tech: null },
-
     { id: 'ps1', name: 'PlayStation 1', category: 'console', release_year: 1994, peak_year: 1998, discontinued_year: 2003, successor_id: 'ps2', peak_market_share: 0.38, dev_kit_cost: 65000, net_margin: 0.38, dev_difficulty: 1.3, strict_qa: false, is_vr: false, req_code_tech: 'code_cpp_3d', req_gfx_tech: 'gfx_lowpoly_3d', req_vr_tech: null },
     { id: 'sega_saturn', name: 'Sega Saturn', category: 'console', release_year: 1994, peak_year: 1996, discontinued_year: 1998, successor_id: null, peak_market_share: 0.05, dev_kit_cost: 75000, net_margin: 0.38, dev_difficulty: 1.8, strict_qa: false, is_vr: false, req_code_tech: 'code_dual_sh2', req_gfx_tech: 'gfx_lowpoly_3d', req_vr_tech: null },
     { id: 'virtual_boy', name: 'Nintendo Virtual Boy', category: 'vr', release_year: 1995, peak_year: 1995, discontinued_year: 1996, successor_id: null, peak_market_share: 0.01, dev_kit_cost: 45000, net_margin: 0.25, dev_difficulty: 1.6, strict_qa: true, is_vr: true, req_code_tech: 'code_cpp_3d', req_gfx_tech: 'gfx_lowpoly_3d', req_vr_tech: 'vr_stereo_basic' },
@@ -220,7 +109,6 @@ export const DATA_PACK = {
     { id: 'nintendo_ds', name: 'Nintendo DS', category: 'handheld', release_year: 2004, peak_year: 2009, discontinued_year: 2013, successor_id: 'nintendo_switch', peak_market_share: 0.25, dev_kit_cost: 55000, net_margin: 0.42, dev_difficulty: 1.1, strict_qa: true, is_vr: false, req_code_tech: 'code_mobile_arm', req_gfx_tech: 'gfx_mobile_opt', req_vr_tech: null },
     { id: 'psp', name: 'PlayStation Portable (PSP)', category: 'handheld', release_year: 2004, peak_year: 2009, discontinued_year: 2014, successor_id: null, peak_market_share: 0.13, dev_kit_cost: 68000, net_margin: 0.42, dev_difficulty: 1.3, strict_qa: false, is_vr: false, req_code_tech: 'code_cpp_3d', req_gfx_tech: 'gfx_highpoly_3d', req_vr_tech: null },
     { id: 'xbox_360', name: 'Xbox 360', category: 'console', release_year: 2005, peak_year: 2010, discontinued_year: 2015, successor_id: 'xbox_one', peak_market_share: 0.20, dev_kit_cost: 120000, net_margin: 0.52, dev_difficulty: 1.2, strict_qa: false, is_vr: false, req_code_tech: 'code_directx', req_gfx_tech: 'gfx_hd_shader', req_vr_tech: null },
-
     { id: 'ps3', name: 'PlayStation 3', category: 'console', release_year: 2006, peak_year: 2012, discontinued_year: 2016, successor_id: 'ps4', peak_market_share: 0.17, dev_kit_cost: 160000, net_margin: 0.52, dev_difficulty: 1.9, strict_qa: false, is_vr: false, req_code_tech: 'code_cell_multicore', req_gfx_tech: 'gfx_hd_shader', req_vr_tech: null },
     { id: 'wii', name: 'Nintendo Wii', category: 'console', release_year: 2006, peak_year: 2009, discontinued_year: 2013, successor_id: 'wii_u', peak_market_share: 0.24, dev_kit_cost: 75000, net_margin: 0.45, dev_difficulty: 1.05, strict_qa: true, is_vr: false, req_code_tech: 'code_cpp_3d', req_gfx_tech: 'gfx_mobile_opt', req_vr_tech: null },
     { id: 'ios_android', name: 'iOS & Android', category: 'mobile', release_year: 2008, peak_year: 2018, discontinued_year: null, successor_id: null, peak_market_share: 0.32, dev_kit_cost: 20000, net_margin: 0.70, dev_difficulty: 1.0, strict_qa: false, is_vr: false, req_code_tech: 'code_mobile_arm', req_gfx_tech: 'gfx_mobile_opt', req_vr_tech: null },
@@ -228,14 +116,12 @@ export const DATA_PACK = {
     { id: 'wii_u', name: 'Nintendo Wii U', category: 'console', release_year: 2012, peak_year: 2014, discontinued_year: 2017, successor_id: 'nintendo_switch', peak_market_share: 0.03, dev_kit_cost: 110000, net_margin: 0.58, dev_difficulty: 1.35, strict_qa: true, is_vr: false, req_code_tech: 'code_modern_x86', req_gfx_tech: 'gfx_hd_shader', req_vr_tech: null },
     { id: 'ps4', name: 'PlayStation 4', category: 'console', release_year: 2013, peak_year: 2018, discontinued_year: 2024, successor_id: 'ps5', peak_market_share: 0.26, dev_kit_cost: 180000, net_margin: 0.65, dev_difficulty: 1.15, strict_qa: false, is_vr: false, req_code_tech: 'code_modern_x86', req_gfx_tech: 'gfx_pbr_1080p', req_vr_tech: null },
     { id: 'xbox_one', name: 'Xbox One', category: 'console', release_year: 2013, peak_year: 2017, discontinued_year: 2022, successor_id: 'xbox_series', peak_market_share: 0.11, dev_kit_cost: 165000, net_margin: 0.65, dev_difficulty: 1.15, strict_qa: false, is_vr: false, req_code_tech: 'code_modern_x86', req_gfx_tech: 'gfx_pbr_1080p', req_vr_tech: null },
-
     { id: 'vr_gen1', name: 'Rift / Vive / PSVR1', category: 'vr', release_year: 2016, peak_year: 2019, discontinued_year: 2022, successor_id: 'meta_quest_2', peak_market_share: 0.02, dev_kit_cost: 90000, net_margin: 0.70, dev_difficulty: 1.5, strict_qa: true, is_vr: true, req_code_tech: 'code_modern_x86', req_gfx_tech: 'gfx_pbr_1080p', req_vr_tech: 'vr_6dof_90fps' },
     { id: 'nintendo_switch', name: 'Nintendo Switch', category: 'hybrid', release_year: 2017, peak_year: 2022, discontinued_year: 2027, successor_id: 'nintendo_switch_2', peak_market_share: 0.21, dev_kit_cost: 140000, net_margin: 0.68, dev_difficulty: 1.2, strict_qa: true, is_vr: false, req_code_tech: 'code_modern_x86', req_gfx_tech: 'gfx_pbr_1080p', req_vr_tech: null },
     { id: 'meta_quest_2', name: 'Meta Quest 2', category: 'vr', release_year: 2020, peak_year: 2023, discontinued_year: 2025, successor_id: 'meta_quest_3', peak_market_share: 0.04, dev_kit_cost: 110000, net_margin: 0.70, dev_difficulty: 1.45, strict_qa: true, is_vr: true, req_code_tech: 'code_mobile_arm', req_gfx_tech: 'gfx_mobile_opt', req_vr_tech: 'vr_mobile_xr' },
     { id: 'ps5', name: 'PlayStation 5', category: 'console', release_year: 2020, peak_year: 2025, discontinued_year: 2029, successor_id: null, peak_market_share: 0.18, dev_kit_cost: 320000, net_margin: 0.70, dev_difficulty: 1.45, strict_qa: false, is_vr: false, req_code_tech: 'code_lowlevel_api', req_gfx_tech: 'gfx_4k_raytracing', req_vr_tech: null },
     { id: 'xbox_series', name: 'Xbox Series X|S', category: 'console', release_year: 2020, peak_year: 2024, discontinued_year: 2029, successor_id: null, peak_market_share: 0.07, dev_kit_cost: 260000, net_margin: 0.70, dev_difficulty: 1.35, strict_qa: false, is_vr: false, req_code_tech: 'code_lowlevel_api', req_gfx_tech: 'gfx_4k_raytracing', req_vr_tech: null },
     { id: 'steam_deck', name: 'Steam Deck', category: 'handheld', release_year: 2022, peak_year: 2025, discontinued_year: null, successor_id: null, peak_market_share: 0.05, dev_kit_cost: 60000, net_margin: 0.70, dev_difficulty: 1.15, strict_qa: false, is_vr: false, req_code_tech: 'code_modern_x86', req_gfx_tech: 'gfx_pbr_1080p', req_vr_tech: null },
-
     { id: 'psvr2', name: 'PlayStation VR2', category: 'vr', release_year: 2023, peak_year: 2025, discontinued_year: 2028, successor_id: null, peak_market_share: 0.015, dev_kit_cost: 220000, net_margin: 0.70, dev_difficulty: 1.55, strict_qa: true, is_vr: true, req_code_tech: 'code_lowlevel_api', req_gfx_tech: 'gfx_4k_raytracing', req_vr_tech: 'vr_spatial_mr' },
     { id: 'meta_quest_3', name: 'Meta Quest 3 / 3S', category: 'vr', release_year: 2023, peak_year: 2026, discontinued_year: 2029, successor_id: null, peak_market_share: 0.045, dev_kit_cost: 140000, net_margin: 0.70, dev_difficulty: 1.45, strict_qa: true, is_vr: true, req_code_tech: 'code_mobile_arm', req_gfx_tech: 'gfx_mobile_opt', req_vr_tech: 'vr_spatial_mr' },
     { id: 'apple_vision_pro', name: 'Apple Vision Pro', category: 'vr', release_year: 2024, peak_year: 2025, discontinued_year: 2028, successor_id: null, peak_market_share: 0.008, dev_kit_cost: 280000, net_margin: 0.70, dev_difficulty: 1.75, strict_qa: true, is_vr: true, req_code_tech: 'code_mobile_arm', req_gfx_tech: 'gfx_4k_raytracing', req_vr_tech: 'vr_spatial_mr' },
@@ -244,45 +130,100 @@ export const DATA_PACK = {
     { id: 'valve_steam_frame', name: 'Valve Steam Frame XR', category: 'vr', release_year: 2026, peak_year: 2029, discontinued_year: null, successor_id: null, peak_market_share: 0.035, dev_kit_cost: 180000, net_margin: 0.70, dev_difficulty: 1.5, strict_qa: true, is_vr: true, req_code_tech: 'code_lowlevel_api', req_gfx_tech: 'gfx_4k_raytracing', req_vr_tech: 'vr_spatial_mr' }
   ],
 
+  networkModes: [
+    { id: 'offline', name: 'Offline (Chơi đơn)', unlock_year: 1977, costMult: 1.0, timeMult: 1.0, audienceMult: 1.0, extraWeeks: 0, desc: 'Chơi hoàn toàn ngoại tuyến, ít lỗi mạng.' },
+    { id: 'lan', name: 'LAN (Mạng nội bộ)', unlock_year: 1991, costMult: 1.12, timeMult: 1.08, audienceMult: 1.12, extraWeeks: 2, desc: 'Kết nối máy gần nhau / phòng nét (Từ 1991).' },
+    { id: 'online', name: 'Online (Trực tuyến)', unlock_year: 1995, costMult: 1.35, timeMult: 1.22, audienceMult: 1.28, extraWeeks: 6, desc: 'Cần Internet (Từ 1995), bán bền lâu dài.' },
+    { id: 'hybrid', name: 'Hybrid (Offline + Online)', unlock_year: 2004, costMult: 1.45, timeMult: 1.28, audienceMult: 1.38, extraWeeks: 8, desc: 'Vừa chơi đơn vừa đấu mạng/co-op (Từ 2004).' }
+  ],
+
   combosConfig: {
     themes: [
-      'Cyberpunk', 'Hậu tận thế', 'Giả tưởng Trung cổ', 'Thần thoại Hy Lạp',
-      'Nông trại & Làng quê', 'Trạm Vũ trụ', 'Âm nhạc Neon', 'Võ hiệp',
-      'Trinh thám 80s', 'Đế chế Lịch sử', 'Cửa hàng Thẻ bài', 'Siêu anh hùng',
-      'Học đường', 'Thủy cung'
+      'Cyberpunk', 'Hậu tận thế', 'Giả tưởng Trung cổ', 'Thần thoại Hy Lạp', 'Thần thoại Bắc Âu',
+      'Nông trại & Làng quê', 'Trạm Vũ trụ', 'Âm nhạc Neon', 'Võ hiệp / Kiếm hiệp', 'Tam Quốc / Chiến Quốc',
+      'Trinh thám 80s', 'Đế chế Lịch sử', 'Cửa hàng Thẻ bài', 'Siêu anh hùng', 'Học đường',
+      'Thủy cung', 'Hải tặc', 'Miền Tây Hoang dã', 'Kinh dị Zombie', 'Ma cà rồng & Gothic',
+      'Đua xe Đường phố', 'Bóng đá', 'Thể thao Điện tử (Esports)', 'Bệnh viện / Y khoa',
+      'Thành phố Tương lai', 'Chiến tranh Thế giới', 'Điệp viên Ngầm', 'Động vật Dễ thương',
+      'Ẩm thực & Nhà hàng', 'Khám phá Đại dương', 'Mecha / Robot Khổng lồ', 'Đa vũ trụ (Multiverse)'
     ],
     genres: [
       { id: 'rpg', name: 'RPG', weights: { code: 0.25, art: 0.25, design: 0.35, audio: 0.15 } },
       { id: 'action', name: 'Hành động', weights: { code: 0.30, art: 0.30, design: 0.25, audio: 0.15 } },
+      { id: 'fps', name: 'Bắn súng (FPS/TPS)', weights: { code: 0.35, art: 0.30, design: 0.20, audio: 0.15 } },
       { id: 'simulation', name: 'Mô phỏng', weights: { code: 0.35, art: 0.15, design: 0.40, audio: 0.10 } },
       { id: 'strategy', name: 'Chiến thuật', weights: { code: 0.35, art: 0.15, design: 0.40, audio: 0.10 } },
       { id: 'horror', name: 'Kinh dị', weights: { code: 0.20, art: 0.30, design: 0.25, audio: 0.25 } },
       { id: 'roguelike', name: 'Roguelike', weights: { code: 0.30, art: 0.20, design: 0.40, audio: 0.10 } },
       { id: 'adventure', name: 'Phiêu lưu', weights: { code: 0.15, art: 0.35, design: 0.30, audio: 0.20 } },
-      { id: 'rhythm', name: 'Âm nhạc', weights: { code: 0.25, art: 0.20, design: 0.20, audio: 0.35 } }
+      { id: 'rhythm', name: 'Âm nhạc', weights: { code: 0.25, art: 0.20, design: 0.20, audio: 0.35 } },
+      { id: 'platformer', name: 'Đi cảnh (Platformer)', weights: { code: 0.25, art: 0.35, design: 0.25, audio: 0.15 } },
+      { id: 'fighting', name: 'Đối kháng', weights: { code: 0.35, art: 0.30, design: 0.25, audio: 0.10 } },
+      { id: 'racing', name: 'Đua xe', weights: { code: 0.35, art: 0.35, design: 0.15, audio: 0.15 } },
+      { id: 'sports', name: 'Thể thao', weights: { code: 0.35, art: 0.25, design: 0.30, audio: 0.10 } },
+      { id: 'puzzle', name: 'Giải đố', weights: { code: 0.25, art: 0.20, design: 0.45, audio: 0.10 } },
+      { id: 'survival', name: 'Sinh tồn', weights: { code: 0.30, art: 0.25, design: 0.35, audio: 0.10 } },
+      { id: 'moba_br', name: 'Đấu trường / Battle Royale', weights: { code: 0.40, art: 0.25, design: 0.25, audio: 0.10 } }
     ],
+    // Cơ chế gameplay khóa theo năm ra đời & quy mô tối thiểu
     mechanics: [
-      'Cốt truyện rẽ nhánh', 'Xây dựng căn cứ', 'Thế giới mở', 'Permadeath',
-      'Co-op nhiều người', 'Góc nhìn thứ nhất', 'Cảm biến chuyển động',
-      'Đấu trùm khó', 'Giải đố ẩn', 'Thu thập thẻ bài', 'Mixed Reality'
+      { id: 'arcade_score', name: 'Đua điểm Arcade', unlock_year: 1977, min_scale: 'indie', costMult: 1.0, timeMult: 1.0 },
+      { id: 'puzzle_hidden', name: 'Giải đố ẩn', unlock_year: 1977, min_scale: 'indie', costMult: 1.0, timeMult: 1.0 },
+      { id: 'turn_based', name: 'Đánh theo lượt', unlock_year: 1977, min_scale: 'indie', costMult: 1.0, timeMult: 1.0 },
+      { id: 'platform_2d', name: 'Nhảy vượt chướng ngại 2D', unlock_year: 1981, min_scale: 'indie', costMult: 1.05, timeMult: 1.0 },
+      { id: 'branching_story', name: 'Cốt truyện rẽ nhánh', unlock_year: 1983, min_scale: 'indie', costMult: 1.12, timeMult: 1.10 },
+      { id: 'coop_local', name: 'Co-op nhiều người', unlock_year: 1986, min_scale: 'indie', costMult: 1.15, timeMult: 1.08 },
+      { id: 'base_building', name: 'Xây dựng căn cứ', unlock_year: 1988, min_scale: 'indie', costMult: 1.18, timeMult: 1.12 },
+      { id: 'first_person', name: 'Góc nhìn thứ nhất', unlock_year: 1992, min_scale: 'indie', costMult: 1.20, timeMult: 1.12 },
+      { id: 'boss_rush', name: 'Đấu trùm khó', unlock_year: 1992, min_scale: 'indie', costMult: 1.12, timeMult: 1.08 },
+      { id: 'card_collect', name: 'Thu thập thẻ bài / Quái thú', unlock_year: 1994, min_scale: 'indie', costMult: 1.15, timeMult: 1.10 },
+      { id: 'permadeath', name: 'Permadeath', unlock_year: 1996, min_scale: 'indie', costMult: 1.10, timeMult: 1.05 },
+      { id: 'semi_open', name: 'Bản đồ bán mở 3D', unlock_year: 1996, min_scale: 'aa', costMult: 1.25, timeMult: 1.18 },
+      { id: 'open_world', name: 'Thế giới mở', unlock_year: 2000, min_scale: 'aa', costMult: 1.38, timeMult: 1.28 },
+      { id: 'motion_sensor', name: 'Cảm biến chuyển động', unlock_year: 2006, min_scale: 'indie', costMult: 1.18, timeMult: 1.10 },
+      { id: 'craft_survive', name: 'Chế tạo & Sinh tồn', unlock_year: 2008, min_scale: 'indie', costMult: 1.20, timeMult: 1.15 },
+      { id: 'battle_royale', name: 'Đấu trường Sinh tử 100 người', unlock_year: 2016, min_scale: 'aa', costMult: 1.35, timeMult: 1.20, req_network: ['online', 'hybrid'] },
+      { id: 'vr_immersion', name: 'Tương tác Thực tế Ảo', unlock_year: 2016, min_scale: 'indie', costMult: 1.25, timeMult: 1.15 },
+      { id: 'mixed_reality', name: 'Mixed Reality', unlock_year: 2023, min_scale: 'indie', costMult: 1.30, timeMult: 1.18 }
     ],
-    synergy_multipliers: { gold: 1.12, good: 1.05, neutral: 1.00, clash: 0.85, cult_classic: 1.18 },
+    synergy_multipliers: { gold: 1.14, good: 1.06, neutral: 1.00, clash: 0.85, cult_classic: 1.20 },
     known_combos: [
-      { theme: 'Cyberpunk', genre: 'rpg', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold' },
-      { theme: 'Hậu tận thế', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold' },
-      { theme: 'Giả tưởng Trung cổ', genre: 'rpg', mechanic: 'Thế giới mở', tier: 'gold' },
-      { theme: 'Thần thoại Hy Lạp', genre: 'roguelike', mechanic: 'Permadeath', tier: 'gold' },
-      { theme: 'Nông trại & Làng quê', genre: 'simulation', mechanic: 'Co-op nhiều người', tier: 'gold' },
-      { theme: 'Trạm Vũ trụ', genre: 'horror', mechanic: 'Góc nhìn thứ nhất', tier: 'gold', vr_bonus: 0.12 },
-      { theme: 'Âm nhạc Neon', genre: 'rhythm', mechanic: 'Cảm biến chuyển động', tier: 'gold', vr_bonus: 0.15 },
-      { theme: 'Võ hiệp', genre: 'action', mechanic: 'Đấu trùm khó', tier: 'gold' },
-      { theme: 'Trinh thám 80s', genre: 'adventure', mechanic: 'Giải đố ẩn', tier: 'good' },
-      { theme: 'Đế chế Lịch sử', genre: 'strategy', mechanic: 'Xây dựng căn cứ', tier: 'gold' },
-      { theme: 'Cửa hàng Thẻ bài', genre: 'simulation', mechanic: 'Thu thập thẻ bài', tier: 'good' },
-      { theme: 'Siêu anh hùng', genre: 'action', mechanic: 'Thế giới mở', tier: 'good' },
-      { theme: 'Nông trại & Làng quê', genre: 'horror', mechanic: 'Thu thập thẻ bài', tier: 'clash', cult_classic_eligible: true },
-      { theme: 'Học đường', genre: 'roguelike', mechanic: 'Thu thập thẻ bài', tier: 'clash', cult_classic_eligible: true },
-      { theme: 'Thủy cung', genre: 'adventure', mechanic: 'Mixed Reality', tier: 'good', vr_bonus: 0.14, cult_classic_eligible: true }
+      { theme: 'Cyberpunk', genre: 'rpg', mechanic: 'Cốt truyện rẽ nhánh', preferred_net: ['offline', 'hybrid'], tier: 'gold' },
+      { theme: 'Cyberpunk', genre: 'fps', mechanic: 'Góc nhìn thứ nhất', preferred_net: ['online', 'hybrid'], tier: 'gold' },
+      { theme: 'Hậu tận thế', genre: 'simulation', mechanic: 'Xây dựng căn cứ', preferred_net: ['offline', 'hybrid'], tier: 'gold' },
+      { theme: 'Hậu tận thế', genre: 'survival', mechanic: 'Chế tạo & Sinh tồn', preferred_net: ['online', 'hybrid'], tier: 'gold' },
+      { theme: 'Giả tưởng Trung cổ', genre: 'rpg', mechanic: 'Thế giới mở', preferred_net: ['offline', 'hybrid'], tier: 'gold' },
+      { theme: 'Giả tưởng Trung cổ', genre: 'rpg', mechanic: 'Đánh theo lượt', preferred_net: ['offline'], tier: 'gold' },
+      { theme: 'Thần thoại Hy Lạp', genre: 'roguelike', mechanic: 'Permadeath', preferred_net: ['offline'], tier: 'gold' },
+      { theme: 'Thần thoại Bắc Âu', genre: 'action', mechanic: 'Đấu trùm khó', preferred_net: ['offline'], tier: 'gold' },
+      { theme: 'Nông trại & Làng quê', genre: 'simulation', mechanic: 'Co-op nhiều người', preferred_net: ['hybrid', 'lan', 'offline'], tier: 'gold' },
+      { theme: 'Trạm Vũ trụ', genre: 'horror', mechanic: 'Góc nhìn thứ nhất', preferred_net: ['offline', 'hybrid'], tier: 'gold', vr_bonus: 0.12 },
+      { theme: 'Trạm Vũ trụ', genre: 'action', mechanic: 'Đua điểm Arcade', preferred_net: ['offline'], tier: 'gold' },
+      { theme: 'Âm nhạc Neon', genre: 'rhythm', mechanic: 'Cảm biến chuyển động', preferred_net: ['offline', 'hybrid'], tier: 'gold', vr_bonus: 0.15 },
+      { theme: 'Võ hiệp / Kiếm hiệp', genre: 'action', mechanic: 'Đấu trùm khó', preferred_net: ['offline', 'hybrid'], tier: 'gold' },
+      { theme: 'Võ hiệp / Kiếm hiệp', genre: 'rpg', mechanic: 'Thế giới mở', preferred_net: ['online', 'hybrid'], tier: 'gold' },
+      { theme: 'Tam Quốc / Chiến Quốc', genre: 'strategy', mechanic: 'Đánh theo lượt', preferred_net: ['offline', 'lan'], tier: 'gold' },
+      { theme: 'Trinh thám 80s', genre: 'adventure', mechanic: 'Giải đố ẩn', preferred_net: ['offline'], tier: 'gold' },
+      { theme: 'Đế chế Lịch sử', genre: 'strategy', mechanic: 'Xây dựng căn cứ', preferred_net: ['lan', 'online', 'hybrid'], tier: 'gold' },
+      { theme: 'Cửa hàng Thẻ bài', genre: 'simulation', mechanic: 'Thu thập thẻ bài / Quái thú', preferred_net: ['offline', 'online'], tier: 'gold' },
+      { theme: 'Siêu anh hùng', genre: 'action', mechanic: 'Thế giới mở', preferred_net: ['offline'], tier: 'gold' },
+      { theme: 'Hải tặc', genre: 'adventure', mechanic: 'Thế giới mở', preferred_net: ['online', 'hybrid'], tier: 'gold' },
+      { theme: 'Miền Tây Hoang dã', genre: 'action', mechanic: 'Thế giới mở', preferred_net: ['offline', 'hybrid'], tier: 'gold' },
+      { theme: 'Kinh dị Zombie', genre: 'fps', mechanic: 'Co-op nhiều người', preferred_net: ['lan', 'online', 'hybrid'], tier: 'gold' },
+      { theme: 'Ma cà rồng & Gothic', genre: 'platformer', mechanic: 'Nhảy vượt chướng ngại 2D', preferred_net: ['offline'], tier: 'gold' },
+      { theme: 'Đua xe Đường phố', genre: 'racing', mechanic: 'Đua điểm Arcade', preferred_net: ['lan', 'online', 'hybrid'], tier: 'gold' },
+      { theme: 'Bóng đá', genre: 'sports', mechanic: 'Co-op nhiều người', preferred_net: ['lan', 'online', 'hybrid'], tier: 'gold' },
+      { theme: 'Thể thao Điện tử (Esports)', genre: 'moba_br', mechanic: 'Đấu trường Sinh tử 100 người', preferred_net: ['online', 'hybrid'], tier: 'gold' },
+      { theme: 'Chiến tranh Thế giới', genre: 'fps', mechanic: 'Góc nhìn thứ nhất', preferred_net: ['lan', 'online', 'hybrid'], tier: 'gold' },
+      { theme: 'Điệp viên Ngầm', genre: 'adventure', mechanic: 'Cốt truyện rẽ nhánh', preferred_net: ['offline'], tier: 'good' },
+      { theme: 'Động vật Dễ thương', genre: 'platformer', mechanic: 'Nhảy vượt chướng ngại 2D', preferred_net: ['offline', 'hybrid'], tier: 'gold' },
+      { theme: 'Ẩm thực & Nhà hàng', genre: 'simulation', mechanic: 'Co-op nhiều người', preferred_net: ['lan', 'hybrid', 'offline'], tier: 'gold' },
+      { theme: 'Khám phá Đại dương', genre: 'survival', mechanic: 'Chế tạo & Sinh tồn', preferred_net: ['offline', 'hybrid'], tier: 'gold' },
+      { theme: 'Mecha / Robot Khổng lồ', genre: 'fighting', mechanic: 'Đấu trùm khó', preferred_net: ['lan', 'online', 'hybrid'], tier: 'good' },
+      { theme: 'Bệnh viện / Y khoa', genre: 'simulation', mechanic: 'Xây dựng căn cứ', preferred_net: ['offline'], tier: 'good' },
+      { theme: 'Thủy cung', genre: 'adventure', mechanic: 'Mixed Reality', preferred_net: ['offline', 'hybrid'], tier: 'good', vr_bonus: 0.14, cult_classic_eligible: true },
+      { theme: 'Nông trại & Làng quê', genre: 'horror', mechanic: 'Thu thập thẻ bài / Quái thú', tier: 'clash', cult_classic_eligible: true },
+      { theme: 'Học đường', genre: 'roguelike', mechanic: 'Thu thập thẻ bài / Quái thú', tier: 'clash', cult_classic_eligible: true }
     ]
   },
 
@@ -438,5 +379,7 @@ export const DATA_PACK = {
 DATA_PACK.platformsMap = new Map(DATA_PACK.platforms.map(p => [p.id, p]));
 DATA_PACK.techMap = new Map(DATA_PACK.techTree.map(t => [t.id, t]));
 DATA_PACK.genresMap = new Map(DATA_PACK.combosConfig.genres.map(g => [g.id, g]));
+DATA_PACK.mechanicsMap = new Map(DATA_PACK.combosConfig.mechanics.map(m => [m.name, m]));
+DATA_PACK.networkModesMap = new Map(DATA_PACK.networkModes.map(n => [n.id, n]));
 DATA_PACK.traitsMap = new Map(DATA_PACK.traitsConfig.map(tr => [tr.id, tr]));
 DATA_PACK.legendaryMap = new Map(DATA_PACK.legendaryStaff.map(l => [l.id, l]));

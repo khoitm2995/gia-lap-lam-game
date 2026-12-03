@@ -1,9 +1,11 @@
-// src/engine/ProjectEngine.js (v2.0 — Kích hoạt đầy đủ 15 Kỹ năng Đặc biệt + Cân bằng F/E vs A/S)
+// src/engine/ProjectEngine.js (v2.1 — Kiểm tra điều kiện Cơ chế theo Năm/Quy mô + Chế độ Offline/LAN/Online/Hybrid)
 export const HEADCOUNT_RULES = {
   indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500 },
   aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000 },
   aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 55000 }
 };
+
+const SCALE_ORDER = { indie: 1, aa: 2, aaa: 3 };
 
 const RANK_OUTPUT_MULT = {
   F: 0.28,
@@ -35,14 +37,36 @@ export class ProjectEngine {
     this.bus.emit('LOG_UPDATED', state.logs);
   }
 
-  validateProjectStart(scale, platformIds) {
+  validateProjectStart(scale, platformIds, mechanicName = null, networkModeId = 'offline') {
     const state = this.store.getState();
+    const year = state.clock.year;
     const rule = HEADCOUNT_RULES[scale];
     const activeStaff = state.staff.filter(s => !s.training);
     const errors = [];
 
     if (!platformIds.length) errors.push('Phải chọn ít nhất 1 hệ máy.');
 
+    // 1. Kiểm tra chế độ kết nối (Offline / LAN / Online / Hybrid)
+    const netObj = this.data.networkModesMap?.get(networkModeId);
+    if (netObj && year < netObj.unlock_year) {
+      errors.push(`Chế độ [${netObj.name}] chỉ mở khóa từ năm ${netObj.unlock_year} (sau khi hạ tầng mạng/Internet phổ biến).`);
+    }
+
+    // 2. Kiểm tra cơ chế gameplay theo năm, quy mô & mạng
+    const mechObj = mechanicName ? this.data.mechanicsMap?.get(mechanicName) : null;
+    if (mechObj) {
+      if (year < mechObj.unlock_year) {
+        errors.push(`Cơ chế [${mechObj.name}] yêu cầu kỹ thuật/dung lượng từ năm ${mechObj.unlock_year} trở đi.`);
+      }
+      if ((SCALE_ORDER[scale] || 1) < (SCALE_ORDER[mechObj.min_scale] || 1)) {
+        errors.push(`Cơ chế [${mechObj.name}] yêu cầu quy mô dự án tối thiểu từ ${mechObj.min_scale.toUpperCase()} trở lên.`);
+      }
+      if (mechObj.req_network && !mechObj.req_network.includes(networkModeId)) {
+        errors.push(`Cơ chế [${mechObj.name}] bắt buộc chạy ở chế độ Online hoặc Hybrid.`);
+      }
+    }
+
+    // 3. Kiểm tra Dev Kit & Chứng chỉ nhân sự cho từng hệ máy
     for (const pid of platformIds) {
       const plat = this.data.platformsMap.get(pid);
       if (!state.studio.ownedDevKits.includes(pid)) {
@@ -74,16 +98,18 @@ export class ProjectEngine {
     return { ok: errors.length === 0, errors };
   }
 
-  startProject({ title, scale, theme, genre, mechanic, platformIds, isPortFrom = null }) {
+  startProject({ title, scale, theme, genre, mechanic, networkMode = 'offline', platformIds, isPortFrom = null }) {
     const state = this.store.getState();
     const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
     const era = this.data.erasConfig.eras[state.clock.eraIndex];
     const primaryPlat = this.data.platformsMap.get(platformIds[0]);
+    const mechObj = this.data.mechanicsMap?.get(mechanic) || { costMult: 1.0, timeMult: 1.0 };
+    const netObj = this.data.networkModesMap?.get(networkMode) || { id: 'offline', name: 'Offline', costMult: 1.0, timeMult: 1.0, audienceMult: 1.0, extraWeeks: 0 };
 
     const portMult = isPortFrom ? (primaryPlat?.is_vr ? 0.55 : 0.35) : 1.0;
     const crossGenMult = 1 + Math.max(0, platformIds.length - 1) * 0.25;
     const baseDevCost = rule.baseDevCost ?? 1500;
-    const devCost = Math.round(baseDevCost * era.I_era * portMult * crossGenMult);
+    const devCost = Math.round(baseDevCost * era.I_era * portMult * crossGenMult * (mechObj.costMult || 1.0) * (netObj.costMult || 1.0));
 
     if (state.finance.cash < devCost) {
       this.bus.emit('TOAST', {
@@ -94,9 +120,8 @@ export class ProjectEngine {
     }
 
     state.finance.cash -= devCost;
-    const totalWeeks = Math.max(6, Math.round(rule.baseWeeks * portMult * crossGenMult));
+    const totalWeeks = Math.max(6, Math.round(rule.baseWeeks * portMult * crossGenMult * (mechObj.timeMult || 1.0) * (netObj.timeMult || 1.0)));
 
-    // Tính điểm cộng khởi đầu từ các kỹ năng đặc biệt của đội ngũ
     const countTrait = (id) => Math.min(2, state.staff.filter(s => (s.traits || []).includes(id)).length);
     const initSC = Number((countTrait('sound_wizard') * 0.25 + countTrait('narrative_architect') * 0.30).toFixed(2));
     const initTB = Number((countTrait('pixel_artisan') * 0.25 + countTrait('qa_perfectionist') * 0.25).toFixed(2));
@@ -111,6 +136,7 @@ export class ProjectEngine {
       theme,
       genre,
       mechanic,
+      networkMode: netObj.id,
       platformIds,
       isPortFrom,
       devCost,
@@ -124,21 +150,21 @@ export class ProjectEngine {
       bugs: 0,
       hype: Math.min(60, Math.round(Math.log10(1 + state.studio.fans) * 8) + bonusHype),
       pitchMods: { PW: 0, TB: initTB, SC: initSC, GP: initGP },
-      audienceMult: 1.0,
+      audienceMult: netObj.audienceMult || 1.0,
       vrComfortDelta: initVRComfort,
       easterEgg: false,
       banGotyFromEra5: false,
       lockArtAward: false,
-      extraWeeks: 0,
+      extraWeeks: netObj.extraWeeks || 0,
       triggeredMilestones: [],
       usedPitchIds: [],
       currentPitchCardId: null,
       startYear: state.clock.year
     };
 
-    this.addNote(`Khởi tạo "${state.activeProject.title}" (${scale.toUpperCase()}, ${totalWeeks} tuần, phí SX -$${devCost.toLocaleString()}).`, 'info');
+    this.addNote(`Khởi tạo "${state.activeProject.title}" (${scale.toUpperCase()} • ${netObj.name}, ${totalWeeks} tuần, phí SX -$${devCost.toLocaleString()}).`, 'info');
     this.bus.emit('TOAST', {
-      text: `Bắt đầu làm "${state.activeProject.title}" (${totalWeeks} tuần • Phí SX -$${devCost.toLocaleString()})!`,
+      text: `Bắt đầu làm "${state.activeProject.title}" (${netObj.name} • ${totalWeeks} tuần • -$${devCost.toLocaleString()})!`,
       kind: 'good'
     });
     this.bus.emit('STATE_CHANGED', state);
@@ -285,7 +311,8 @@ export class ProjectEngine {
       const avgOpt = engCount > 0 ? optSum / engCount : 25;
       const cleanCoderBonus = state.staff.some(s => !s.training && (s.traits || []).includes('clean_coder')) ? 0.72 : 1.0;
       const optMasterBonus = (primaryPlat.dev_difficulty >= 1.3 && state.staff.some(s => !s.training && (s.traits || []).includes('opt_master'))) ? 0.80 : 1.0;
-      const newBugs = Math.max(0, Math.round((weeklyCode / 12) * (1.35 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus * optMasterBonus));
+      const netBugMult = (proj.networkMode === 'online' || proj.networkMode === 'hybrid') ? 1.15 : 1.0;
+      const newBugs = Math.max(0, Math.round((weeklyCode / 12) * (1.35 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus * optMasterBonus * netBugMult));
       proj.bugs += newBugs;
     }
 
