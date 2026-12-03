@@ -1,4 +1,4 @@
-// src/data/gameData.js (v2.7 — 25 thẻ Đề xuất phủ đủ 5 vị trí Lập trình/Đồ họa/Thiết kế/Âm thanh/Kiểm thử từ GĐ 1)
+// src/data/gameData.js (v2.8.4 — Trần nhân sự 5/15/30/60 + Buff tiện ích 4 cấp văn phòng + 25 thẻ Đề xuất)
 export const DATA_PACK = {
   erasConfig: {
     starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 },
@@ -27,16 +27,16 @@ export const DATA_PACK = {
     { id: 'clean_coder', name: 'Code Sạch', departments: ['engineering'], trainCost: 4500, trainWeeks: 4, desc: 'Giảm ~28% số Bug phát sinh khi lập trình.' },
     { id: 'algo_genius', name: 'Thiên Tài Thuật Toán', departments: ['engineering'], trainCost: 5500, trainWeeks: 5, desc: '+20% điểm Code mỗi tuần & +15% tốc độ làm gia công.' },
     { id: 'opt_master', name: 'Bậc Thầy Tối Ưu', departments: ['engineering'], trainCost: 5000, trainWeeks: 4, desc: '+12 Độ Êm VR & giảm 20% Bug trên hệ máy khó.' },
-    { id: 'creative', name: 'Sáng Tạo Đột Phá', departments: ['art', 'design'], trainCost: 4800, trainWeeks: 4, desc: '+18% điểm Art & Design mỗi tuần, dễ nảy bong bóng ý tưởng.' },
+    { id: 'creative', name: 'Sáng Tạo Đột Phá', departments: ['art', 'design'], trainCost: 4800, trainWeeks: 4, desc: '+18% điểm Art & Design mỗi tuần, tăng tỷ lệ Mảnh Vàng & Tia chớp.' },
     { id: 'pixel_artisan', name: 'Nghệ Nhân Mỹ Thuật', departments: ['art'], trainCost: 5200, trainWeeks: 5, desc: '+22% điểm Art mỗi tuần & +0.25 TechByte khi ra mắt.' },
     { id: 'trend_setter', name: 'Bắt Trend Thị Trường', departments: ['design'], trainCost: 5200, trainWeeks: 5, desc: '+20% điểm Design mỗi tuần & +0.25 GamerPulse khi ra mắt.' },
     { id: 'narrative_architect', name: 'Kiến Trúc Sư Cốt Truyện', departments: ['design'], trainCost: 5000, trainWeeks: 4, desc: '+15% điểm Design mỗi tuần & +0.30 StoryCraft khi ra mắt.' },
     { id: 'sound_wizard', name: 'Phù Thủy Âm Thanh', departments: ['audio', 'design'], trainCost: 4800, trainWeeks: 4, desc: '+25% điểm Audio mỗi tuần & +0.25 StoryCraft khi ra mắt.' },
     { id: 'acoustic_maestro', name: 'Nhạc Trưởng Hòa Âm', departments: ['audio'], trainCost: 4500, trainWeeks: 4, desc: '+22% điểm Audio mỗi tuần & +5 Hype khởi đầu dự án.' },
-    { id: 'bug_slayer', name: 'Săn Bug Thiện Chiến', departments: ['qa', 'engineering'], trainCost: 4500, trainWeeks: 4, desc: 'Dọn Bug nhanh hơn +35% mỗi tuần.' },
+    { id: 'bug_slayer', name: 'Săn Bug Thiện Chiến', departments: ['qa', 'engineering'], trainCost: 4500, trainWeeks: 4, desc: 'Dọn Bug nhanh hơn +35% & giảm 50% AP phá Mảnh Tắc nghẽn.' },
     { id: 'qa_perfectionist', name: 'Kiểm Định Khắt Khe', departments: ['qa'], trainCost: 4800, trainWeeks: 4, desc: 'Dọn Bug +20% & +0.25 TechByte khi ra mắt.' },
     { id: 'hype_builder', name: 'Chuyên Gia Truyền Thông', departments: ['qa', 'design'], trainCost: 4600, trainWeeks: 4, desc: 'QA tăng Hype gấp đôi & +8 Hype khởi đầu dự án.' },
-    { id: 'iron_stamina', name: 'Thể Lực Bền Bỉ', departments: ['engineering', 'art', 'design', 'audio', 'qa'], trainCost: 3800, trainWeeks: 3, desc: 'Giảm 50% hao thể lực khi làm việc & hồi phục nhanh hơn.' },
+    { id: 'iron_stamina', name: 'Thể Lực Bền Bỉ', departments: ['engineering', 'art', 'design', 'audio', 'qa'], trainCost: 3800, trainWeeks: 3, desc: 'Giảm 50% hao thể lực khi làm việc & +20% AP Đào não.' },
     { id: 'team_inspirer', name: 'Truyền Lửa Đội Ngũ', departments: ['engineering', 'art', 'design', 'audio', 'qa'], trainCost: 4200, trainWeeks: 4, desc: 'Cộng +3 Hài lòng (Morale) cho toàn đội mỗi tháng.' },
     { id: 'fast_learner', name: 'Học Nhanh Hiểu Rộng', departments: ['engineering', 'art', 'design', 'audio', 'qa'], trainCost: 4000, trainWeeks: 3, desc: 'Giảm 30% thời gian học Workshop, Chứng chỉ & Kỹ năng.' }
   ],
@@ -165,10 +165,26 @@ export const DATA_PACK = {
   ],
 
   officeLevels: [
-    { level: 1, name: 'Nhà kho / Gara', maxStaff: 4, baseRent: 800, baseUtilities: 250, upgradeCost: 0 },
-    { level: 2, name: 'Văn phòng Thuê', maxStaff: 12, baseRent: 3500, baseUtilities: 1100, upgradeCost: 55000 },
-    { level: 3, name: 'Tầng Cao ốc', maxStaff: 30, baseRent: 14000, baseUtilities: 4200, upgradeCost: 260000 },
-    { level: 4, name: 'Studio Campus', maxStaff: 60, baseRent: 48000, baseUtilities: 15000, upgradeCost: 1100000 }
+    {
+      level: 1, name: 'Nhà kho / Gara', maxStaff: 5, baseRent: 800, baseUtilities: 250, upgradeCost: 0,
+      buffs: { staminaRecoveryBonus: 0, anxietyDecayBonus: 0, moraleMonthlyBonus: 0, apRateMult: 1.0 },
+      buffDesc: 'Không gian khởi nghiệp cơ bản.'
+    },
+    {
+      level: 2, name: 'Văn phòng Thuê', maxStaff: 15, baseRent: 3500, baseUtilities: 1100, upgradeCost: 55000,
+      buffs: { staminaRecoveryBonus: 5, anxietyDecayBonus: 0.2, moraleMonthlyBonus: 0, apRateMult: 1.0 },
+      buffDesc: '+5 Thể lực hồi/tuần nghỉ • Giảm Hoang mang +0.2%/tuần.'
+    },
+    {
+      level: 3, name: 'Tầng Cao ốc', maxStaff: 30, baseRent: 14000, baseUtilities: 4200, upgradeCost: 260000,
+      buffs: { staminaRecoveryBonus: 10, anxietyDecayBonus: 0.6, moraleMonthlyBonus: 2, apRateMult: 1.05 },
+      buffDesc: '+10 Thể lực hồi/tuần • Giảm Hoang mang +0.6%/tuần • +2 Hài lòng/tháng • +5% AP Đào não.'
+    },
+    {
+      level: 4, name: 'Studio Campus', maxStaff: 60, baseRent: 48000, baseUtilities: 15000, upgradeCost: 1100000,
+      buffs: { staminaRecoveryBonus: 15, anxietyDecayBonus: 1.2, moraleMonthlyBonus: 4, apRateMult: 1.12 },
+      buffDesc: '+15 Thể lực hồi/tuần • Giảm Hoang mang +1.2%/tuần • +4 Hài lòng/tháng • +12% AP Đào não.'
+    }
   ],
 
   techTree: [
