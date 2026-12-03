@@ -1,4 +1,4 @@
-// src/render/OfficeCanvas.js (v2.6 — Đồ họa Isometric 2.5D Tông Sáng kiểu Game Dev Tycoon)
+// src/render/OfficeCanvas.js (v2.8 — Đồ họa Isometric 2.5D Tông Sáng + Đã gỡ bóng bấm cũ để chuyển sang Đào não)
 import { SpriteFactory } from './SpriteFactory.js';
 
 const DEPT_COLORS = {
@@ -32,7 +32,6 @@ export class OfficeCanvas {
     this.canvas.width = this.W;
     this.canvas.height = this.H;
 
-    this.bubbles = [];
     this.particles = [];
     this.animTimer = 0;
     this.lastOfficeLevel = 1;
@@ -42,16 +41,11 @@ export class OfficeCanvas {
   }
 
   _buildDeskLayout(officeLvl = 1) {
-    // Bố trí 12 chỗ ngồi thành 2 cụm bàn đảo cân đối nằm gọn bên trong lòng phòng
     const gridSize = officeLvl === 1 ? 8 : officeLvl === 2 ? 9 : 10;
     const slots = [
-      // Cụm đảo trung tâm (Hàng trên)
       { gx: 2.3, gy: 2.3 }, { gx: 3.7, gy: 2.3 }, { gx: 5.1, gy: 2.3 },
-      // Cụm đảo trung tâm (Hàng giữa)
       { gx: 2.3, gy: 4.1 }, { gx: 3.7, gy: 4.1 }, { gx: 5.1, gy: 4.1 },
-      // Cụm bàn mở rộng (Hàng dưới)
       { gx: 2.3, gy: 5.9 }, { gx: 3.7, gy: 5.9 }, { gx: 5.1, gy: 5.9 },
-      // Khu vực góc phải
       { gx: Math.min(gridSize - 2.1, 6.5), gy: 2.7 },
       { gx: Math.min(gridSize - 2.1, 6.5), gy: 4.4 },
       { gx: Math.min(gridSize - 2.1, 6.5), gy: 6.1 }
@@ -166,17 +160,6 @@ export class OfficeCanvas {
   }
 
   _bindEvents() {
-    this.bus.on('IDEA_BUBBLE_SPAWNED', (b) => {
-      const desk = this.desks[b.deskSlot % this.desks.length];
-      if (!desk) return;
-      this.bubbles.push({
-        ...b,
-        x: desk.x,
-        y: desk.y - 68,
-        ttl: 6000
-      });
-    });
-
     this.bus.on('POINTS_GENERATED', ({ deskSlot, type, amount }) => {
       const desk = this.desks[deskSlot % this.desks.length];
       if (!desk) return;
@@ -202,36 +185,10 @@ export class OfficeCanvas {
         ttl: 1200
       });
     });
-
-    this.canvas.addEventListener('click', (e) => {
-      const rect = this.canvas.getBoundingClientRect();
-      const scaleX = this.W / rect.width;
-      const scaleY = this.H / rect.height;
-      const mx = (e.clientX - rect.left) * scaleX;
-      const my = (e.clientY - rect.top) * scaleY;
-
-      for (let i = this.bubbles.length - 1; i >= 0; i--) {
-        const b = this.bubbles[i];
-        const dist = Math.hypot(mx - b.x, my - b.y);
-        if (dist <= 26) {
-          this.bubbles.splice(i, 1);
-          this.bus.emit('IDEA_BUBBLE_CLICKED', b);
-          break;
-        }
-      }
-    });
   }
 
   update(dt, speed) {
     if (speed > 0) this.animTimer += dt * (0.7 + speed * 0.25);
-
-    for (let i = this.bubbles.length - 1; i >= 0; i--) {
-      this.bubbles[i].ttl -= dt;
-      if (this.bubbles[i].ttl <= 0) {
-        const expired = this.bubbles.splice(i, 1)[0];
-        this.bus.emit('IDEA_BUBBLE_EXPIRED', expired);
-      }
-    }
 
     for (let i = this.particles.length - 1; i >= 0; i--) {
       this.particles[i].y -= dt * 0.028;
@@ -257,17 +214,14 @@ export class OfficeCanvas {
       : null;
     const isVRProject = !!primaryPlat?.is_vr;
 
-    // 1. Nền kem sáng sạch sẽ kiểu Game Dev Tycoon
     const bgGrad = ctx.createRadialGradient(this.W / 2, this.H / 2, 60, this.W / 2, this.H / 2, 580);
     bgGrad.addColorStop(0, '#fdf4e3');
     bgGrad.addColorStop(1, '#ecd9ba');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, this.W, this.H);
 
-    // 2. Vẽ phòng, tường sau, sàn thảm xanh ngọc & nội thất cố định
     this._drawRoomBackAndFloor(ctx, officeLvl, eraIdx);
 
-    // 3. Vẽ nhân viên & cụm bàn làm việc theo thứ tự chiều sâu Y
     const visibleStaff = state.staff
       .slice(0, this.desks.length)
       .map((emp, idx) => {
@@ -282,13 +236,7 @@ export class OfficeCanvas {
       this._drawWorkstation(ctx, emp, desk, isWorking, eraIdx, isVRProject);
     }
 
-    // 4. Vẽ tường cắt lớp mặt trước (Cutaway Wall) + Cửa ra vào 2 cánh + Tên công ty nghiêng 3D
     this._drawCutawayFrontWall(ctx, officeLvl, state.studio.name);
-
-    // 5. Bong bóng ý tưởng & điểm nổi
-    for (const b of this.bubbles) {
-      this._drawBubble(ctx, b);
-    }
 
     for (const p of this.particles) {
       ctx.save();
@@ -303,7 +251,6 @@ export class OfficeCanvas {
       ctx.restore();
     }
 
-    // Nhãn cấp văn phòng nhỏ gọn góc dưới phải
     const officeName = this.data?.officeLevels[officeLvl - 1]?.name || `Văn phòng Cấp ${officeLvl}`;
     ctx.save();
     ctx.font = '700 12.5px "Be Vietnam Pro", sans-serif';
@@ -321,7 +268,6 @@ export class OfficeCanvas {
     const pLeft = this._toIso(0, gridSize, gridSize);
     const wallH = 84;
 
-    // Bóng đổ mềm dưới khối văn phòng
     ctx.fillStyle = 'rgba(92, 68, 38, 0.16)';
     ctx.beginPath();
     ctx.moveTo(pTop.x, pTop.y + 12);
@@ -331,7 +277,6 @@ export class OfficeCanvas {
     ctx.closePath();
     ctx.fill();
 
-    // Tường sau bên trái (màu kem ấm)
     ctx.fillStyle = '#e8dcc0';
     ctx.beginPath();
     ctx.moveTo(pLeft.x, pLeft.y);
@@ -341,7 +286,6 @@ export class OfficeCanvas {
     ctx.closePath();
     ctx.fill();
 
-    // Tường sau bên phải (tối hơn một chút tạo góc sáng)
     ctx.fillStyle = '#d9caa7';
     ctx.beginPath();
     ctx.moveTo(pTop.x, pTop.y);
@@ -351,7 +295,6 @@ export class OfficeCanvas {
     ctx.closePath();
     ctx.fill();
 
-    // Viền dày trên đỉnh tường sau (xám đá)
     ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -360,12 +303,11 @@ export class OfficeCanvas {
     ctx.lineTo(pRight.x, pRight.y - wallH);
     ctx.stroke();
 
-    // Sàn thảm xanh ngọc đặc trưng kiểu Game Dev Tycoon (có biến thể nhẹ theo cấp)
     const floorPalettes = {
-      1: ['#3eb8a3', '#36ad98'], // Thảm xanh ngọc tươi
-      2: ['#35b59f', '#2ea893'], // Xanh ngọc đậm sang hơn
-      3: ['#3b9fb8', '#3392aa'], // Xanh biển văn phòng hiện đại
-      4: ['#4a8ec2', '#4082b5']  // Xanh cao cấp Campus
+      1: ['#3eb8a3', '#36ad98'],
+      2: ['#35b59f', '#2ea893'],
+      3: ['#3b9fb8', '#3392aa'],
+      4: ['#4a8ec2', '#4082b5']
     };
     const [tileA, tileB] = floorPalettes[officeLvl] || floorPalettes[1];
 
@@ -386,7 +328,6 @@ export class OfficeCanvas {
       }
     }
 
-    // Phào chân tường gỗ nâu
     ctx.strokeStyle = '#8b6f4e';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -395,7 +336,6 @@ export class OfficeCanvas {
     ctx.lineTo(pRight.x, pRight.y);
     ctx.stroke();
 
-    // Dãy cửa sổ kính nhìn ra cây xanh trên tường sau trái & phải
     this._drawIsoWindow(ctx, pTop.x - 240, pTop.y + 72, -1);
     this._drawIsoWindow(ctx, pTop.x - 160, pTop.y + 32, -1);
     this._drawIsoWindow(ctx, pTop.x - 80, pTop.y - 8, -1);
@@ -403,7 +343,6 @@ export class OfficeCanvas {
     this._drawIsoWindow(ctx, pTop.x + 115, pTop.y + 8, 1);
     this._drawIsoWindow(ctx, pTop.x + 195, pTop.y + 48, 1);
 
-    // Tủ cúp GOTY trên tường trái
     const trophies = this.store.getState().studio.gotyTrophies || 0;
     const caseCanvas = this._getTrophyCaseCanvas(trophies);
     ctx.save();
@@ -411,26 +350,22 @@ export class OfficeCanvas {
     ctx.drawImage(caseCanvas, Math.round(pTop.x - 165), Math.round(pTop.y - 44), 84, 63);
     ctx.restore();
 
-    // Cây xanh góc phòng & Góc giải khát (Bình nước lọc + Bàn tròn)
     this._drawPottedPlant(ctx, pTop.x - 285, pTop.y + 118);
     this._drawPottedPlant(ctx, pTop.x - 26, pTop.y + 2);
     this._drawWaterCooler(ctx, pTop.x + 68, pTop.y + 16);
     this._drawCoffeeTable(ctx, pTop.x + 118, pTop.y + 54);
 
-    // Tủ hồ sơ & Kệ sách dọc tường phải (cho văn phòng Cấp 2+)
     if (officeLvl >= 2) {
       this._drawBookshelf(ctx, pTop.x + 255, pTop.y + 92);
     }
   }
 
   _drawIsoWindow(ctx, x, y, dir) {
-    // dir = -1 (tường trái nghiêng lên phải), dir = 1 (tường phải nghiêng xuống phải)
     const w = 52;
     const h = 32;
     const dy = dir * 26;
 
     ctx.save();
-    // Khung cửa sổ
     ctx.fillStyle = '#64748b';
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -440,7 +375,6 @@ export class OfficeCanvas {
     ctx.closePath();
     ctx.fill();
 
-    // Kính xanh trời + tán cây bên ngoài
     ctx.fillStyle = '#bae6fd';
     ctx.beginPath();
     ctx.moveTo(x + 3, y - 3);
@@ -450,7 +384,6 @@ export class OfficeCanvas {
     ctx.closePath();
     ctx.fill();
 
-    // Tán cây xanh mờ phía sau cửa sổ
     ctx.fillStyle = '#4ade80';
     ctx.beginPath();
     ctx.moveTo(x + 4, y - 4);
@@ -460,7 +393,6 @@ export class OfficeCanvas {
     ctx.closePath();
     ctx.fill();
 
-    // Thanh chia giữa cửa sổ
     ctx.strokeStyle = '#475569';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -496,18 +428,15 @@ export class OfficeCanvas {
     ctx.beginPath();
     ctx.ellipse(x, y + 14, 12, 5, 0, 0, Math.PI * 2);
     ctx.fill();
-    // Thân máy trắng
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(x - 8, y - 14, 16, 28);
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 1;
     ctx.strokeRect(x - 8, y - 14, 16, 28);
-    // Vòi nóng lạnh
     ctx.fillStyle = '#ef4444';
     ctx.fillRect(x - 4, y - 6, 3, 4);
     ctx.fillStyle = '#3b82f6';
     ctx.fillRect(x + 1, y - 6, 3, 4);
-    // Bình nước xanh trên đỉnh
     ctx.fillStyle = '#7dd3fc';
     ctx.fillRect(x - 6, y - 28, 12, 14);
     ctx.fillStyle = '#e0f2fe';
@@ -528,7 +457,6 @@ export class OfficeCanvas {
     ctx.strokeStyle = '#451a03';
     ctx.lineWidth = 1.2;
     ctx.stroke();
-    // Vài ly cà phê nhỏ
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(x - 8, y - 8, 4, 5);
     ctx.fillRect(x + 5, y - 6, 4, 5);
@@ -559,7 +487,6 @@ export class OfficeCanvas {
     const pRight = this._toIso(gridSize, 0, gridSize);
     const frontWallH = 54;
 
-    // Mặt tường ngoài bên trái (có cửa ra vào 2 cánh + Tên công ty nghiêng 3D)
     ctx.fillStyle = '#c9b896';
     ctx.beginPath();
     ctx.moveTo(pLeft.x, pLeft.y);
@@ -569,7 +496,6 @@ export class OfficeCanvas {
     ctx.closePath();
     ctx.fill();
 
-    // Mặt tường ngoài bên phải (mỏng hơn, tạo chiều sâu khối hộp)
     ctx.fillStyle = '#b4a17e';
     ctx.beginPath();
     ctx.moveTo(pBottom.x, pBottom.y);
@@ -579,7 +505,6 @@ export class OfficeCanvas {
     ctx.closePath();
     ctx.fill();
 
-    // Viền cắt lớp xám trên đỉnh tường mặt trước
     ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
@@ -588,7 +513,6 @@ export class OfficeCanvas {
     ctx.lineTo(pRight.x, pRight.y);
     ctx.stroke();
 
-    // Cửa ra vào 2 cánh bằng gỗ ngay đầu tường trái
     const dx = pLeft.x + 28;
     const dy = pLeft.y + 14;
     ctx.save();
@@ -603,14 +527,12 @@ export class OfficeCanvas {
     ctx.strokeStyle = '#451a03';
     ctx.lineWidth = 1.5;
     ctx.stroke();
-    // Đường chia 2 cánh cửa
     ctx.beginPath();
     ctx.moveTo(dx + 23, dy + 17.5);
     ctx.lineTo(dx + 23, dy + 17.5 + 34);
     ctx.stroke();
     ctx.restore();
 
-    // TÊN CÔNG TY NGHIÊNG 3D THEO TƯỜNG NGOÀI (Giống chữ "Greenheart Games" trong ảnh mẫu)
     const displayName = (studioName || 'Xưởng Game Việt').trim().slice(0, 26);
     const angle = Math.atan2(pBottom.y - pLeft.y, pBottom.x - pLeft.x);
     const tx = pLeft.x + (pBottom.x - pLeft.x) * 0.54;
@@ -634,13 +556,11 @@ export class OfficeCanvas {
     const isTraining = !!emp.training;
     const isTired = emp.stamina < 30;
 
-    // Bóng đổ mềm dưới bàn
     ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
     ctx.beginPath();
     ctx.ellipse(desk.x, desk.y + 14, 38, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Ghế xoay văn phòng
     ctx.fillStyle = '#334155';
     this._roundRect(ctx, desk.x - 13, desk.y - 34, 26, 17, 4);
     ctx.fill();
@@ -657,7 +577,6 @@ export class OfficeCanvas {
       ctx.restore();
     }
 
-    // Chân bàn & Bàn gỗ nâu đỏ ấm áp
     ctx.fillStyle = '#451a03';
     ctx.fillRect(desk.x - 31, desk.y + 12, 5, 8);
     ctx.fillRect(desk.x + 26, desk.y + 12, 5, 8);
@@ -672,14 +591,12 @@ export class OfficeCanvas {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(desk.x - 35, desk.y - 10, 70, 25);
 
-    // Thùng máy PC đặt bên cạnh bàn
     ctx.fillStyle = eraIdx <= 2 ? '#e2e8f0' : '#1e293b';
     ctx.fillRect(desk.x + 20, desk.y - 26, 11, 18);
     ctx.strokeStyle = '#475569';
     ctx.lineWidth = 1;
     ctx.strokeRect(desk.x + 20, desk.y - 26, 11, 18);
 
-    // Màn hình máy tính theo kỷ nguyên
     if (eraIdx <= 1) {
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(desk.x - 16, desk.y - 28, 28, 20);
@@ -700,7 +617,6 @@ export class OfficeCanvas {
       ctx.strokeRect(desk.x - 24, desk.y - 31, 42, 21);
     }
 
-    // Nhãn tên nhân viên viết gọn, rõ nét trên nền sàn
     const label = isTraining ? `${emp.name} (Đang học)` : emp.name;
     ctx.save();
     ctx.font = '700 12px "Be Vietnam Pro", sans-serif';
@@ -711,36 +627,6 @@ export class OfficeCanvas {
     ctx.strokeText(label, desk.x, desk.y + 27);
     ctx.fillStyle = isTraining ? '#0284c7' : (DEPT_COLORS[emp.department] || '#1e293b');
     ctx.fillText(label, desk.x, desk.y + 27);
-    ctx.restore();
-  }
-
-  _drawBubble(ctx, b) {
-    const bob = Math.sin(this.animTimer / 160) * 4;
-    const y = b.y + bob;
-    const palette = {
-      idea_yellow: { bg: '#fbbf24', border: '#ffffff', icon: '💡' },
-      tech_blue:   { bg: '#0ea5e9', border: '#ffffff', icon: '⚙️' },
-      art_pink:    { bg: '#ec4899', border: '#ffffff', icon: '🎨' },
-      red_crisis:  { bg: '#ef4444', border: '#ffffff', icon: '⚠️' }
-    };
-    const style = palette[b.kind] || palette.idea_yellow;
-
-    ctx.save();
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.28)';
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.arc(b.x, y, 20, 0, Math.PI * 2);
-    ctx.fillStyle = style.bg;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = style.border;
-    ctx.stroke();
-
-    ctx.font = '16px "Segoe UI Emoji", Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(style.icon, b.x, y + 1);
     ctx.restore();
   }
 
