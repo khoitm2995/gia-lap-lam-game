@@ -1,17 +1,18 @@
-// src/engine/ProjectEngine.js (v2.8.7 — Khóa tạo dự án khi đang làm gia công + Đào não 9x9 Ô Giới hạn)
+// src/engine/ProjectEngine.js (v2.8.8 — Cộng % Chứng chỉ chuyên môn Audio/Design/QA + Siết hệ số bậc F/E)
 export const HEADCOUNT_RULES = {
   indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1, maxFloors: 2 },
   aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000, order: 2, maxFloors: 3 },
   aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 55000, order: 3, maxFloors: 4 }
 };
 
+// Phân hóa rõ năng suất giữa nhân sự mới (F/E) và kỳ cựu (C/B/A/S)
 const RANK_OUTPUT_MULT = {
-  F: 0.28,
-  E: 0.42,
-  D: 0.62,
-  C: 0.85,
-  B: 1.12,
-  A: 1.42,
+  F: 0.22,
+  E: 0.34,
+  D: 0.52,
+  C: 0.76,
+  B: 1.05,
+  A: 1.38,
   S: 1.75
 };
 
@@ -81,6 +82,18 @@ export class ProjectEngine {
 
   _resolvePlayMode(modeId) {
     return this.data.playModesMap.get(modeId || 'offline') || this.data.playModes[0];
+  }
+
+  // Cộng dồn % hiệu suất từ các chứng chỉ chuyên môn (Audio / Design / QA)
+  _getSpecialtyCertMult(emp) {
+    let bonus = 0;
+    for (const tid of (emp.certifiedTechs || [])) {
+      const node = this.data.techMap.get(tid);
+      if (node && node.department === emp.department && node.outputBonus) {
+        bonus += node.outputBonus;
+      }
+    }
+    return 1 + bonus;
   }
 
   validateProjectStart(scale, platformIds, mechanicId = null, playModeId = 'offline', genreId = null) {
@@ -470,14 +483,15 @@ export class ProjectEngine {
   _calcPillarTileYield(pillar, tier, isGold, floor, ctx) {
     const info = ctx.deptInfo[pillar];
     const floorMult = BRAINSTORM_FLOOR_MULTS[Math.min(BRAINSTORM_FLOOR_MULTS.length - 1, Math.max(0, floor - 1))];
-    const baseEra = Math.max(2, ctx.era.T_era * 0.015);
+    // Siết nhẹ hệ số nền Đào não (0.012) cho cân bằng với mốc T_era mới
+    const baseEra = Math.max(2, ctx.era.T_era * 0.012);
 
     const staffingMult = info.count === 0
       ? 0.5
       : (1 + 0.22 * Math.sqrt(info.count - 1));
     const statMult = info.count === 0
       ? 0.72
-      : Math.max(0.65, info.avgStat / 44);
+      : Math.max(0.65, info.avgStat / 46);
 
     let traitMult = 1.0;
     const hasDeptTrait = (id) => info.members.some(m => (m.traits || []).includes(id));
@@ -628,7 +642,7 @@ export class ProjectEngine {
   }
 
   _getSkillOutput(emp, statVal) {
-    const rankMult = RANK_OUTPUT_MULT[emp.rank] ?? 0.62;
+    const rankMult = RANK_OUTPUT_MULT[emp.rank] ?? 0.52;
     const statFactor = Math.pow(Math.max(8, statVal) / 60, 0.85);
     return statVal * 0.24 * rankMult * statFactor;
   }
@@ -663,14 +677,15 @@ export class ProjectEngine {
       const kStamina = emp.stamina >= 30 ? 1.0 : 0.55;
       const qualified = this._isStaffQualified(emp, primaryPlat);
       const staminaDrainMult = has('iron_stamina') ? 0.5 : 1.0;
+      const specCertMult = this._getSpecialtyCertMult(emp);
 
       if (emp.department === 'engineering' && !qualified) continue;
 
-      const qaFixMult = (has('bug_slayer') ? 1.35 : 1.0) * (has('qa_perfectionist') ? 1.20 : 1.0);
+      const qaFixMult = (has('bug_slayer') ? 1.35 : 1.0) * (has('qa_perfectionist') ? 1.20 : 1.0) * (emp.department === 'qa' ? specCertMult : 1.0);
       const codeMult = has('algo_genius') ? 1.20 : 1.0;
       const artMult = (has('creative') ? 1.18 : 1.0) * (has('pixel_artisan') ? 1.22 : 1.0);
-      const designMult = (has('creative') ? 1.18 : 1.0) * (has('trend_setter') ? 1.20 : 1.0) * (has('narrative_architect') ? 1.15 : 1.0);
-      const audioMult = (has('sound_wizard') ? 1.25 : 1.0) * (has('acoustic_maestro') ? 1.22 : 1.0);
+      const designMult = (has('creative') ? 1.18 : 1.0) * (has('trend_setter') ? 1.20 : 1.0) * (has('narrative_architect') ? 1.15 : 1.0) * (emp.department === 'design' ? specCertMult : 1.0);
+      const audioMult = (has('sound_wizard') ? 1.25 : 1.0) * (has('acoustic_maestro') ? 1.22 : 1.0) * (emp.department === 'audio' ? specCertMult : 1.0);
 
       if (proj.isPolishMode) {
         if (emp.department === 'qa') {
@@ -725,7 +740,7 @@ export class ProjectEngine {
           proj.bugs = Math.max(0, proj.bugs - fixed);
           this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
         }
-        proj.hype = Math.min(100, proj.hype + (has('hype_builder') ? 2.5 : 1.2));
+        proj.hype = Math.min(100, proj.hype + (has('hype_builder') ? 2.5 : 1.2) * specCertMult);
         continue;
       }
 
