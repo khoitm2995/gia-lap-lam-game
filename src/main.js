@@ -1,4 +1,4 @@
-// src/main.js (v2.4 — Việt hóa toàn bộ chỉ số, vị trí phòng ban, chế độ & quy mô)
+// src/main.js (v2.8.1 — Đồng bộ hệ số tầng Đào não [1.0, 1.25, 1.55, 1.90] + Thăng hạng & Lạm phát)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -15,7 +15,6 @@ const bus = new EventBus();
 const store = new Store(createInitialState('normal', DATA_PACK), bus);
 store.load();
 
-// Mở đầu luôn tạm dừng (0x), đợi người chơi bấm Bắt Đầu
 store.getState().meta.speed = 0;
 
 const sfx = new SoundEngine();
@@ -27,7 +26,7 @@ const canvas = new OfficeCanvas(document.getElementById('office-canvas'), store,
 const boxArt = new BoxArtFactory();
 const loop = new GameLoop(store, sim, canvas);
 
-// ================= BẢNG DỊCH TIẾNG VIỆT CHO CHỈ SỐ & VỊ TRÍ =================
+// ================= BẢNG DỊCH TIẾNG VIỆT =================
 const DEPT_VI = {
   engineering: 'Lập trình',
   art: 'Đồ họa',
@@ -58,21 +57,20 @@ const CATEGORY_VI = {
   vr: 'Thực tế ảo (VR/XR)'
 };
 
-function getDeptLabel(dept) {
-  return DEPT_VI[dept] || dept;
-}
+const PILLAR_UI = {
+  code:   { icon: '🟦', label: 'Lập trình' },
+  art:    { icon: '🩷', label: 'Đồ họa' },
+  design: { icon: '🟨', label: 'Thiết kế' },
+  audio:  { icon: '🟪', label: 'Âm thanh' },
+  qa:     { icon: '🟩', label: 'Kiểm thử' }
+};
 
-function getScaleLabel(scale) {
-  return SCALE_VI[scale] || (scale || '').toUpperCase();
-}
-
+function getDeptLabel(dept) { return DEPT_VI[dept] || dept; }
+function getScaleLabel(scale) { return SCALE_VI[scale] || (scale || '').toUpperCase(); }
 function getPlayModeLabel(modeId) {
   return MODE_VI[modeId || 'offline'] || DATA_PACK.playModesMap?.get(modeId || 'offline')?.name || 'Chơi đơn (Offline)';
 }
-
-function getGenderLabel(gender) {
-  return gender === 'female' ? 'Nữ' : 'Nam';
-}
+function getGenderLabel(gender) { return gender === 'female' ? 'Nữ' : 'Nam'; }
 
 // ================= BỘ VẼ HỆ MÁY PIXEL CHI TIẾT =================
 const platformArtCache = new Map();
@@ -312,20 +310,111 @@ function showStudioNamingModal() {
   }, 30);
 }
 
+// ================= GIAO DIỆN ĐÀO NÃO / SƠ ĐỒ TƯ DUY (FRAGMENT) =================
+function showBrainstormModal(lastFeedback = '') {
+  const st = store.getState();
+  const proj = st.activeProject;
+  if (!proj) return;
+
+  const bs = project.ensureBrainstormBoard();
+  const ctx = project.getBrainstormContext();
+  const genreObj = DATA_PACK.genresMap.get(proj.genre);
+  const floorMults = [1.0, 1.25, 1.55, 1.90];
+  const curMult = floorMults[Math.min(floorMults.length - 1, bs.floor - 1)];
+
+  const weightHint = genreObj
+    ? `Ưu tiên của thể loại <b>${genreObj.name}</b>: Lập trình <b>${Math.round(genreObj.weights.code * 100)}%</b> • Đồ họa <b>${Math.round(genreObj.weights.art * 100)}%</b> • Thiết kế <b>${Math.round(genreObj.weights.design * 100)}%</b> • Âm thanh <b>${Math.round(genreObj.weights.audio * 100)}%</b>`
+    : '';
+
+  const deptSummary = ['code', 'art', 'design', 'audio', 'qa'].map(k => {
+    const info = ctx.deptInfo[k];
+    const ui = PILLAR_UI[k];
+    return `<span class="tag ${info.count > 0 ? 'ok' : ''}">${ui.icon} ${ui.label}: ${info.count > 0 ? `${info.count} người` : 'Kiêm nhiệm 50%'}</span>`;
+  }).join('');
+
+  const gridHtml = bs.grid.map((row, r) => row.map((tile, c) => {
+    const tileCost = tile.kind === 'blocker' ? ctx.blockerCost : (tile.cost || 10);
+    const canAfford = bs.ap >= tileCost;
+    let cls = `frag-tile state-${tile.state} kind-${tile.kind}`;
+    if (tile.pillar) cls += ` pillar-${tile.pillar}`;
+    if (tile.tier === 2 && tile.kind === 'pillar') cls += ' tier-high';
+    if (tile.state === 'available' && !canAfford) cls += ' no-ap';
+
+    let inner = '';
+    if (tile.state === 'fog') {
+      inner = `<span class="frag-icon">❓</span><span class="frag-sub">Sương mù</span>`;
+    } else if (tile.kind === 'center') {
+      inner = `<span class="frag-icon">🧠</span><span class="frag-sub">Trung tâm</span>`;
+    } else if (tile.state === 'dug') {
+      inner = `<span class="frag-icon">✓</span><span class="frag-sub">Đã đào</span>`;
+    } else if (tile.kind === 'portal') {
+      inner = `<span class="frag-icon">🌀</span><span class="frag-name">Tầng ${bs.floor + 1}</span><span class="frag-cost">${tileCost} AP</span>`;
+    } else if (tile.kind === 'lightning') {
+      inner = `<span class="frag-icon">⚡</span><span class="frag-name">Nối mạch</span><span class="frag-cost">${tileCost} AP</span>`;
+    } else if (tile.kind === 'blocker') {
+      inner = `<span class="frag-icon">🧱</span><span class="frag-name">Tắc nghẽn</span><span class="frag-cost">${tileCost} AP</span>`;
+    } else if (tile.kind === 'gold') {
+      const ui = PILLAR_UI[tile.pillar] || PILLAR_UI.code;
+      inner = `<span class="frag-icon">🌟</span><span class="frag-name">${ui.label}</span><span class="frag-cost">${tileCost} AP</span>`;
+    } else {
+      const ui = PILLAR_UI[tile.pillar] || PILLAR_UI.code;
+      inner = `<span class="frag-icon">${ui.icon}</span><span class="frag-name">${ui.label}${tile.tier === 2 ? ' x2' : ''}</span><span class="frag-cost">${tileCost} AP</span>`;
+    }
+
+    return `<button type="button" class="${cls}" data-r="${r}" data-c="${c}" ${tile.state !== 'available' ? 'disabled' : ''}>${inner}</button>`;
+  }).join('')).join('');
+
+  openModal(`🧠 Sơ đồ Tư duy (Đào não) — ${proj.title}`, `
+    <div class="brainstorm-top">
+      <div class="bs-stat-pill">⚡ Điểm Ý tưởng: <b style="color:var(--gold);font-size:15px;">${bs.ap} / ${bs.maxAp} AP</b> <small>(+${ctx.weeklyAp} AP/tuần)</small></div>
+      <div class="bs-stat-pill">🌀 Tầng tư duy: <b>${bs.floor} / ${bs.maxFloors}</b> <small>(Hệ số thưởng <b>${curMult}x</b>)</small></div>
+      <div class="bs-stat-pill">🐞 Lỗi: <b style="color:${proj.bugs > 12 ? 'var(--red)' : 'var(--green)'}">${proj.bugs}</b> • 🔥 Thu hút: <b>${Math.round(proj.hype)}</b></div>
+    </div>
+
+    <div class="alert-box info" style="margin:6px 0 8px;padding:8px 12px;font-size:12.5px;">
+      ${weightHint}<br/>
+      <div style="margin-top:4px;">${deptSummary}</div>
+      <div style="margin-top:5px;font-weight:700;">
+        Điểm dự án hiện tại:
+        <span style="color:var(--blue)">Lập trình ${proj.points.code}</span> •
+        <span style="color:var(--pink)">Đồ họa ${proj.points.art}</span> •
+        <span style="color:var(--gold)">Thiết kế ${proj.points.design}</span> •
+        <span style="color:var(--purple)">Âm thanh ${proj.points.audio}</span>
+      </div>
+    </div>
+
+    ${ctx.anx > 0 ? `<div class="alert-box" style="margin:6px 0;padding:7px 12px;font-size:12px;">⚠ Nội bộ đang Hoang mang <b>${Math.round(ctx.anx)}%</b>: xuất hiện thêm Mảnh Tắc nghẽn Đỏ (🧱) và điểm đào bị giảm <b>-${Math.round(ctx.anx * 0.45)}%</b>.</div>` : ''}
+    ${lastFeedback ? `<div class="bs-feedback">${lastFeedback}</div>` : ''}
+
+    <div class="fragment-grid">${gridHtml}</div>
+
+    <div class="bs-legend">
+      <span>⚡ <b>Nối mạch:</b> Đào miễn phí 4 ô kề cạnh</span>
+      <span>🌟 <b>Mảnh Vàng:</b> Điểm đột phá + Thu hút</span>
+      <span>🧱 <b>Tắc nghẽn:</b> Tốn ${ctx.blockerCost} AP để phá</span>
+      <span>🌀 <b>Cổng Tầng:</b> Sang bàn mới thưởng cao hơn</span>
+    </div>
+  `);
+
+  modalBody.querySelectorAll('.frag-tile.state-available').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = Number(btn.dataset.r);
+      const c = Number(btn.dataset.c);
+      const res = project.digFragmentTile(r, c);
+      if (res.ok) {
+        if (res.descended) sfx.playCash();
+        else sfx.playClickUI();
+        showBrainstormModal(res.msg);
+      } else {
+        sfx.playCrisisFail();
+        bus.emit('TOAST', { text: res.msg, kind: 'warn' });
+      }
+    });
+  });
+}
+
 // ================= ĐẤU NỐI SỰ KIỆN, NOTE & ÂM THANH =================
 bus.on('POINTS_GENERATED', () => sfx.playPointTick());
-
-bus.on('IDEA_BUBBLE_CLICKED', (b) => {
-  sfx.playBubbleClick(b.kind);
-  project.handleBubbleClicked(b);
-  renderHUD();
-});
-
-bus.on('IDEA_BUBBLE_EXPIRED', (b) => {
-  if (b.kind === 'red_crisis') sfx.playCrisisFail();
-  project.handleBubbleExpired(b);
-  renderHUD();
-});
 
 bus.on('TOAST', ({ text, kind }) => {
   if (text.startsWith('Hoàn thành gia công')) sfx.playCash();
@@ -378,13 +467,13 @@ function showNotesModal() {
     ? logs.map(item => {
         const badgeColor = item.kind === 'warn' ? 'var(--red)' : item.kind === 'good' ? 'var(--green)' : 'var(--blue)';
         return `<div class="card" style="margin-bottom:8px;padding:8px 12px;">
-          <small style="color:var(--muted)">${item.time}</small> • <b style="color:${badgeColor}">${item.kind === 'warn' ? 'CẢNH BÁO / BỎ LỠ' : item.kind === 'good' ? 'TÍCH CỰC' : 'THAY ĐỔI'}</b>
+          <small style="color:var(--muted)">${item.time}</small> • <b style="color:${badgeColor}">${item.kind === 'warn' ? 'CẢNH BÁO' : item.kind === 'good' ? 'TÍCH CỰC' : 'THAY ĐỔI'}</b>
           <div style="margin-top:3px;">${item.text}</div>
         </div>`;
       }).join('')
-    : '<p style="color:var(--muted)">Chưa có ghi nhận thay đổi hay bong bóng nào.</p>';
+    : '<p style="color:var(--muted)">Chưa có ghi nhận thay đổi nào.</p>';
 
-  openModal('Sổ Ghi Chú Thay Đổi & Sự Kiện Bong Bóng', `
+  openModal('Sổ Ghi Chú Hoạt Động Studio', `
     <div style="margin-bottom:10px;display:flex;justify-content:flex-end;">
       <button class="px-btn danger" id="btn-clear-notes">Xóa ghi chú</button>
     </div>
@@ -400,6 +489,15 @@ function showNotesModal() {
 }
 
 bus.on('LOG_UPDATED', updateNoteButton);
+
+// Delegation cho nút Đào não trên bảng tiến độ dự án nổi
+$('active-project-panel').addEventListener('click', (e) => {
+  const btn = e.target.closest('#btn-open-brainstorm');
+  if (btn) {
+    sfx.playClickUI();
+    showBrainstormModal();
+  }
+});
 
 // ================= CẬP NHẬT HUD =================
 function renderHUD() {
@@ -424,7 +522,7 @@ function renderHUD() {
   const anxBadge = ensureAnxietyBadge();
   if (anxBadge) {
     anxBadge.textContent = `Hoang mang: ${anx}%`;
-    anxBadge.style.color = anx >= 40 ? '#f87171' : anx >= 15 ? '#fbbf24' : '#4ade80';
+    anxBadge.style.color = anx >= 40 ? '#dc2626' : anx >= 15 ? '#d97706' : '#16a34a';
     anxBadge.title = anx > 0
       ? `Điểm lên chậm -${Math.round(anx * 0.45)}% | Tỷ lệ Lỗi +${Math.round(anx * 0.8)}% | Thời gian game mới +${Math.round(anx * 0.3)}%`
       : 'Nội bộ ổn định, không bị ảnh hưởng tâm lý.';
@@ -442,8 +540,10 @@ function renderHUD() {
   const pPanel = $('active-project-panel');
   if (st.activeProject) {
     const p = st.activeProject;
+    const bs = project.ensureBrainstormBoard();
     const pct = Math.min(100, Math.round((p.weeksElapsed / p.totalWeeks) * 100));
     const platNames = p.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ');
+    const readyGlow = bs.ap >= 10 ? 'pulse-ready' : '';
     pPanel.classList.remove('hidden');
     pPanel.innerHTML = `
       <strong style="color:var(--gold);font-size:14px;">${p.title}</strong>
@@ -460,7 +560,10 @@ function renderHUD() {
         <span style="color:var(--purple)">Âm thanh: ${p.points.audio}</span>
       </div>
       <div style="margin-top:5px;font-weight:600;color:${p.bugs > 15 ? 'var(--red)' : 'var(--green)'}">Lỗi tồn đọng: ${p.bugs}</div>
-      ${anx > 0 ? `<div style="margin-top:4px;font-size:12px;color:#f87171;">⚠ Nội bộ hoang mang ${anx}%: Điểm -${Math.round(anx * 0.45)}% • Lỗi +${Math.round(anx * 0.8)}%</div>` : ''}
+      ${anx > 0 ? `<div style="margin-top:4px;font-size:11.5px;color:#dc2626;">⚠ Hoang mang ${anx}%: Điểm -${Math.round(anx * 0.45)}% • Lỗi +${Math.round(anx * 0.8)}%</div>` : ''}
+      <button type="button" class="px-btn accent bs-launch-btn ${readyGlow}" id="btn-open-brainstorm">
+        🧠 Đào não • Tầng ${bs.floor}/${bs.maxFloors} (${bs.ap} AP)
+      </button>
     `;
   } else {
     pPanel.classList.add('hidden');
@@ -773,6 +876,7 @@ function showStaffModal(activeTab = 'team') {
   if (activeTab === 'team') {
     content += `<div class="card-grid">` + st.staff.map(s => {
       const salary = sim.getStaffSalary(s);
+      const nextRank = sim.getNextRankInfo(s);
       const portrait = canvas.sprites.getPortraitDataURL(s, s.stamina < 30 ? 'tired' : 'idle', false);
       const availTechs = getTrainableTechsForStaff(s, st.clock.year);
       const availTraits = getTrainableTraitsForStaff(s);
@@ -801,6 +905,7 @@ function showStaffModal(activeTab = 'team') {
               <span class="tag">${getDeptLabel(s.department)} • Bậc ${s.rank}</span>
               <span class="tag ${isVet ? 'ok' : ''}">Thâm niên: ${s.yearsAtCompany || 0} năm${isVet ? ' • Cốt cán' : ''}</span>
               <div>Lương: <b>${formatMoney(salary)}/tháng</b> | Giới hạn: <b>${s.cap}</b></div>
+              ${nextRank ? `<small style="color:var(--blue)">⬆ Tăng Giới hạn lên ≥ ${nextRank.reqCap} để thăng Bậc ${nextRank.nextRank}</small>` : `<small style="color:var(--gold)">★ Đã đạt Bậc tối đa (S)</small>`}
             </div>
           </div>
           <div style="margin:4px 0 6px;">${renderTraitsHtml(s.traits)}</div>
@@ -813,7 +918,7 @@ function showStaffModal(activeTab = 'team') {
               <div class="train-box">
                 <div class="train-box-title">🎓 Học Chứng chỉ Hệ máy Mới</div>
                 ${availTechs.length ? `
-                  <select class="sel-tech" data-id="${s.id}" style="width:100%;margin-bottom:6px;background:#0b0f1e;color:#fff;border:1px solid var(--border-light);padding:5px;border-radius:3px;">
+                  <select class="sel-tech" data-id="${s.id}" style="width:100%;margin-bottom:6px;padding:5px;border-radius:5px;">
                     ${availTechs.map(t => {
                       const fee = Math.round(t.base_cost * era.I_era * t.difficulty_mult);
                       const wks = Math.max(1, Math.round(t.weeks * fastMult));
@@ -828,7 +933,7 @@ function showStaffModal(activeTab = 'team') {
               <div class="train-box" style="margin-top:8px;">
                 <div class="train-box-title">★ Học Kỹ năng Đặc biệt (${(s.traits || []).length}/${s.isLegendary ? 3 : 2})</div>
                 ${availTraits.length ? `
-                  <select class="sel-trait" data-id="${s.id}" style="width:100%;margin-bottom:6px;background:#0b0f1e;color:#fff;border:1px solid var(--border-light);padding:5px;border-radius:3px;">
+                  <select class="sel-trait" data-id="${s.id}" style="width:100%;margin-bottom:6px;padding:5px;border-radius:5px;">
                     ${availTraits.map(tr => {
                       const fee = Math.round(tr.trainCost * era.I_era);
                       const wks = Math.max(2, Math.round(tr.trainWeeks * fastMult));
@@ -932,7 +1037,7 @@ function showStaffModal(activeTab = 'team') {
       ? `\n• Dự án hiện tại bị trễ thêm +${imp.projectDelayWeeks} tuần!`
       : '';
     const warnText = imp.isVeteran
-      ? `⚠ CẢNH BÁO SA THẢI NHÂN SỰ LÂU NĂM!\n${emp.name} đã gắn bó ${imp.tenure} năm.\nSa thải sẽ gây ra:\n• Toàn đội Hoang mang +${imp.anxietyGain}% (điểm lên chậm hơn, dễ sinh lỗi & tốn nhiều thời gian hơn)\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp nghỉ việc 80% lương tháng${delayWarn}\n\nBạn có chắc chắn muốn sa thải thay vì giữ lại đào tạo?`
+      ? `⚠ CẢNH BÁO SA THẢI NHÂN SỰ LÂU NĂM!\n${emp.name} đã gắn bó ${imp.tenure} năm.\nSa thải sẽ gây ra:\n• Toàn đội Hoang mang +${imp.anxietyGain}% (điểm lên chậm hơn, bàn Đào não nhiều Mảnh Tắc nghẽn Đỏ, dễ sinh lỗi)\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp nghỉ việc 80% lương tháng${delayWarn}\n\nBạn có chắc chắn muốn sa thải thay vì giữ lại đào tạo?`
       : `Sa thải ${emp.name} (Thâm niên ${imp.tenure} năm)?\n• Hoang mang nội bộ +${imp.anxietyGain}%\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp 50% lương tháng`;
 
     if (!confirm(warnText)) return;
@@ -995,14 +1100,16 @@ function showMarketModal() {
 function showFinanceModal() {
   const st = store.getState();
   const era = reviewSales.getCurrentEra();
+  const annualMult = sim.getAnnualInflationMult();
   const office = DATA_PACK.officeLevels[st.studio.officeLevel - 1];
 
   const salaries = st.staff.reduce((s, e) => s + sim.getStaffSalary(e), 0);
-  const rent = Math.round(office.baseRent * era.I_era);
+  const rent = Math.round(office.baseRent * era.I_era * annualMult);
   const staffUtility = st.staff.length * 180;
-  const utilities = Math.round(((office.baseUtilities ?? 300) + staffUtility) * era.I_era);
+  const utilities = Math.round(((office.baseUtilities ?? 300) + staffUtility) * era.I_era * annualMult);
   const loanMonthly = st.finance.loans.reduce((sum, l) => sum + (l.monthlyPayment || 0), 0);
   const fixedMonthly = salaries + rent + utilities + loanMonthly;
+  const inflationPct = Math.round((annualMult - 1) * 100);
 
   openModal('Tài chính, Chi phí Vận hành, Hợp đồng Gia công & Vay vốn', `
     <div class="alert-box info">
@@ -1012,9 +1119,9 @@ function showFinanceModal() {
         (≈ <b>${formatMoney(Math.round(fixedMonthly / 4))}/tuần</b>)
       </div>
       <div>
-        • Lương nhân sự (${st.staff.length} người): <b>${formatMoney(salaries)}</b><br/>
-        • Thuê mặt bằng (${office.name}): <b>${formatMoney(rent)}</b><br/>
-        • Điện nước, Mạng & Thiết bị (nền ${formatMoney(Math.round((office.baseUtilities ?? 300) * era.I_era))} + ${st.staff.length} nhân sự × ${formatMoney(Math.round(180 * era.I_era))}): <b style="color:var(--blue);">${formatMoney(utilities)}</b><br/>
+        • Lương nhân sự (${st.staff.length} người, tăng +5%/năm thâm niên & khi thăng bậc): <b>${formatMoney(salaries)}</b><br/>
+        • Thuê mặt bằng (${office.name}${inflationPct > 0 ? `, lạm phát +${inflationPct}%` : ''}): <b>${formatMoney(rent)}</b><br/>
+        • Điện nước, Mạng & Thiết bị (+2.5%/năm): <b style="color:var(--blue);">${formatMoney(utilities)}</b><br/>
         • Trả gốc & lãi vay (${st.finance.loans.length} khoản): <b>${formatMoney(loanMonthly)}</b>
       </div>
     </div>
@@ -1078,8 +1185,8 @@ function showHistoryModal() {
     <div class="card" style="margin-top:8px;">
       <h4>Năm ${h.year}</h4>
       ${h.results.map(r => `
-        <div style="padding:3px 0;border-bottom:1px solid #263152;">
-          <b>${r.category}:</b> <span style="color:${r.playerWon ? 'var(--gold)' : '#e2e8f0'}">${r.winnerTitle}</span> <i>(${r.winnerStudio})</i>
+        <div style="padding:3px 0;border-bottom:1px solid #e2e8f0;">
+          <b>${r.category}:</b> <span style="color:${r.playerWon ? 'var(--gold)' : '#1e293b'}">${r.winnerTitle}</span> <i>(${r.winnerStudio})</i>
         </div>
       `).join('')}
     </div>
@@ -1301,7 +1408,7 @@ bus.on('GOTY_NOMINATIONS', ({ year, nominations }) => {
         <h4>${nom.category} <span class="tag">Thưởng ${formatMoney(nom.prize)}</span></h4>
         <ul style="margin-left:18px;margin-top:4px;">
           ${nom.contenders.map(c => `
-            <li style="margin:3px 0;color:${c.isPlayer ? 'var(--gold)' : '#f1f5f9'}">
+            <li style="margin:3px 0;color:${c.isPlayer ? 'var(--gold)' : '#1e293b'}">
               <b>${c.name}</b> — <span>${c.studio}${c.isPlayer ? ' (Công ty của bạn)' : ''}</span> (Điểm chuẩn: <b>${c.score}</b>)
             </li>
           `).join('')}
@@ -1327,9 +1434,9 @@ bus.on('GOTY_CEREMONY', ({ year, results }) => {
       <thead><tr><th>Hạng mục</th><th>Game Thắng giải</th><th>Hãng phát triển</th><th>Các đề cử khác</th><th>Tiền thưởng</th></tr></thead>
       <tbody>
         ${results.map(r => `
-          <tr style="${r.playerWon ? 'background:rgba(251,191,36,0.16);' : ''}">
+          <tr style="${r.playerWon ? 'background:rgba(251,191,36,0.18);' : ''}">
             <td><b>${r.category}</b></td>
-            <td style="color:${r.playerWon ? 'var(--gold)' : '#f8fafc'};font-weight:700;">${r.winnerTitle}</td>
+            <td style="color:${r.playerWon ? 'var(--gold)' : '#0f172a'};font-weight:700;">${r.winnerTitle}</td>
             <td style="color:${r.playerWon ? 'var(--gold)' : 'var(--muted)'}">${r.winnerStudio}</td>
             <td><small style="color:var(--muted)">${r.runnerUps.join(' • ') || '—'}</small></td>
             <td style="color:var(--green)"><b>${r.prize ? formatMoney(r.prize) : '—'}</b></td>
