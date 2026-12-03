@@ -1,4 +1,4 @@
-// src/render/SpriteFactory.js
+// src/render/SpriteFactory.js (v2.3.1 — Đồng bộ kiểu tóc theo giới tính emp.gender)
 // Ma trận Pixel Art 32x32 chuẩn (mỗi dòng đúng 32 ký tự)
 
 const BASE_IDLE_32 = [
@@ -75,14 +75,9 @@ export class SpriteFactory {
     this.portraitCache = new Map();
   }
 
-  /**
-   * Trả về offscreen canvas 32x32 đã cache sẵn
-   * @param {Object} emp - Đối tượng nhân viên trong Store
-   * @param {'idle'|'type1'|'type2'|'tired'} frame - Khung hình animation
-   * @param {boolean} wearingVR - True nếu dự án hiện tại là nền tảng VR/XR
-   */
   getCharacterSprite(emp, frame, wearingVR = false) {
-    const key = `${emp.id}|${emp.department}|${frame}|${wearingVR ? 'vr' : 'flat'}`;
+    const genderKey = emp.gender || 'male';
+    const key = `${emp.id}|${emp.department}|${genderKey}|${frame}|${wearingVR ? 'vr' : 'flat'}`;
     if (this.cache.has(key)) return this.cache.get(key);
 
     const canvas = this._bakeCharacter(emp, frame, wearingVR);
@@ -90,12 +85,10 @@ export class SpriteFactory {
     return canvas;
   }
 
-  /**
-   * Cắt khung bán thân (24x24px: đầu, phụ kiện, kính VR, vai áo) làm ảnh chân dung sắc nét cho Modal
-   */
   getPortraitDataURL(emp, frame = 'idle', wearingVR = false) {
     if (!emp) return '';
-    const key = `p|${emp.id}|${emp.department}|${frame}|${wearingVR ? 'vr' : 'flat'}`;
+    const genderKey = emp.gender || 'male';
+    const key = `p|${emp.id}|${emp.department}|${genderKey}|${frame}|${wearingVR ? 'vr' : 'flat'}`;
     if (this.portraitCache.has(key)) return this.portraitCache.get(key);
 
     const fullSprite = this.getCharacterSprite(emp, frame, wearingVR);
@@ -118,19 +111,24 @@ export class SpriteFactory {
     const hash = hashString(emp.id + emp.name);
     const skin = SKIN_TONES[hash % SKIN_TONES.length];
     const hair = HAIR_TONES[(hash >> 3) % HAIR_TONES.length];
-    const hairStyle = (hash >> 6) % 3; // 0: ngắn chuẩn, 1: dựng cá tính, 2: tóc dài
-    const dept = DEPT_PALETTES[emp.department] || DEPT_PALETTES.engineering;
+    const isFemale = emp.gender === 'female';
 
+    // Nam: 0 (tóc ngắn chuẩn) hoặc 1 (tóc dựng cá tính); Nữ: 2 (tóc dài) hoặc 0 (tóc ngắn nữ tính)
+    const hairStyle = isFemale
+      ? (((hash >> 6) % 2 === 0) ? 2 : 0)
+      : ((hash >> 6) % 2);
+
+    const dept = DEPT_PALETTES[emp.department] || DEPT_PALETTES.engineering;
     const grid = BASE_IDLE_32.map(row => row.split(''));
 
-    // 1. Biến thể kiểu tóc (Procedural Hair Layer)
+    // 1. Biến thể kiểu tóc theo giới tính
     if (hairStyle === 1) {
       this._stampPixels(grid, [
         [12, 2, 'o'], [13, 2, 'o'], [17, 2, 'o'], [18, 2, 'o'],
         [11, 3, 'o'], [12, 3, 'H'], [13, 3, 'h'], [14, 3, 'o'], [16, 3, 'o'], [17, 3, 'H'], [18, 3, 'h'], [19, 3, 'o'],
         [12, 4, 'H'], [13, 4, 'H'], [17, 4, 'H'], [18, 4, 'H']
       ]);
-    } else if (hairStyle === 2) {
+    } else if (hairStyle === 2 && isFemale) {
       for (let y = 10; y <= 17; y++) {
         grid[y][7] = 'o';
         grid[y][8] = 'H';

@@ -1,4 +1,4 @@
-// src/main.js (v2.2 — Đặt tên Công ty đầu game + Tự dừng thời gian khi mở bất kỳ bảng nào)
+// src/main.js (v2.3 — Hiển thị chỉ số Hoang mang trên HUD/Nhân sự/Tạo Game + Giới tính & Thâm niên nhân sự)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -203,6 +203,10 @@ function getPlayModeLabel(modeId) {
   return DATA_PACK.playModesMap?.get(modeId || 'offline')?.name || 'Offline (Chơi đơn)';
 }
 
+function getGenderLabel(gender) {
+  return gender === 'female' ? 'Nữ' : 'Nam';
+}
+
 // ================= DOM & MODAL HELPERS =================
 const $ = (id) => document.getElementById(id);
 const modalOverlay = $('modal-overlay');
@@ -211,7 +215,6 @@ const modalBody = $('modal-body');
 
 let activePitchToken = 0;
 
-// Mở bất kỳ bảng nào đều tự động tạm dừng thời gian
 function openModal(title, html, lockClose = false) {
   store.getState().meta.pausedByModal = true;
   modalTitle.textContent = title;
@@ -220,7 +223,6 @@ function openModal(title, html, lockClose = false) {
   modalOverlay.classList.remove('hidden');
 }
 
-// Đóng bảng sẽ tự động chạy tiếp theo tốc độ đang chọn trước đó
 function closeModal() {
   activePitchToken++;
   modalOverlay.classList.add('hidden');
@@ -295,7 +297,19 @@ bus.on('TOAST', ({ text, kind }) => {
   setTimeout(() => el.remove(), 4500);
 });
 
-// ================= NÚT NOTE (ẤN VÀO MỚI HIỆN MODAL) =================
+// ================= CHỈ SỐ HOANG MANG TRÊN HUD & NÚT NOTE =================
+function ensureAnxietyBadge() {
+  if ($('hud-anxiety')) return $('hud-anxiety');
+  const repEl = $('hud-rep');
+  if (!repEl || !repEl.parentElement) return null;
+  const badge = document.createElement('span');
+  badge.id = 'hud-anxiety';
+  badge.className = repEl.className || 'hud-pill';
+  badge.style.cssText = 'margin-left:6px;font-weight:600;';
+  repEl.parentElement.insertBefore(badge, repEl.nextSibling);
+  return badge;
+}
+
 function ensureNoteButton() {
   if ($('btn-studio-note')) return $('btn-studio-note');
   const host = $('btn-history')?.parentElement || $('active-project-panel')?.parentElement || document.body;
@@ -353,6 +367,7 @@ function renderHUD() {
   const st = store.getState();
   const era = DATA_PACK.erasConfig.eras[st.clock.eraIndex];
   const office = DATA_PACK.officeLevels[st.studio.officeLevel - 1];
+  const anx = Math.round(st.studio.anxiety || 0);
 
   $('hud-era').textContent = era.name;
   $('hud-date').textContent = `Tháng ${st.clock.month} / Tuần ${st.clock.week} — Năm ${st.clock.year}`;
@@ -366,6 +381,15 @@ function renderHUD() {
   $('hud-rep').textContent = `Uy tín: ${st.studio.reputation}`;
   $('hud-trophies').textContent = `GOTY: ${st.studio.gotyTrophies}`;
   $('news-ticker').textContent = st.news;
+
+  const anxBadge = ensureAnxietyBadge();
+  if (anxBadge) {
+    anxBadge.textContent = `Hoang mang: ${anx}%`;
+    anxBadge.style.color = anx >= 40 ? '#f87171' : anx >= 15 ? '#fbbf24' : '#4ade80';
+    anxBadge.title = anx > 0
+      ? `Hiệu suất điểm -${Math.round(anx * 0.45)}% | Tỷ lệ Bug +${Math.round(anx * 0.8)}% | Thời gian game mới +${Math.round(anx * 0.3)}%`
+      : 'Nội bộ ổn định, không bị phạt năng suất.';
+  }
 
   const curSpeed = st.meta.speed;
   [0, 1, 2, 4].forEach(s => {
@@ -397,6 +421,7 @@ function renderHUD() {
         <span style="color:var(--purple)">Audio: ${p.points.audio}</span>
       </div>
       <div style="margin-top:5px;font-weight:600;color:${p.bugs > 15 ? 'var(--red)' : 'var(--green)'}">Bug tồn đọng: ${p.bugs}</div>
+      ${anx > 0 ? `<div style="margin-top:4px;font-size:12px;color:#f87171;">⚠ Nội bộ hoang mang ${anx}%: Điểm -${Math.round(anx * 0.45)}% • Bug +${Math.round(anx * 0.8)}%</div>` : ''}
     `;
   } else {
     pPanel.classList.add('hidden');
@@ -454,6 +479,8 @@ function showCreateProjectModal() {
   const year = st.clock.year;
   const era = DATA_PACK.erasConfig.eras[st.clock.eraIndex];
   const ownedPlats = st.studio.ownedDevKits.map(id => DATA_PACK.platformsMap.get(id));
+  const anx = st.studio.anxiety || 0;
+  const timeAnxietyMult = 1 + anx * 0.003;
 
   const calcDevCostAndWeeks = (scale, pids, mechId, modeId, isPort = false, primaryPlat = null) => {
     const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
@@ -463,11 +490,16 @@ function showCreateProjectModal() {
     const portMult = isPort ? (primaryPlat?.is_vr ? 0.55 : 0.35) : 1.0;
     const crossGenMult = 1 + Math.max(0, pids.length - 1) * 0.25;
     const cost = Math.round(baseCost * era.I_era * portMult * crossGenMult * mech.cost_mult * mode.cost_mult);
-    const weeks = Math.max(6, Math.round(rule.baseWeeks * portMult * crossGenMult * mech.time_mult * mode.time_mult));
+    const weeks = Math.max(6, Math.round(rule.baseWeeks * portMult * crossGenMult * mech.time_mult * mode.time_mult * timeAnxietyMult));
     return { cost, weeks, mech, mode };
   };
 
   const html = `
+    ${anx > 0 ? `
+      <div class="alert-box" style="margin-bottom:10px;">
+        ⚠ <b>Cảnh báo Tâm lý Nội bộ (Hoang mang ${Math.round(anx)}%):</b> Do vừa sa thải nhân sự, dự án mới sẽ bị kéo dài thêm <b>+${Math.round(anx * 0.3)}% thời gian</b>, tốc độ lên điểm <b>-${Math.round(anx * 0.45)}%</b> và dễ lỗi <b>+${Math.round(anx * 0.8)}% Bug</b>.
+      </div>
+    ` : ''}
     <div class="form-row">
       <div class="form-group">
         <label>Tên Game (tự đặt)</label>
@@ -682,6 +714,7 @@ function showStaffModal(activeTab = 'team') {
   const era = reviewSales.getCurrentEra();
   const office = DATA_PACK.officeLevels[st.studio.officeLevel - 1];
   const nextOffice = DATA_PACK.officeLevels[st.studio.officeLevel];
+  const anx = Math.round(st.studio.anxiety || 0);
 
   let content = `
     <div class="tabs">
@@ -689,6 +722,13 @@ function showStaffModal(activeTab = 'team') {
       <button class="px-btn ${activeTab === 'hire' ? 'active' : ''}" id="tab-hire">Tuyển dụng (${st.candidates.length})</button>
       ${nextOffice ? `<button class="px-btn accent" id="btn-up-office">⬆ Nâng cấp ${nextOffice.name} (${formatMoney(nextOffice.upgradeCost)})</button>` : ''}
     </div>
+    ${anx > 0 ? `
+      <div class="alert-box" style="margin-bottom:10px;">
+        ⚠ <b>Chỉ số Hoang mang Nội bộ: ${anx}%</b> (Giảm dần theo tuần) — Ảnh hưởng hiện tại:
+        Điểm lên chậm <b>-${Math.round(anx * 0.45)}%</b> • Dễ sinh Bug <b>+${Math.round(anx * 0.8)}%</b> • Thời gian game mới <b>+${Math.round(anx * 0.3)}%</b>.<br/>
+        <small>Mẹo: Đào tạo người cũ để giữ ổn định tâm lý nội bộ thay vì sa thải nhân sự gắn bó lâu năm (≥ 2 năm).</small>
+      </div>
+    ` : ''}
   `;
 
   if (activeTab === 'team') {
@@ -699,6 +739,7 @@ function showStaffModal(activeTab = 'team') {
       const availTraits = getTrainableTraitsForStaff(s);
       const certNames = s.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
       const fastMult = (s.traits || []).includes('fast_learner') ? 0.70 : 1.0;
+      const isVet = (s.yearsAtCompany || 0) >= 2;
 
       const trainingLabel = s.training
         ? (s.training.type === 'tech'
@@ -713,8 +754,9 @@ function showStaffModal(activeTab = 'team') {
           <div class="staff-card-top">
             <img class="pixel-portrait" src="${portrait}" alt="${s.name}" />
             <div style="flex:1;">
-              <h4 style="margin:0;">${s.name}</h4>
+              <h4 style="margin:0;">${s.name} <small style="color:var(--muted)">(${getGenderLabel(s.gender)})</small></h4>
               <span class="tag">${s.department.toUpperCase()} • Hạng ${s.rank}</span>
+              <span class="tag ${isVet ? 'ok' : ''}">Thâm niên: ${s.yearsAtCompany || 0} năm${isVet ? ' • Cốt cán' : ''}</span>
               <div>Lương: <b>${formatMoney(salary)}/th</b> | Cap: <b>${s.cap}</b></div>
             </div>
           </div>
@@ -758,7 +800,7 @@ function showStaffModal(activeTab = 'team') {
                 <button class="px-btn btn-workshop" data-id="${s.id}">Luyện kỹ năng +5 (${formatMoney(1200 * era.I_era)} • ${Math.max(1, Math.round(2 * fastMult))} tuần)</button>
                 <button class="px-btn btn-master" data-id="${s.id}">Masterclass +12 Cap (${formatMoney(22000 * era.I_era)} • ${Math.max(3, Math.round(8 * fastMult))} tuần)</button>
                 ${st.staff.length > 1
-                  ? `<button class="px-btn danger btn-fire" data-id="${s.id}" data-name="${s.name}" style="margin-top:2px;">🚪 Sa thải nhân viên</button>`
+                  ? `<button class="px-btn danger btn-fire" data-id="${s.id}" style="margin-top:2px;">🚪 Sa thải nhân viên</button>`
                   : ''}
               </div>
             `}
@@ -774,7 +816,7 @@ function showStaffModal(activeTab = 'team') {
           <div class="staff-card-top">
             <img class="pixel-portrait" src="${portrait}" alt="${c.name}" />
             <div>
-              <h4 style="margin:0;">${c.name}</h4>
+              <h4 style="margin:0;">${c.name} <small style="color:var(--muted)">(${getGenderLabel(c.gender)})</small></h4>
               <span class="tag">${c.department.toUpperCase()} • Hạng ${c.rank}</span>
               <div>Phí ký HĐ: <b>${formatMoney(c.signingBonus)}</b></div>
             </div>
@@ -840,7 +882,17 @@ function showStaffModal(activeTab = 'team') {
 
   modalBody.querySelectorAll('.btn-fire').forEach(btn => btn.addEventListener('click', () => {
     sfx.playClickUI();
-    if (!confirm(`Sa thải ${btn.dataset.name}? (Trợ cấp 50% lương tháng & giảm 5% Hài lòng tập thể)`)) return;
+    const emp = st.staff.find(x => x.id === btn.dataset.id);
+    if (!emp) return;
+    const imp = sim.getFireImpactPreview(emp);
+    const delayWarn = (st.activeProject && imp.projectDelayWeeks > 0)
+      ? `\n• Dự án hiện tại bị trễ thêm +${imp.projectDelayWeeks} tuần!`
+      : '';
+    const warnText = imp.isVeteran
+      ? `⚠ CẢNH BÁO SA THẢI NHÂN SỰ LÂU NĂM!\n${emp.name} đã gắn bó ${imp.tenure} năm.\nSa thải sẽ gây ra:\n• Toàn đội Hoang mang +${imp.anxietyGain}% (lên điểm chậm hơn, dễ phát sinh Bug & tốn nhiều thời gian hơn)\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp nghỉ việc 80% lương tháng${delayWarn}\n\nBạn có chắc chắn muốn sa thải thay vì giữ lại đào tạo?`
+      : `Sa thải ${emp.name} (Thâm niên ${imp.tenure} năm)?\n• Hoang mang nội bộ +${imp.anxietyGain}%\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp 50% lương tháng`;
+
+    if (!confirm(warnText)) return;
     const r = sim.fireStaff(btn.dataset.id);
     if (!r.ok) bus.emit('TOAST', { text: r.msg, kind: 'warn' });
     showStaffModal('team');

@@ -1,11 +1,9 @@
-// src/engine/ProjectEngine.js (v2.1 — Kiểm tra điều kiện Cơ chế theo Năm/Quy mô + Chế độ Offline/LAN/Online/Hybrid)
+// src/engine/ProjectEngine.js (v2.3 — Tác động của Hoang mang nội bộ: Chậm điểm, Tăng Bug, Kéo dài thời gian)
 export const HEADCOUNT_RULES = {
-  indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500 },
-  aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000 },
-  aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 55000 }
+  indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1 },
+  aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000, order: 2 },
+  aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 55000, order: 3 }
 };
-
-const SCALE_ORDER = { indie: 1, aa: 2, aaa: 3 };
 
 const RANK_OUTPUT_MULT = {
   F: 0.28,
@@ -37,36 +35,56 @@ export class ProjectEngine {
     this.bus.emit('LOG_UPDATED', state.logs);
   }
 
-  validateProjectStart(scale, platformIds, mechanicName = null, networkModeId = 'offline') {
+  _resolveMechanic(mechanicIdOrName) {
+    if (!mechanicIdOrName) return this.data.combosConfig.mechanics[0];
+    return this.data.mechanicsMap.get(mechanicIdOrName) ||
+      this.data.combosConfig.mechanics.find(m => m.name === mechanicIdOrName) ||
+      this.data.combosConfig.mechanics[0];
+  }
+
+  _resolvePlayMode(modeId) {
+    return this.data.playModesMap.get(modeId || 'offline') || this.data.playModes[0];
+  }
+
+  validateProjectStart(scale, platformIds, mechanicId = null, playModeId = 'offline', genreId = null) {
     const state = this.store.getState();
     const year = state.clock.year;
-    const rule = HEADCOUNT_RULES[scale];
+    const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
     const activeStaff = state.staff.filter(s => !s.training);
     const errors = [];
 
     if (!platformIds.length) errors.push('Phải chọn ít nhất 1 hệ máy.');
 
-    // 1. Kiểm tra chế độ kết nối (Offline / LAN / Online / Hybrid)
-    const netObj = this.data.networkModesMap?.get(networkModeId);
-    if (netObj && year < netObj.unlock_year) {
-      errors.push(`Chế độ [${netObj.name}] chỉ mở khóa từ năm ${netObj.unlock_year} (sau khi hạ tầng mạng/Internet phổ biến).`);
-    }
-
-    // 2. Kiểm tra cơ chế gameplay theo năm, quy mô & mạng
-    const mechObj = mechanicName ? this.data.mechanicsMap?.get(mechanicName) : null;
-    if (mechObj) {
-      if (year < mechObj.unlock_year) {
-        errors.push(`Cơ chế [${mechObj.name}] yêu cầu kỹ thuật/dung lượng từ năm ${mechObj.unlock_year} trở đi.`);
-      }
-      if ((SCALE_ORDER[scale] || 1) < (SCALE_ORDER[mechObj.min_scale] || 1)) {
-        errors.push(`Cơ chế [${mechObj.name}] yêu cầu quy mô dự án tối thiểu từ ${mechObj.min_scale.toUpperCase()} trở lên.`);
-      }
-      if (mechObj.req_network && !mechObj.req_network.includes(networkModeId)) {
-        errors.push(`Cơ chế [${mechObj.name}] bắt buộc chạy ở chế độ Online hoặc Hybrid.`);
+    if (genreId) {
+      const genreObj = this.data.genresMap.get(genreId);
+      if (genreObj?.unlock_year && year < genreObj.unlock_year) {
+        errors.push(`Thể loại "${genreObj.name}" chỉ khả dụng từ năm ${genreObj.unlock_year} (Hiện tại: ${year}).`);
       }
     }
 
-    // 3. Kiểm tra Dev Kit & Chứng chỉ nhân sự cho từng hệ máy
+    const playMode = this._resolvePlayMode(playModeId);
+    if (year < playMode.unlock_year) {
+      errors.push(`Chế độ "${playMode.name}" chưa khả dụng (Chỉ mở từ năm ${playMode.unlock_year} khi hạ tầng mạng xuất hiện).`);
+    }
+
+    if (mechanicId) {
+      const mech = this._resolveMechanic(mechanicId);
+      if (year < mech.unlock_year) {
+        errors.push(`Cơ chế "${mech.name}" chưa thể làm năm ${year} (Cần tối thiểu năm ${mech.unlock_year} để đủ phần cứng & dung lượng).`);
+      }
+      const minScaleRule = HEADCOUNT_RULES[mech.min_scale] || HEADCOUNT_RULES.indie;
+      if (rule.order < minScaleRule.order) {
+        errors.push(`Cơ chế "${mech.name}" yêu cầu quy mô tối thiểu ${mech.min_scale.toUpperCase()} (Hiện chọn: ${scale.toUpperCase()}).`);
+      }
+      if (mech.req_tech) {
+        const hasTech = activeStaff.some(s => s.certifiedTechs.includes(mech.req_tech));
+        if (!hasTech) {
+          const techName = this.data.techMap.get(mech.req_tech)?.name || mech.req_tech;
+          errors.push(`Cơ chế "${mech.name}" cần ít nhất 1 nhân sự có chứng chỉ [${techName}].`);
+        }
+      }
+    }
+
     for (const pid of platformIds) {
       const plat = this.data.platformsMap.get(pid);
       if (!state.studio.ownedDevKits.includes(pid)) {
@@ -98,18 +116,21 @@ export class ProjectEngine {
     return { ok: errors.length === 0, errors };
   }
 
-  startProject({ title, scale, theme, genre, mechanic, networkMode = 'offline', platformIds, isPortFrom = null }) {
+  startProject({ title, scale, theme, genre, mechanic, mechanicId = null, playMode = 'offline', platformIds, isPortFrom = null }) {
     const state = this.store.getState();
     const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
     const era = this.data.erasConfig.eras[state.clock.eraIndex];
     const primaryPlat = this.data.platformsMap.get(platformIds[0]);
-    const mechObj = this.data.mechanicsMap?.get(mechanic) || { costMult: 1.0, timeMult: 1.0 };
-    const netObj = this.data.networkModesMap?.get(networkMode) || { id: 'offline', name: 'Offline', costMult: 1.0, timeMult: 1.0, audienceMult: 1.0, extraWeeks: 0 };
+
+    const mechObj = this._resolveMechanic(mechanicId || mechanic);
+    const modeObj = this._resolvePlayMode(playMode);
+    const anx = state.studio.anxiety || 0;
+    const timeAnxietyMult = 1 + anx * 0.003; // Tối đa +30% thời gian khi hoang mang 100%
 
     const portMult = isPortFrom ? (primaryPlat?.is_vr ? 0.55 : 0.35) : 1.0;
     const crossGenMult = 1 + Math.max(0, platformIds.length - 1) * 0.25;
     const baseDevCost = rule.baseDevCost ?? 1500;
-    const devCost = Math.round(baseDevCost * era.I_era * portMult * crossGenMult * (mechObj.costMult || 1.0) * (netObj.costMult || 1.0));
+    const devCost = Math.round(baseDevCost * era.I_era * portMult * crossGenMult * mechObj.cost_mult * modeObj.cost_mult);
 
     if (state.finance.cash < devCost) {
       this.bus.emit('TOAST', {
@@ -120,7 +141,7 @@ export class ProjectEngine {
     }
 
     state.finance.cash -= devCost;
-    const totalWeeks = Math.max(6, Math.round(rule.baseWeeks * portMult * crossGenMult * (mechObj.timeMult || 1.0) * (netObj.timeMult || 1.0)));
+    const totalWeeks = Math.max(6, Math.round(rule.baseWeeks * portMult * crossGenMult * mechObj.time_mult * modeObj.time_mult * timeAnxietyMult));
 
     const countTrait = (id) => Math.min(2, state.staff.filter(s => (s.traits || []).includes(id)).length);
     const initSC = Number((countTrait('sound_wizard') * 0.25 + countTrait('narrative_architect') * 0.30).toFixed(2));
@@ -135,8 +156,9 @@ export class ProjectEngine {
       scale,
       theme,
       genre,
-      mechanic,
-      networkMode: netObj.id,
+      mechanic: mechObj.name,
+      mechanicId: mechObj.id,
+      playMode: modeObj.id,
       platformIds,
       isPortFrom,
       devCost,
@@ -150,21 +172,22 @@ export class ProjectEngine {
       bugs: 0,
       hype: Math.min(60, Math.round(Math.log10(1 + state.studio.fans) * 8) + bonusHype),
       pitchMods: { PW: 0, TB: initTB, SC: initSC, GP: initGP },
-      audienceMult: netObj.audienceMult || 1.0,
+      audienceMult: modeObj.audience_mult,
       vrComfortDelta: initVRComfort,
       easterEgg: false,
       banGotyFromEra5: false,
       lockArtAward: false,
-      extraWeeks: netObj.extraWeeks || 0,
+      extraWeeks: modeObj.extra_weeks || 0,
       triggeredMilestones: [],
       usedPitchIds: [],
       currentPitchCardId: null,
       startYear: state.clock.year
     };
 
-    this.addNote(`Khởi tạo "${state.activeProject.title}" (${scale.toUpperCase()} • ${netObj.name}, ${totalWeeks} tuần, phí SX -$${devCost.toLocaleString()}).`, 'info');
+    const anxNote = anx > 0 ? ` • Hoang mang ${Math.round(anx)}% làm kéo dài tiến độ!` : '';
+    this.addNote(`Khởi tạo "${state.activeProject.title}" (${scale.toUpperCase()} • ${modeObj.name} • ${mechObj.name}, ${totalWeeks} tuần, phí SX -$${devCost.toLocaleString()}).${anxNote}`, anx >= 25 ? 'warn' : 'info');
     this.bus.emit('TOAST', {
-      text: `Bắt đầu làm "${state.activeProject.title}" (${netObj.name} • ${totalWeeks} tuần • -$${devCost.toLocaleString()})!`,
+      text: `Bắt đầu làm "${state.activeProject.title}" (${totalWeeks} tuần • Phí SX -$${devCost.toLocaleString()})!`,
       kind: 'good'
     });
     this.bus.emit('STATE_CHANGED', state);
@@ -212,6 +235,13 @@ export class ProjectEngine {
     if (!Array.isArray(proj.usedPitchIds)) proj.usedPitchIds = [];
 
     const primaryPlat = this.data.platformsMap.get(proj.platformIds[0]);
+    const modeObj = this._resolvePlayMode(proj.playMode);
+
+    // Ảnh hưởng trực tiếp từ chỉ số Hoang mang nội bộ (0 - 100%)
+    const anx = state.studio.anxiety || 0;
+    const kAnxiety = Math.max(0.55, 1 - anx * 0.0045); // Giảm tới 45% tốc độ lên điểm
+    const bugAnxietyMult = 1 + anx * 0.008;            // Tăng tới +80% tỷ lệ sinh Bug
+
     let weeklyCode = 0;
     let optSum = 0;
     let engCount = 0;
@@ -237,25 +267,25 @@ export class ProjectEngine {
 
       if (proj.isPolishMode) {
         if (emp.department === 'qa') {
-          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 4.5) * kStamina * qaFixMult));
+          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 4.5) * kStamina * qaFixMult * kAnxiety));
           if (proj.bugs > 0) {
             proj.bugs = Math.max(0, proj.bugs - fixed);
             this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
           }
         } else if (emp.department === 'engineering') {
-          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.opt) / 6) * kStamina * qaFixMult));
+          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.opt) / 6) * kStamina * qaFixMult * kAnxiety));
           if (proj.bugs > 0) {
             proj.bugs = Math.max(0, proj.bugs - fixed);
             this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
           } else {
-            const polishCode = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats.code) * 0.35 * kMorale * codeMult));
+            const polishCode = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats.code) * 0.35 * kMorale * codeMult * kAnxiety));
             proj.points.code += polishCode;
             this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'code', amount: polishCode });
           }
         } else {
           const pillar = emp.department;
           const pMult = pillar === 'art' ? artMult : pillar === 'design' ? designMult : pillar === 'audio' ? audioMult : 1.0;
-          const bonus = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats[pillar]) * 0.4 * kMorale * kStamina * pMult));
+          const bonus = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats[pillar]) * 0.4 * kMorale * kStamina * pMult * kAnxiety));
           proj.points[pillar] += bonus;
           this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: pillar, amount: bonus });
         }
@@ -269,21 +299,21 @@ export class ProjectEngine {
 
       if (emp.department === 'engineering') {
         pillar = 'code';
-        delta = this._getSkillOutput(emp, emp.stats.code) * kMorale * kStamina * kTech * codeMult;
+        delta = this._getSkillOutput(emp, emp.stats.code) * kMorale * kStamina * kTech * codeMult * kAnxiety;
         weeklyCode += delta;
         optSum += emp.stats.opt;
         engCount++;
       } else if (emp.department === 'art') {
         pillar = 'art';
-        delta = this._getSkillOutput(emp, emp.stats.art) * kMorale * kStamina * kTech * artMult;
+        delta = this._getSkillOutput(emp, emp.stats.art) * kMorale * kStamina * kTech * artMult * kAnxiety;
       } else if (emp.department === 'design') {
         pillar = 'design';
-        delta = this._getSkillOutput(emp, emp.stats.design) * kMorale * kStamina * designMult;
+        delta = this._getSkillOutput(emp, emp.stats.design) * kMorale * kStamina * designMult * kAnxiety;
       } else if (emp.department === 'audio') {
         pillar = 'audio';
-        delta = this._getSkillOutput(emp, emp.stats.audio) * kMorale * kStamina * audioMult;
+        delta = this._getSkillOutput(emp, emp.stats.audio) * kMorale * kStamina * audioMult * kAnxiety;
       } else if (emp.department === 'qa') {
-        const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 6) * kStamina * qaFixMult));
+        const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 6) * kStamina * qaFixMult * kAnxiety));
         if (proj.bugs > 0) {
           proj.bugs = Math.max(0, proj.bugs - fixed);
           this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
@@ -297,10 +327,10 @@ export class ProjectEngine {
         proj.points[pillar] += val;
 
         if (emp.stats.design > 24 && pillar !== 'design') {
-          proj.points.design += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.design) * 0.14 * kMorale * designMult));
+          proj.points.design += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.design) * 0.14 * kMorale * designMult * kAnxiety));
         }
         if (emp.stats.audio > 18 && pillar !== 'audio') {
-          proj.points.audio += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.audio) * 0.12 * kMorale * audioMult));
+          proj.points.audio += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.audio) * 0.12 * kMorale * audioMult * kAnxiety));
         }
         emp.stamina = Math.max(10, emp.stamina - Math.max(1, Math.round(3 * staminaDrainMult)));
         this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: pillar, amount: val });
@@ -311,8 +341,7 @@ export class ProjectEngine {
       const avgOpt = engCount > 0 ? optSum / engCount : 25;
       const cleanCoderBonus = state.staff.some(s => !s.training && (s.traits || []).includes('clean_coder')) ? 0.72 : 1.0;
       const optMasterBonus = (primaryPlat.dev_difficulty >= 1.3 && state.staff.some(s => !s.training && (s.traits || []).includes('opt_master'))) ? 0.80 : 1.0;
-      const netBugMult = (proj.networkMode === 'online' || proj.networkMode === 'hybrid') ? 1.15 : 1.0;
-      const newBugs = Math.max(0, Math.round((weeklyCode / 12) * (1.35 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus * optMasterBonus * netBugMult));
+      const newBugs = Math.max(0, Math.round((weeklyCode / 12) * (1.35 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus * optMasterBonus * (modeObj.bug_mult || 1.0) * bugAnxietyMult));
       proj.bugs += newBugs;
     }
 
@@ -323,9 +352,13 @@ export class ProjectEngine {
         const chosen = working[Math.floor(Math.random() * working.length)];
         const hasCreativeChosen = (chosen.traits || []).includes('creative');
         const roll = Math.random();
-        const kind = hasCreativeChosen && roll < 0.65
-          ? (roll < 0.35 ? 'idea_yellow' : 'art_pink')
-          : roll < 0.35 ? 'idea_yellow' : roll < 0.65 ? 'tech_blue' : roll < 0.85 ? 'art_pink' : 'red_crisis';
+        // Khi Hoang mang >= 30%, tăng tỷ lệ xuất hiện cảnh báo khủng hoảng đỏ
+        const crisisThreshold = anx >= 30 ? 0.72 : 0.85;
+        const kind = roll >= crisisThreshold
+          ? 'red_crisis'
+          : hasCreativeChosen && roll < 0.65
+            ? (roll < 0.35 ? 'idea_yellow' : 'art_pink')
+            : roll < 0.35 ? 'idea_yellow' : roll < 0.65 ? 'tech_blue' : 'art_pink';
         this.bus.emit('IDEA_BUBBLE_SPAWNED', { id: `bub_${Date.now()}_${Math.random()}`, deskSlot: chosen.deskSlot, kind, eraT: currentEra.T_era });
       }
     }

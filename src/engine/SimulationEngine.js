@@ -1,15 +1,19 @@
-// src/engine/SimulationEngine.js (v2.2 — Thông báo tổng hợp mỗi khi có nội dung/công nghệ/hệ máy mới đầu năm)
+// src/engine/SimulationEngine.js (v2.3 — Hệ thống Hoang mang khi sa thải người lâu năm + Giới tính nhân sự)
 const LAST_NAMES = [
   'Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ',
   'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý', 'Tạ', 'Trương'
 ];
 
-const GIVEN_NAMES = [
-  'Tuấn Anh', 'Hoàng Nam', 'Thảo Vy', 'Quốc Bảo', 'Ngọc Hân', 'Gia Huy',
-  'Minh Thư', 'Đức Mạnh', 'Khánh Linh', 'Thanh Tùng', 'Hải Đăng', 'Phương Anh',
-  'Nhật Minh', 'Bảo Trâm', 'Trung Kiên', 'Tường Vi', 'Anh Khoa', 'Yến Nhi',
-  'Quang Vinh', 'Kim Ngân', 'Trọng Nghĩa', 'Hồng Nhung', 'Việt Hoàng', 'Cẩm Tú',
-  'Phúc Thịnh', 'Diệu Linh', 'Thành Đạt', 'Lan Anh', 'Mạnh Hùng', 'Bích Ngọc'
+const MALE_GIVEN_NAMES = [
+  'Tuấn Anh', 'Hoàng Nam', 'Quốc Bảo', 'Gia Huy', 'Đức Mạnh', 'Thanh Tùng',
+  'Hải Đăng', 'Nhật Minh', 'Trung Kiên', 'Anh Khoa', 'Quang Vinh',
+  'Trọng Nghĩa', 'Việt Hoàng', 'Phúc Thịnh', 'Thành Đạt', 'Mạnh Hùng'
+];
+
+const FEMALE_GIVEN_NAMES = [
+  'Thảo Vy', 'Ngọc Hân', 'Minh Thư', 'Khánh Linh', 'Phương Anh', 'Bảo Trâm',
+  'Tường Vi', 'Yến Nhi', 'Kim Ngân', 'Hồng Nhung', 'Cẩm Tú', 'Diệu Linh',
+  'Lan Anh', 'Bích Ngọc'
 ];
 
 const RANK_TRAIT_CHANCE = {
@@ -44,6 +48,16 @@ export class SimulationEngine {
     return Math.round(base * era.I_era * (1 + techBonus + yearBonus) * emp.salaryMult);
   }
 
+  // Dự tính mức độ ảnh hưởng khi sa thải nhân viên theo thâm niên
+  getFireImpactPreview(emp) {
+    const tenure = Math.max(0, emp?.yearsAtCompany || 0);
+    const isVeteran = tenure >= 2;
+    const anxietyGain = isVeteran ? Math.min(60, 12 + tenure * 8) : 5;
+    const moraleDrop = isVeteran ? Math.min(35, 8 + tenure * 4) : 5;
+    const projectDelayWeeks = isVeteran ? Math.min(4, Math.floor(tenure / 2)) : 0;
+    return { tenure, isVeteran, anxietyGain, moraleDrop, projectDelayWeeks };
+  }
+
   stepWeek() {
     const state = this.store.getState();
     const c = state.clock;
@@ -62,11 +76,18 @@ export class SimulationEngine {
       }
       this._onNewMonth();
       if (enteredNewYear) {
-        const announced = this.market.announceNewYearUpdates(c.year);
+        const announced = this.market.announceNewYearPlatforms(c.year);
         if (announced) {
           state.meta.pausedByModal = true;
         }
       }
+    }
+
+    // Giảm dần chỉ số Hoang mang theo từng tuần
+    if ((state.studio.anxiety || 0) > 0) {
+      const inspirerCount = state.staff.filter(s => !s.training && (s.traits || []).includes('team_inspirer')).length;
+      const weeklyDecay = 1.5 + inspirerCount * 0.5;
+      state.studio.anxiety = Math.max(0, Number((state.studio.anxiety - weeklyDecay).toFixed(1)));
     }
 
     for (const s of state.staff) {
@@ -261,19 +282,21 @@ export class SimulationEngine {
     return [pool[Math.floor(Math.random() * pool.length)].id];
   }
 
-  _generateUniqueName(usedNames) {
+  _generateUniqueIdentity(usedNames) {
     for (let tries = 0; tries < 40; tries++) {
+      const gender = Math.random() < 0.55 ? 'male' : 'female';
+      const givenPool = gender === 'male' ? MALE_GIVEN_NAMES : FEMALE_GIVEN_NAMES;
       const last = LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)];
-      const given = GIVEN_NAMES[Math.floor(Math.random() * GIVEN_NAMES.length)];
+      const given = givenPool[Math.floor(Math.random() * givenPool.length)];
       const fullName = `${last} ${given}`;
       if (!usedNames.has(fullName)) {
         usedNames.add(fullName);
-        return fullName;
+        return { name: fullName, gender };
       }
     }
-    const fallback = `${LAST_NAMES[0]} ${GIVEN_NAMES[0]} #${usedNames.size + 1}`;
+    const fallback = `${LAST_NAMES[0]} ${MALE_GIVEN_NAMES[0]} #${usedNames.size + 1}`;
     usedNames.add(fallback);
-    return fallback;
+    return { name: fallback, gender: 'male' };
   }
 
   refreshCandidates() {
@@ -293,12 +316,14 @@ export class SimulationEngine {
     if (availLegends.length && Math.random() < 0.35) {
       const leg = availLegends[Math.floor(Math.random() * availLegends.length)];
       const cfg = this.data.rankConfig[leg.rank];
+      const legGender = (leg.id === 'leg_linh_art' || leg.id === 'leg_elena_shader') ? 'female' : 'male';
       usedNames.add(leg.name);
       list.push({
         id: `cand_leg_${leg.id}_${Date.now()}`,
         legendaryId: leg.id,
         isLegendary: true,
         name: leg.name,
+        gender: legGender,
         department: leg.department,
         rank: leg.rank,
         cap: leg.cap,
@@ -323,12 +348,14 @@ export class SimulationEngine {
       );
       const certified = unlockedTechs.length ? [unlockedTechs[unlockedTechs.length - 1].id] : [];
       const isScarce = (rank === 'S' && unlockedTechs.some(t => year - t.unlock_year <= 1));
+      const identity = this._generateUniqueIdentity(usedNames);
 
       list.push({
         id: `cand_${Date.now()}_${i}`,
         legendaryId: null,
         isLegendary: false,
-        name: this._generateUniqueName(usedNames),
+        name: identity.name,
+        gender: identity.gender,
         department: dept,
         rank,
         cap: cfg.cap,
@@ -371,6 +398,7 @@ export class SimulationEngine {
       legendaryId: cand.legendaryId || null,
       isLegendary: !!cand.isLegendary,
       name: cand.name,
+      gender: cand.gender || 'male',
       department: cand.department,
       rank: cand.rank,
       stats: cand.stats,
@@ -403,16 +431,32 @@ export class SimulationEngine {
     if (idx === -1) return { ok: false, msg: 'Không tìm thấy nhân viên.' };
 
     const emp = state.staff[idx];
-    const severance = state.finance.cash > 0 ? Math.round(this.getStaffSalary(emp) * 0.5) : 0;
+    const impact = this.getFireImpactPreview(emp);
+    const severance = state.finance.cash > 0 ? Math.round(this.getStaffSalary(emp) * (impact.isVeteran ? 0.8 : 0.5)) : 0;
+
     state.finance.cash -= severance;
     state.staff.splice(idx, 1);
 
+    // Tăng chỉ số Hoang mang nội bộ & trừ Morale toàn đội
+    state.studio.anxiety = Math.min(100, Number(((state.studio.anxiety || 0) + impact.anxietyGain).toFixed(1)));
     for (const s of state.staff) {
-      s.morale = Math.max(15, s.morale - 5);
+      s.morale = Math.max(10, s.morale - impact.moraleDrop);
+    }
+
+    // Nếu đang có dự án và sa thải người lâu năm -> làm trễ tiến độ dự án hiện tại
+    let delayNote = '';
+    if (state.activeProject && impact.projectDelayWeeks > 0) {
+      state.activeProject.totalWeeks += impact.projectDelayWeeks;
+      delayNote = ` Dự án "${state.activeProject.title}" bị trễ +${impact.projectDelayWeeks} tuần!`;
     }
 
     const sevNote = severance > 0 ? ` (Trợ cấp -$${severance.toLocaleString()})` : '';
-    this.bus.emit('TOAST', { text: `Đã sa thải ${emp.name}${sevNote}. Morale đội ngũ -5%.`, kind: 'warn' });
+    const msg = impact.isVeteran
+      ? `Sa thải nhân sự lâu năm ${emp.name} (${impact.tenure} năm)${sevNote}! Toàn đội hoang mang +${impact.anxietyGain}% (Tổng: ${Math.round(state.studio.anxiety)}%), Morale -${impact.moraleDrop}%.${delayNote}`
+      : `Đã sa thải ${emp.name}${sevNote}. Hoang mang +${impact.anxietyGain}%, Morale -${impact.moraleDrop}%.`;
+
+    this.project.addNote(msg, 'warn');
+    this.bus.emit('TOAST', { text: msg, kind: 'warn' });
     this.bus.emit('STATE_CHANGED', state);
     return { ok: true };
   }
@@ -470,11 +514,14 @@ export class SimulationEngine {
     const state = this.store.getState();
     if (!state.activeContracts.length) return;
     const ct = state.activeContracts[0];
+    const anx = state.studio.anxiety || 0;
+    const kAnxiety = Math.max(0.55, 1 - anx * 0.0045);
+
     const teamPower = state.staff
       .filter(s => !s.training)
       .reduce((sum, s) => {
         const algoBoost = (s.traits || []).includes('algo_genius') ? 1.15 : 1.0;
-        return sum + (s.stats.code + s.stats.art + s.stats.design) * 0.45 * algoBoost;
+        return sum + (s.stats.code + s.stats.art + s.stats.design) * 0.45 * algoBoost * kAnxiety;
       }, 0);
     ct.progress += Math.round(teamPower);
     ct.weeksLeft--;

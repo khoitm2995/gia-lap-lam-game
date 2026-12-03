@@ -1,5 +1,24 @@
-// src/core/Core.js (v2.2 — Trạng thái đặt tên công ty studioNamed + Mặc định 1 hệ máy atari_2600)
+// src/core/Core.js (v2.3 — Khôi Nam 1 chứng chỉ, 2 nhân sự đầu roll trait 1/6, thêm chỉ số Hoang mang anxiety)
 const SAVE_KEY = 'game_studio_sim_v1_save';
+
+const INITIAL_RANK_TRAIT_CHANCE = {
+  F: 1 / 7,
+  E: 1 / 6,
+  D: 1 / 5,
+  C: 1 / 4,
+  B: 1 / 3,
+  A: 1 / 2,
+  S: 1.0
+};
+
+function rollStarterTraits(dept, rank, traitsConfig) {
+  if (!Array.isArray(traitsConfig) || !traitsConfig.length) return [];
+  const chance = INITIAL_RANK_TRAIT_CHANCE[rank] ?? (1 / 6);
+  if (Math.random() >= chance) return [];
+  const pool = traitsConfig.filter(tr => !tr.departments || tr.departments.includes(dept));
+  if (!pool.length) return [];
+  return [pool[Math.floor(Math.random() * pool.length)].id];
+}
 
 export class EventBus {
   constructor() {
@@ -26,10 +45,12 @@ export class EventBus {
 }
 
 export function createInitialState(difficulty = 'normal', dataPack) {
-  const cash = dataPack.erasConfig.starting_cash[difficulty] || 30000;
+  const cash = dataPack?.erasConfig?.starting_cash?.[difficulty] || 30000;
+  const traitsCfg = dataPack?.traitsConfig || [];
+
   return {
     meta: {
-      version: '2.2.0',
+      version: '2.3.0',
       difficulty,
       speed: 0,
       pausedByModal: false,
@@ -43,6 +64,7 @@ export function createInitialState(difficulty = 'normal', dataPack) {
       fans: 120,
       reputation: 15,
       gotyTrophies: 0,
+      anxiety: 0,
       ownedDevKits: ['atari_2600'],
       discoveredCombos: {},
       lastThemeGenre: null,
@@ -62,14 +84,15 @@ export function createInitialState(difficulty = 'normal', dataPack) {
       {
         id: 'emp_khoi',
         name: 'Khôi',
+        gender: 'male',
         department: 'engineering',
         rank: 'E',
         stats: { code: 34, opt: 30, art: 12, design: 24, audio: 10, qa: 18 },
         cap: 50,
         morale: 85,
         stamina: 100,
-        traits: ['clean_coder'],
-        certifiedTechs: ['code_asm_6502', 'code_basic'],
+        traits: rollStarterTraits('engineering', 'E', traitsCfg),
+        certifiedTechs: ['code_asm_6502'],
         yearsAtCompany: 1,
         salaryMult: 1.0,
         bondUntilYear: 0,
@@ -79,13 +102,14 @@ export function createInitialState(difficulty = 'normal', dataPack) {
       {
         id: 'emp_mai',
         name: 'Mai',
+        gender: 'female',
         department: 'art',
         rank: 'E',
         stats: { code: 10, opt: 15, art: 35, design: 28, audio: 22, qa: 16 },
         cap: 50,
         morale: 88,
         stamina: 100,
-        traits: ['creative'],
+        traits: rollStarterTraits('art', 'E', traitsCfg),
         certifiedTechs: ['gfx_2bit_vector'],
         yearsAtCompany: 1,
         salaryMult: 1.0,
@@ -130,6 +154,13 @@ export class Store {
       ? Boolean(raw.meta.studioNamed)
       : (isFromStorage && Boolean(raw?.studio?.name));
 
+    const staffList = Array.isArray(raw?.staff) && raw.staff.length ? raw.staff : base.staff;
+    const normalizedStaff = staffList.map(s => ({
+      ...s,
+      gender: s.gender || (s.id === 'emp_khoi' ? 'male' : s.id === 'emp_mai' ? 'female' : 'male'),
+      traits: Array.isArray(s.traits) ? s.traits : []
+    }));
+
     return {
       ...base,
       ...(raw || {}),
@@ -141,10 +172,14 @@ export class Store {
         studioNamed
       },
       clock: { ...base.clock, ...(raw?.clock || {}) },
-      studio: { ...base.studio, ...(raw?.studio || {}) },
+      studio: {
+        ...base.studio,
+        ...(raw?.studio || {}),
+        anxiety: Math.max(0, Math.min(100, Number(raw?.studio?.anxiety) || 0))
+      },
       finance: { ...base.finance, ...(raw?.finance || {}) },
       market: { ...base.market, ...(raw?.market || {}) },
-      staff: Array.isArray(raw?.staff) && raw.staff.length ? raw.staff : base.staff,
+      staff: normalizedStaff,
       candidates: Array.isArray(raw?.candidates) ? raw.candidates : [],
       releasedGames: Array.isArray(raw?.releasedGames) ? raw.releasedGames : [],
       availableContracts: Array.isArray(raw?.availableContracts) ? raw.availableContracts : [],
