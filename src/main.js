@@ -1,4 +1,4 @@
-// src/main.js (v2.8.7 — Khóa chéo Làm game <-> Gia công + 1x=7s/tuần + Bản tin Đầu năm)
+// src/main.js (v2.8.8 — Lọc đúng nhánh chứng chỉ cho 5 phòng ban & hiển thị +% hiệu suất chuyên môn)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -71,6 +71,19 @@ function getPlayModeLabel(modeId) {
   return MODE_VI[modeId || 'offline'] || DATA_PACK.playModesMap?.get(modeId || 'offline')?.name || 'Chơi đơn (Offline)';
 }
 function getGenderLabel(gender) { return gender === 'female' ? 'Nữ' : 'Nam'; }
+
+function formatTechOptionLabel(t, fee, wks) {
+  if (t.outputBonus) {
+    return `${t.name} — ${formatMoney(fee)} (${wks} tuần) [+${Math.round(t.outputBonus * 100)}% hiệu suất]`;
+  }
+  const plats = getPlatformsByTech(t.id).slice(0, 3).join(', ');
+  return `${t.name} — ${formatMoney(fee)} (${wks} tuần)${plats ? ` [${plats}]` : ''}`;
+}
+
+function getCertBoxTitle(dept) {
+  if (dept === 'engineering' || dept === 'art') return '🎓 Học Chứng chỉ Hệ máy Mới';
+  return `🎓 Học Chứng chỉ Chuyên môn ${getDeptLabel(dept)}`;
+}
 
 // ================= BỘ VẼ HỆ MÁY PIXEL CHI TIẾT =================
 const platformArtCache = new Map();
@@ -457,14 +470,13 @@ function showStaffDetailModal(empId) {
           ? `<div class="alert-box info" style="margin-top:10px;">🎓 Nhân viên đang đi học <b>${trainingLabel}</b>.<br/>Thời gian còn lại: <b>${s.training.weeksLeft} tuần</b>.</div>`
           : `
             <div class="train-box">
-              <div class="train-box-title">🎓 Học Chứng chỉ Hệ máy Mới</div>
+              <div class="train-box-title">${getCertBoxTitle(s.department)}</div>
               ${availTechs.length ? `
                 <select id="detail-sel-tech" style="width:100%;margin-bottom:6px;padding:6px;border-radius:6px;">
                   ${availTechs.map(t => {
                     const fee = Math.round(t.base_cost * era.I_era * t.difficulty_mult);
                     const wks = Math.max(1, Math.round(t.weeks * fastMult));
-                    const plats = getPlatformsByTech(t.id).slice(0, 3).join(', ');
-                    return `<option value="${t.id}">${t.name} — ${formatMoney(fee)} (${wks} tuần) [${plats}]</option>`;
+                    return `<option value="${t.id}">${formatTechOptionLabel(t, fee, wks)}</option>`;
                   }).join('')}
                 </select>
                 <button class="px-btn primary" id="detail-btn-tech" style="width:100%;">Cho đi học chứng chỉ này</button>
@@ -1091,11 +1103,16 @@ function getPlatformsByTech(techId) {
     .map(p => p.name);
 }
 
+// Lọc đúng nhánh chứng chỉ theo từng phòng ban (5 phòng ban riêng biệt)
 function getTrainableTechsForStaff(staff, currentYear) {
-  const allowedBranches =
-    staff.department === 'engineering' ? ['code', 'vr_xr'] :
-    staff.department === 'art' ? ['graphics'] :
-    ['code', 'graphics'];
+  const branchMap = {
+    engineering: ['code', 'vr_xr'],
+    art: ['graphics'],
+    design: ['design'],
+    audio: ['audio'],
+    qa: ['qa']
+  };
+  const allowedBranches = branchMap[staff.department] || [];
 
   return DATA_PACK.techTree.filter(t =>
     allowedBranches.includes(t.branch) &&
@@ -1185,14 +1202,13 @@ function showStaffModal(activeTab = 'team') {
             ? `<div class="alert-box info">🎓 Đang đi học <b>${trainingLabel}</b> (Còn ${s.training.weeksLeft} tuần)</div>`
             : `
               <div class="train-box">
-                <div class="train-box-title">🎓 Học Chứng chỉ Hệ máy Mới</div>
+                <div class="train-box-title">${getCertBoxTitle(s.department)}</div>
                 ${availTechs.length ? `
                   <select class="sel-tech" data-id="${s.id}" style="width:100%;margin-bottom:6px;padding:5px;border-radius:5px;">
                     ${availTechs.map(t => {
                       const fee = Math.round(t.base_cost * era.I_era * t.difficulty_mult);
                       const wks = Math.max(1, Math.round(t.weeks * fastMult));
-                      const plats = getPlatformsByTech(t.id).slice(0, 3).join(', ');
-                      return `<option value="${t.id}">${t.name} — ${formatMoney(fee)} (${wks} tuần) [${plats}]</option>`;
+                      return `<option value="${t.id}">${formatTechOptionLabel(t, fee, wks)}</option>`;
                     }).join('')}
                   </select>
                   <button class="px-btn primary btn-learn-tech" data-id="${s.id}" style="width:100%;">Cho đi học chứng chỉ này</button>
