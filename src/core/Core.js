@@ -1,4 +1,4 @@
-// src/core/Core.js (v1.8 — Mở đầu Dừng thời gian speed=0 + Đồng bộ logs khi load/reset)
+// src/core/Core.js (v1.8.1 — Fix state.market undefined khi load save cũ)
 const SAVE_KEY = 'game_studio_sim_v1_save';
 
 export class EventBus {
@@ -29,7 +29,7 @@ export function createInitialState(difficulty = 'normal', dataPack) {
   const cash = dataPack.erasConfig.starting_cash[difficulty] || 30000;
   return {
     meta: {
-      version: '1.8.0',
+      version: '1.8.1',
       difficulty,
       speed: 0,
       pausedByModal: false,
@@ -52,6 +52,10 @@ export function createInitialState(difficulty = 'normal', dataPack) {
       loans: [],
       bankruptcyWeeks: 0,
       lastMonthNet: 0
+    },
+    market: {
+      platformShares: {},
+      announcedPlatforms: ['atari_2600', 'apple_ii']
     },
     staff: [
       {
@@ -133,6 +137,7 @@ export class Store {
       clock: { ...base.clock, ...(raw?.clock || {}) },
       studio: { ...base.studio, ...(raw?.studio || {}) },
       finance: { ...base.finance, ...(raw?.finance || {}) },
+      market: { ...base.market, ...(raw?.market || {}) },
       staff: Array.isArray(raw?.staff) && raw.staff.length ? raw.staff : base.staff,
       candidates: Array.isArray(raw?.candidates) ? raw.candidates : [],
       releasedGames: Array.isArray(raw?.releasedGames) ? raw.releasedGames : [],
@@ -202,7 +207,6 @@ export class GameLoop {
       const speed = (state.meta.gameOver || state.meta.pausedByModal) ? 0 : (state.meta.speed || 0);
 
       if (speed > 0) {
-        // Mỗi tuần mô phỏng chuẩn mất ~1100ms ở tốc độ 1x
         const weekInterval = 1100 / speed;
         this.weekAccumulator += dt;
         while (this.weekAccumulator >= weekInterval && !state.meta.pausedByModal && !state.meta.gameOver) {
