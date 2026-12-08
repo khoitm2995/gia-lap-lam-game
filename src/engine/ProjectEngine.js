@@ -1,11 +1,10 @@
-// src/engine/ProjectEngine.js (v2.8.8 — Cộng % Chứng chỉ chuyên môn Audio/Design/QA + Siết hệ số bậc F/E)
+// src/engine/ProjectEngine.js (v2.8.9 — Cộng thưởng Chứng chỉ chuyên môn vào sản lượng Đào não 9x9)
 export const HEADCOUNT_RULES = {
   indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1, maxFloors: 2 },
   aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000, order: 2, maxFloors: 3 },
   aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 55000, order: 3, maxFloors: 4 }
 };
 
-// Phân hóa rõ năng suất giữa nhân sự mới (F/E) và kỳ cựu (C/B/A/S)
 const RANK_OUTPUT_MULT = {
   F: 0.22,
   E: 0.34,
@@ -84,7 +83,6 @@ export class ProjectEngine {
     return this.data.playModesMap.get(modeId || 'offline') || this.data.playModes[0];
   }
 
-  // Cộng dồn % hiệu suất từ các chứng chỉ chuyên môn (Audio / Design / QA)
   _getSpecialtyCertMult(emp) {
     let bonus = 0;
     for (const tid of (emp.certifiedTechs || [])) {
@@ -483,7 +481,6 @@ export class ProjectEngine {
   _calcPillarTileYield(pillar, tier, isGold, floor, ctx) {
     const info = ctx.deptInfo[pillar];
     const floorMult = BRAINSTORM_FLOOR_MULTS[Math.min(BRAINSTORM_FLOOR_MULTS.length - 1, Math.max(0, floor - 1))];
-    // Siết nhẹ hệ số nền Đào não (0.012) cho cân bằng với mốc T_era mới
     const baseEra = Math.max(2, ctx.era.T_era * 0.012);
 
     const staffingMult = info.count === 0
@@ -492,6 +489,11 @@ export class ProjectEngine {
     const statMult = info.count === 0
       ? 0.72
       : Math.max(0.65, info.avgStat / 46);
+
+    // Cộng thưởng trung bình từ Chứng chỉ chuyên môn của phòng ban đó (Audio / Design / QA)
+    const avgSpecCertMult = info.count > 0
+      ? info.members.reduce((sum, m) => sum + this._getSpecialtyCertMult(m), 0) / info.count
+      : 1.0;
 
     let traitMult = 1.0;
     const hasDeptTrait = (id) => info.members.some(m => (m.traits || []).includes(id));
@@ -502,7 +504,7 @@ export class ProjectEngine {
     if (pillar === 'qa' && (hasDeptTrait('bug_slayer') || hasDeptTrait('qa_perfectionist'))) traitMult *= 1.25;
 
     const tierMult = isGold ? 2.0 : (tier === 2 ? 1.55 : 1.0);
-    return Math.max(1, Math.round(baseEra * staffingMult * statMult * traitMult * tierMult * floorMult * ctx.kAnxiety));
+    return Math.max(1, Math.round(baseEra * staffingMult * statMult * avgSpecCertMult * traitMult * tierMult * floorMult * ctx.kAnxiety));
   }
 
   _revealNeighbors(grid, r, c) {

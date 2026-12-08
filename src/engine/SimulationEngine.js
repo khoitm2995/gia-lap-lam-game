@@ -1,4 +1,4 @@
-// src/engine/SimulationEngine.js (v2.8.7 — Khóa chéo Gia công <-> Làm game + Tính đủ 5 chỉ số khi gia công)
+// src/engine/SimulationEngine.js (v2.8.9 — Chia giá Masterclass theo bậc + Cân bằng thù lao & trừ Thể lực khi Gia công)
 const LAST_NAMES = [
   'Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ',
   'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý', 'Tạ', 'Trương'
@@ -28,6 +28,16 @@ const RANK_TRAIT_CHANCE = {
 
 const RANK_ORDER = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
 
+const MASTERCLASS_BY_RANK = {
+  F: { baseCost: 2500,  weeks: 4 },
+  E: { baseCost: 5500,  weeks: 5 },
+  D: { baseCost: 11000, weeks: 6 },
+  C: { baseCost: 20000, weeks: 7 },
+  B: { baseCost: 35000, weeks: 8 },
+  A: { baseCost: 60000, weeks: 9 },
+  S: { baseCost: 80000, weeks: 10 }
+};
+
 export class SimulationEngine {
   constructor(store, data, market, project, reviewSales, bus) {
     this.store = store;
@@ -56,6 +66,17 @@ export class SimulationEngine {
     const nextRank = RANK_ORDER[idx + 1];
     const cfg = this.data.rankConfig[nextRank];
     return { nextRank, reqCap: cfg.cap, nextBaseSalary: cfg.baseSalary };
+  }
+
+  getMasterclassInfo(emp) {
+    const era = this.reviewSales.getCurrentEra();
+    const cfg = MASTERCLASS_BY_RANK[emp.rank] || MASTERCLASS_BY_RANK.C;
+    const fastMult = (emp.traits || []).includes('fast_learner') ? 0.70 : 1.0;
+    return {
+      cost: Math.round(cfg.baseCost * era.I_era),
+      weeks: Math.max(2, Math.round(cfg.weeks * fastMult)),
+      maxed: (emp.cap || 0) >= 100
+    };
   }
 
   getStaffSalary(emp) {
@@ -336,8 +357,10 @@ export class SimulationEngine {
       cost = Math.round(1200 * era.I_era);
       weeks = Math.max(1, Math.round(2 * fastMult));
     } else if (type === 'masterclass') {
-      cost = Math.round(22000 * era.I_era);
-      weeks = Math.max(3, Math.round(8 * fastMult));
+      const mc = this.getMasterclassInfo(emp);
+      if (mc.maxed) return { ok: false, msg: 'Nhân viên đã đạt Giới hạn tối đa (100).' };
+      cost = mc.cost;
+      weeks = mc.weeks;
     } else if (type === 'tech') {
       const node = this.data.techMap.get(targetId);
       if (!node) return { ok: false, msg: 'Không tìm thấy khóa học.' };
@@ -598,7 +621,8 @@ export class SimulationEngine {
     const names = ['Sửa lỗi bản vá khẩn cấp', 'Gia công gói Sprite/3D Asset', 'Tối ưu khung hình bản Chuyển hệ', 'Soạn nhạc nền Trailer'];
     state.availableContracts = names.slice(0, 3).map((title, idx) => {
       const reqPoints = Math.round((80 + idx * 55) * (era.T_era / 100));
-      const reward = Math.round(reqPoints * 25 * era.I_era * (idx === 2 ? 1.35 : 1.0));
+      // Hạ hệ số thù lao (25 -> 15) để cân bằng với T_era mới
+      const reward = Math.round(reqPoints * 15 * era.I_era * (idx === 2 ? 1.35 : 1.0));
       return { id: `ct_${Date.now()}_${idx}`, title, reqPoints, progress: 0, weeksLeft: 4 + idx * 2, reward };
     });
   }
@@ -628,14 +652,20 @@ export class SimulationEngine {
     const anx = state.studio.anxiety || 0;
     const kAnxiety = Math.max(0.55, 1 - anx * 0.0045);
 
-    // Tính đủ cả 5 chỉ số (Lập trình + Đồ họa + Thiết kế + Âm thanh + Kiểm thử)
-    const teamPower = state.staff
-      .filter(s => !s.training)
-      .reduce((sum, s) => {
-        const algoBoost = (s.traits || []).includes('algo_genius') ? 1.15 : 1.0;
-        const totalFive = s.stats.code + s.stats.art + s.stats.design + (s.stats.audio || 0) + (s.stats.qa || 0);
-        return sum + totalFive * 0.35 * algoBoost * kAnxiety;
-      }, 0);
+    const activeWorkers = state.staff.filter(s => !s.training);
+    const teamPower = activeWorkers.reduce((sum, s) => {
+      const algoBoost = (s.traits || []).includes('algo_genius') ? 1.15 : 1.0;
+      const kStamina = s.stamina >= 30 ? 1.0 : 0.60;
+      const totalFive = s.stats.code + s.stats.art + s.stats.design + (s.stats.audio || 0) + (s.stats.qa || 0);
+      return sum + totalFive * 0.35 * algoBoost * kStamina * kAnxiety;
+    }, 0);
+
+    // Trừ Thể lực khi làm Hợp đồng Gia công (-2%/tuần, còn -1% nếu có Thể Lực Bền Bỉ)
+    for (const s of activeWorkers) {
+      const drain = (s.traits || []).includes('iron_stamina') ? 1 : 2;
+      s.stamina = Math.max(10, s.stamina - drain);
+    }
+
     ct.progress += Math.round(teamPower);
     ct.weeksLeft--;
 

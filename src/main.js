@@ -1,4 +1,4 @@
-// src/main.js (v2.8.8 — Lọc đúng nhánh chứng chỉ cho 5 phòng ban & hiển thị +% hiệu suất chuyên môn)
+// src/main.js (v2.8.9 — Hiển thị giá Masterclass theo bậc + Rút gọn nhãn Cơ chế Gameplay)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -390,6 +390,7 @@ function showStaffDetailModal(empId) {
   const era = reviewSales.getCurrentEra();
   const salary = sim.getStaffSalary(s);
   const nextRank = sim.getNextRankInfo(s);
+  const mc = sim.getMasterclassInfo(s);
   const portrait = canvas.sprites.getPortraitDataURL(s, s.stamina < 30 ? 'tired' : 'idle', false);
   const availTechs = getTrainableTechsForStaff(s, st.clock.year);
   const availTraits = getTrainableTraitsForStaff(s);
@@ -499,7 +500,7 @@ function showStaffDetailModal(empId) {
 
             <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
               <button class="px-btn" id="detail-btn-workshop">📈 Luyện kỹ năng +5 (${formatMoney(1200 * era.I_era)} • ${Math.max(1, Math.round(2 * fastMult))} tuần)</button>
-              <button class="px-btn" id="detail-btn-master">🏅 Khóa nâng cao +12 Giới hạn (${formatMoney(22000 * era.I_era)} • ${Math.max(3, Math.round(8 * fastMult))} tuần)</button>
+              <button class="px-btn" id="detail-btn-master" ${mc.maxed ? 'disabled' : ''}>${mc.maxed ? '🏅 Đã đạt Giới hạn tối đa (100)' : `🏅 Khóa nâng cao +12 Giới hạn (${formatMoney(mc.cost)} • ${mc.weeks} tuần)`}</button>
               ${st.staff.length > 1
                 ? `<button class="px-btn danger" id="detail-btn-fire" style="margin-top:6px;">🚪 Sa thải nhân viên</button>`
                 : `<small style="color:var(--muted);text-align:center;">Không thể sa thải nhân viên cuối cùng của studio.</small>`}
@@ -953,7 +954,8 @@ function showCreateProjectModal() {
         </select>
       </div>
       <div class="form-group">
-      <label>Cơ chế Gameplay </label>        <select id="inp-mech">
+        <label>Cơ chế Gameplay (${DATA_PACK.combosConfig.mechanics.length} cơ chế)</label>
+        <select id="inp-mech">
           ${DATA_PACK.combosConfig.mechanics.map(m => {
             const lockedYear = year < m.unlock_year;
             const scaleTag = m.min_scale !== 'indie' ? ` • ${getScaleLabel(m.min_scale)}+` : '';
@@ -1102,7 +1104,6 @@ function getPlatformsByTech(techId) {
     .map(p => p.name);
 }
 
-// Lọc đúng nhánh chứng chỉ theo từng phòng ban (5 phòng ban riêng biệt)
 function getTrainableTechsForStaff(staff, currentYear) {
   const branchMap = {
     engineering: ['code', 'vr_xr'],
@@ -1159,6 +1160,7 @@ function showStaffModal(activeTab = 'team') {
     content += `<div class="card-grid">` + st.staff.map(s => {
       const salary = sim.getStaffSalary(s);
       const nextRank = sim.getNextRankInfo(s);
+      const mc = sim.getMasterclassInfo(s);
       const portrait = canvas.sprites.getPortraitDataURL(s, s.stamina < 30 ? 'tired' : 'idle', false);
       const availTechs = getTrainableTechsForStaff(s, st.clock.year);
       const availTraits = getTrainableTraitsForStaff(s);
@@ -1230,7 +1232,7 @@ function showStaffModal(activeTab = 'team') {
 
               <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
                 <button class="px-btn btn-workshop" data-id="${s.id}">Luyện kỹ năng +5 (${formatMoney(1200 * era.I_era)} • ${Math.max(1, Math.round(2 * fastMult))} tuần)</button>
-                <button class="px-btn btn-master" data-id="${s.id}">Khóa nâng cao +12 Giới hạn (${formatMoney(22000 * era.I_era)} • ${Math.max(3, Math.round(8 * fastMult))} tuần)</button>
+                <button class="px-btn btn-master" data-id="${s.id}" ${mc.maxed ? 'disabled' : ''}>${mc.maxed ? 'Đã đạt Giới hạn tối đa (100)' : `Khóa nâng cao +12 Giới hạn (${formatMoney(mc.cost)} • ${mc.weeks} tuần)`}</button>
                 ${st.staff.length > 1
                   ? `<button class="px-btn danger btn-fire" data-id="${s.id}" style="margin-top:2px;">🚪 Sa thải nhân viên</button>`
                   : ''}
@@ -1410,7 +1412,7 @@ function showFinanceModal() {
         • Trả gốc & lãi vay (${st.finance.loans.length} khoản): <b>${formatMoney(loanMonthly)}</b>
       </div>
     </div>
-    <h4>Hợp đồng Gia công (Kiếm tiền mặt nhanh — tính đủ 5 chỉ số của đội ngũ)</h4>
+    <h4>Hợp đồng Gia công (Kiếm tiền mặt chống kẹt tiền — tính đủ 5 chỉ số & hao 2% Thể lực/tuần)</h4>
     ${st.activeProject ? `<div class="alert-box" style="margin-top:6px;">⚠ Đang phát triển dự án <b>"${st.activeProject.title}"</b> — không thể nhận Hợp đồng Gia công cùng lúc.</div>` : ''}
     <div class="card-grid">
       ${st.availableContracts.map(c => `
