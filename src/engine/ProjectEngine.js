@@ -1,4 +1,4 @@
-// src/engine/ProjectEngine.js (v2.9.0 — Siết ngưỡng hãm AP 14->8 + Tia chớp tối đa 4 ô ngẫu nhiên)
+// src/engine/ProjectEngine.js (v2.9.1 — Chặn tạo/chuyển hệ trùng hệ máy + Siết AP 8 + Tia chớp 4 ô)
 export const HEADCOUNT_RULES = {
   indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1, maxFloors: 2 },
   aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000, order: 2, maxFloors: 3 },
@@ -94,7 +94,21 @@ export class ProjectEngine {
     return 1 + bonus;
   }
 
-  validateProjectStart(scale, platformIds, mechanicId = null, playModeId = 'offline', genreId = null) {
+  // Lấy toàn bộ hệ máy mà 1 tựa game (kể cả các bản Port cùng gốc) đã phát hành
+  getReleasedPlatformsForGame(gameObj) {
+    if (!gameObj) return new Set();
+    const state = this.store.getState();
+    const rootId = gameObj.rootGameId || gameObj.id;
+    const used = new Set();
+    for (const g of state.releasedGames) {
+      if ((g.rootGameId || g.id) === rootId) {
+        for (const pid of (g.platformIds || [])) used.add(pid);
+      }
+    }
+    return used;
+  }
+
+  validateProjectStart(scale, platformIds, mechanicId = null, playModeId = 'offline', genreId = null, isPortFrom = null, title = '') {
     const state = this.store.getState();
     const year = state.clock.year;
     const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
@@ -106,6 +120,28 @@ export class ProjectEngine {
     }
 
     if (!platformIds.length) errors.push('Phải chọn ít nhất 1 hệ máy.');
+
+    if (isPortFrom) {
+      const existingPlats = this.getReleasedPlatformsForGame(isPortFrom);
+      for (const pid of platformIds) {
+        if (existingPlats.has(pid)) {
+          const pName = this.data.platformsMap.get(pid)?.name || pid;
+          errors.push(`"${isPortFrom.title}" đã phát hành trên ${pName}, không thể tạo lại trên hệ máy này!`);
+        }
+      }
+    } else if (title && title.trim()) {
+      const cleanTitle = title.trim().toLowerCase();
+      for (const pid of platformIds) {
+        const dup = state.releasedGames.some(g =>
+          (g.title || '').trim().toLowerCase() === cleanTitle &&
+          (g.platformIds || []).includes(pid)
+        );
+        if (dup) {
+          const pName = this.data.platformsMap.get(pid)?.name || pid;
+          errors.push(`Game "${title.trim()}" đã tồn tại trên ${pName}! Hãy đổi tên khác hoặc chọn hệ máy khác.`);
+        }
+      }
+    }
 
     if (genreId) {
       const genreObj = this.data.genresMap.get(genreId);
@@ -221,6 +257,7 @@ export class ProjectEngine {
       playMode: modeObj.id,
       platformIds,
       isPortFrom,
+      rootGameId: isPortFrom ? (isPortFrom.rootGameId || isPortFrom.id) : null,
       devCost,
       totalWeeks,
       weeksElapsed: 0,
@@ -297,7 +334,6 @@ export class ProjectEngine {
       rawAp += base * staminaBonus;
     }
 
-    // Siết ngưỡng hãm AP (14 -> 8) để đội 5 người đầu game tích ~10 AP/tuần
     const officeApMult = this.data.officeLevels[state.studio.officeLevel - 1]?.buffs?.apRateMult || 1.0;
     const dampedAp = rawAp <= 8 ? rawAp : 8 + Math.sqrt(rawAp - 8) * 1.15;
     const weeklyAp = Math.max(1, Math.round(dampedAp * officeApMult * Math.max(0.65, 1 - anx * 0.0035)));
@@ -589,7 +625,6 @@ export class ProjectEngine {
     tile.state = 'dug';
     this._revealNeighbors(bs.grid, r, c);
 
-    // Tia chớp chỉ đào miễn phí tối đa 4 ô ngẫu nhiên xung quanh
     if (tile.kind === 'lightning') {
       const candidates = [];
       for (const [dr, dc] of DIRS_8) {

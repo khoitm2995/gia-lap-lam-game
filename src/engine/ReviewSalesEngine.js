@@ -1,4 +1,4 @@
-// src/engine/ReviewSalesEngine.js (v2.9.0 — Trần điểm theo Hạng nhân sự trung bình + Trần điểm theo Độ khớp Combo)
+// src/engine/ReviewSalesEngine.js (v2.9.1 — Tăng Fan theo doanh số từng tuần + Lưu rootGameId chống Port trùng)
 import { HEADCOUNT_RULES } from './ProjectEngine.js';
 
 const RANK_SCORE_MAP = { F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, S: 7 };
@@ -34,7 +34,6 @@ export class ReviewSalesEngine {
     return Math.round(v * 10) / 10;
   }
 
-  // Tính trần điểm dựa trên Hạng trung bình của đội ngũ
   _getTeamRankCap(staff) {
     if (!staff || !staff.length) return 7.8;
     const avgRank = staff.reduce((sum, s) => sum + (RANK_SCORE_MAP[s.rank] || 2), 0) / staff.length;
@@ -80,7 +79,6 @@ export class ReviewSalesEngine {
     const combo = this._evaluateCombo(proj);
     state.studio.discoveredCombos[combo.key] = combo.tier;
 
-    // 1. Tính điểm cơ sở theo trọng số thể loại & mốc T_era
     const targetPoints = era.T_era * rule.scaleFactor;
     const weightedPoints =
       proj.points.code * (genreObj.weights.code || 0.25) +
@@ -91,13 +89,11 @@ export class ReviewSalesEngine {
     const ratio = (weightedPoints * 3.6 * combo.mult) / Math.max(1, targetPoints);
     const baseScore = this._clamp(3.2 + ratio * 5.8, 1.5, 10.0);
 
-    // 2. Phạt Lỗi (Bug) & Độ Êm VR
     const bugPenalty = Math.min(3.5, proj.bugs * (primaryPlat?.strict_qa ? 0.16 : 0.11));
     const isVR = !!primaryPlat?.is_vr;
     const vrComfort = isVR ? this._clamp(Math.round(78 + (proj.vrComfortDelta || 0) - proj.bugs * 1.4), 10, 100) : 100;
     const vrRefundRate = (isVR && vrComfort < 60) ? 0.20 : 0;
 
-    // 3. Áp Trần điểm theo Hạng nhân sự trung bình & Độ khớp Combo
     const rankCap = this._getTeamRankCap(state.staff);
     const comboCap = COMBO_SCORE_CAP[combo.tier] ?? 8.8;
     const effectiveCap = Math.min(rankCap, comboCap);
@@ -125,10 +121,8 @@ export class ReviewSalesEngine {
       }
     }
 
-    // 4. Tính cầu thị trường & doanh số tiềm năng
     let combinedShare = 0;
     let avgNetMargin = 0;
-    let legacyPenalty = 1.0;
 
     for (const pid of proj.platformIds) {
       const plat = this.data.platformsMap.get(pid);
@@ -136,7 +130,6 @@ export class ReviewSalesEngine {
       const leg = this.market.getLegacyInfo(pid, state.clock.year, proj.platformIds.length > 1);
       combinedShare += share * (1 - leg.decay);
       avgNetMargin += (plat?.net_margin || 0.35);
-      legacyPenalty = Math.min(legacyPenalty, 1 - leg.decay);
     }
     avgNetMargin /= proj.platformIds.length;
     combinedShare = Math.min(0.95, Math.max(0.03, combinedShare));
@@ -161,6 +154,7 @@ export class ReviewSalesEngine {
 
     const record = {
       id: proj.id,
+      rootGameId: proj.rootGameId || proj.id,
       title: proj.title,
       year: state.clock.year,
       scale: proj.scale,
@@ -187,6 +181,7 @@ export class ReviewSalesEngine {
       capReason,
       totalPotentialUnits,
       unitsSold: 0,
+      fansGained: 0,
       revenueNet: 0,
       salesWeeksTotal: salesWeeks,
       salesWeeksElapsed: 0,
@@ -197,9 +192,7 @@ export class ReviewSalesEngine {
     state.releasedGames.unshift(record);
     state.activeProject = null;
 
-    // Cập nhật Fan & Uy tín
-    const fanGain = Math.round(totalPotentialUnits * (meta >= 8.0 ? 0.12 : meta >= 6.5 ? 0.05 : 0.01));
-    state.studio.fans += fanGain;
+    // Chỉ cập nhật Uy tín ngay khi ra mắt; Người hâm mộ sẽ tăng dần theo doanh số từng tuần
     const repDelta = meta >= 8.5 ? 8 : meta >= 7.0 ? 4 : meta < 5.0 ? -5 : 1;
     state.studio.reputation = this._clamp(state.studio.reputation + repDelta, 0, 100);
 
@@ -216,7 +209,6 @@ export class ReviewSalesEngine {
       const t = g.salesWeeksElapsed;
       const totalW = g.salesWeeksTotal || 10;
 
-      // Đường cong bán hàng: bùng nổ 2 tuần đầu, giảm dần về sau (có hồi nhẹ tuần 3 nếu có Easter Egg)
       let weight = Math.exp(-0.32 * (t - 1));
       if (g.easterEgg && t === 3) weight *= 1.45;
 
@@ -231,6 +223,15 @@ export class ReviewSalesEngine {
         g.unitsSold += effectiveUnits;
         g.revenueNet += netRev;
         state.finance.cash += netRev;
+
+        // Tăng Người hâm mộ theo tỷ lệ doanh số tuần dựa trên điểm đánh giá
+        const meta = g.reviews?.meta || 0;
+        const fanRate = meta >= 8.5 ? 0.14 : meta >= 7.5 ? 0.08 : meta >= 6.5 ? 0.04 : meta >= 5.0 ? 0.01 : 0;
+        const weekFans = Math.round(effectiveUnits * fanRate);
+        if (weekFans > 0) {
+          state.studio.fans += weekFans;
+          g.fansGained = (g.fansGained || 0) + weekFans;
+        }
       }
 
       if (g.salesWeeksElapsed >= totalW || g.unitsSold >= g.totalPotentialUnits) {
@@ -268,7 +269,6 @@ export class ReviewSalesEngine {
         });
       }
 
-      // Sinh 3 đối thủ cạnh tranh có điểm chuẩn tăng nhẹ theo kỷ nguyên
       const rivalBase = 7.4 + Math.min(1.1, era.index * 0.18);
       for (let i = 0; i < 3; i++) {
         const studio = rivals[(year + i * 2 + cat.name.length) % rivals.length];

@@ -1,4 +1,4 @@
-// src/main.js (v2.8.9 — Hiển thị giá Masterclass theo bậc + Rút gọn nhãn Cơ chế Gameplay)
+// src/main.js (v2.9.1 — Chặn tạo/chuyển hệ trùng hệ máy + Hiển thị lý do chạm trần điểm + Fix lỗi cú pháp VR)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -1023,7 +1023,7 @@ function showCreateProjectModal() {
       ${!enoughCash ? `<br/>⚠ Thiếu <b>${formatMoney(devCost - st.finance.cash)}</b> để khởi tạo dự án này!` : ''}
     `;
 
-    const res = project.validateProjectStart(scale, pids, mechId, modeId, genreId);
+    const res = project.validateProjectStart(scale, pids, mechId, modeId, genreId, null, $('inp-title').value);
     $('validation-area').innerHTML = res.ok
       ? `<div class="alert-box info">✅ Đủ điều kiện công nghệ, phần cứng & kỹ thuật cho năm ${year}!</div>`
       : `<div class="alert-box">⛔ CHƯA ĐỦ ĐIỀU KIỆN KHỞI TẠO:<br/>${res.errors.map(e => `• ${e}`).join('<br/>')}</div>`;
@@ -1032,6 +1032,7 @@ function showCreateProjectModal() {
   };
 
   ['inp-scale', 'inp-mech', 'inp-playmode', 'inp-genre'].forEach(id => $(id).addEventListener('change', runValidation));
+  $('inp-title').addEventListener('input', runValidation);
   modalBody.querySelectorAll('#plat-checkboxes input').forEach(i => i.addEventListener('change', runValidation));
   runValidation();
 
@@ -1059,25 +1060,47 @@ function showCreateProjectModal() {
     const portPlatSel = $('port-plat-sel');
     const portCostEl = $('port-cost-preview');
 
-    const updatePortCost = () => {
+    const updatePortOptions = () => {
       const oldGame = st.releasedGames.find(g => g.id === portGameSel.value);
+      if (!oldGame) return;
+      const usedPlats = project.getReleasedPlatformsForGame(oldGame);
+
+      let firstAvail = null;
+      [...portPlatSel.options].forEach(opt => {
+        const plat = DATA_PACK.platformsMap.get(opt.value);
+        const already = usedPlats.has(opt.value);
+        opt.disabled = already;
+        opt.textContent = already ? `${plat.name} (✓ Đã có)` : plat.name;
+        if (!already && !firstAvail) firstAvail = opt.value;
+      });
+
+      if (usedPlats.has(portPlatSel.value) && firstAvail) {
+        portPlatSel.value = firstAvail;
+      }
+
+      if (!firstAvail) {
+        btnPort.disabled = true;
+        portCostEl.innerHTML = `<span style="color:var(--red);">⚠ "${oldGame.title}" đã phát hành trên tất cả các hệ máy bạn đang sở hữu!</span>`;
+        return;
+      }
+
+      btnPort.disabled = false;
       const targetPlat = DATA_PACK.platformsMap.get(portPlatSel.value);
-      if (!oldGame || !targetPlat) return;
       const mechId = oldGame.mechanicId || DATA_PACK.combosConfig.mechanics.find(m => m.name === oldGame.mechanic)?.id || 'mech_highscore';
       const { cost: pCost, weeks } = calcDevCostAndWeeks(oldGame.scale, [targetPlat.id], mechId, oldGame.playMode || 'offline', true, targetPlat);
       portCostEl.innerHTML = `Phí sản xuất bản Chuyển hệ sang <b>${targetPlat.name}</b>: <b>${formatMoney(pCost)}</b> (${weeks} tuần • Quỹ hiện tại: <b>${formatMoney(st.finance.cash)}</b>)`;
     };
 
-    portGameSel.addEventListener('change', updatePortCost);
-    portPlatSel.addEventListener('change', updatePortCost);
-    updatePortCost();
+    portGameSel.addEventListener('change', updatePortOptions);
+    portPlatSel.addEventListener('change', updatePortOptions);
+    updatePortOptions();
 
     btnPort.addEventListener('click', () => {
       sfx.playClickUI();
       const oldGame = st.releasedGames.find(g => g.id === portGameSel.value);
       const targetPid = portPlatSel.value;
       const mechId = oldGame.mechanicId || DATA_PACK.combosConfig.mechanics.find(m => m.name === oldGame.mechanic)?.id || 'mech_highscore';
-      const check = project.validateProjectStart(oldGame.scale, [targetPid], mechId, oldGame.playMode || 'offline', oldGame.genre);
+      const check = project.validateProjectStart(oldGame.scale, [targetPid], mechId, oldGame.playMode || 'offline', oldGame.genre, oldGame);
       if (!check.ok) {
         $('validation-area').innerHTML = `<div class="alert-box">⛔ KHÔNG THỂ CHUYỂN HỆ:<br/>${check.errors.join('<br/>')}</div>`;
         return;
