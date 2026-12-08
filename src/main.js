@@ -1710,7 +1710,8 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
           <div class="alert-box info" style="margin-top:6px;">
             Độ khớp Tổ hợp: <b>${rec.synergy.toUpperCase()}</b> | Chế độ: <b>${getPlayModeLabel(rec.playMode)}</b> | Lỗi mở bán: <b>${rec.bugsAtLaunch}</b><br/>
             Ước tính cầu thị trường: <b>~${rec.totalPotentialUnits.toLocaleString()} bản</b>
-            ${rec.capReason ? `<br/><span style="color:var(--gold);font-weight:700;">🔒 ${rec.capReason}</span>` : ''} '(✅ Rất mượt)'}` : ''}
+            ${rec.isVR ? `<br/>Độ Êm Thực tế ảo: <b>${rec.vrComfort}/100</b> ${rec.vrRefundRate > 0 ? '(⚠ Gây chóng mặt: Hoàn tiền 20%!)' : '(✅ Rất mượt)'}` : ''}
+            ${rec.capReason ? `<br/><span style="color:var(--gold);font-weight:700;">🔒 ${rec.capReason}</span>` : ''}
           </div>
         </div>
       </div>
