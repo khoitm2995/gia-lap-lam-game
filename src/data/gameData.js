@@ -1,4 +1,4 @@
-// src/data/gameData.js (v2.8.8 — 3 nhánh chứng chỉ chuyên môn Audio/Design/QA + Tăng mốc T_era siết độ khó)
+// src/data/gameData.js (v2.8.9 — 40 chủ đề cập nhật Sở thú/Công viên/Thú cưng + 6 Combo Gold mới)
 export const DATA_PACK = {
   erasConfig: {
     starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 },
@@ -219,19 +219,19 @@ export const DATA_PACK = {
     { id: 'vr_mobile_xr', branch: 'vr_xr', name: 'Standalone Mobile XR', unlock_year: 2020, prerequisites: ['vr_6dof_90fps'], base_cost: 9500, weeks: 5, difficulty_mult: 1.4, department: 'engineering' },
     { id: 'vr_spatial_mr', branch: 'vr_xr', name: 'Foveated Render & Mixed Reality', unlock_year: 2023, prerequisites: ['vr_mobile_xr'], base_cost: 13500, weeks: 6, difficulty_mult: 1.6, department: 'engineering' },
 
-    // Nhánh Chuyên môn Âm thanh (Audio — cộng % điểm Âm thanh mỗi tuần)
+    // Nhánh Chuyên môn Âm thanh (Audio — cộng % điểm Âm thanh mỗi tuần & Đào não)
     { id: 'audio_8bit_chiptune', branch: 'audio', name: 'Chiptune 8-bit & SFX', unlock_year: 1977, prerequisites: [], base_cost: 3200, weeks: 2, difficulty_mult: 1.0, department: 'audio', outputBonus: 0.12 },
     { id: 'audio_16bit_midi', branch: 'audio', name: 'MIDI & FM Synth 16-bit', unlock_year: 1988, prerequisites: ['audio_8bit_chiptune'], base_cost: 5200, weeks: 3, difficulty_mult: 1.1, department: 'audio', outputBonus: 0.15 },
     { id: 'audio_cd_3d', branch: 'audio', name: 'Âm thanh CD & 3D Surround', unlock_year: 1995, prerequisites: ['audio_16bit_midi'], base_cost: 7500, weeks: 4, difficulty_mult: 1.2, department: 'audio', outputBonus: 0.18 },
     { id: 'audio_dolby_spatial', branch: 'audio', name: 'Dolby Atmos & Spatial Audio', unlock_year: 2008, prerequisites: ['audio_cd_3d'], base_cost: 9800, weeks: 5, difficulty_mult: 1.3, department: 'audio', outputBonus: 0.22 },
 
-    // Nhánh Chuyên môn Thiết kế (Design — cộng % điểm Thiết kế mỗi tuần)
+    // Nhánh Chuyên môn Thiết kế (Design — cộng % điểm Thiết kế mỗi tuần & Đào não)
     { id: 'design_arcade_loop', branch: 'design', name: 'Vòng lặp Arcade & Cân bằng', unlock_year: 1977, prerequisites: [], base_cost: 3400, weeks: 2, difficulty_mult: 1.0, department: 'design', outputBonus: 0.12 },
     { id: 'design_level_narrative', branch: 'design', name: 'Thiết kế Màn chơi & Cốt truyện', unlock_year: 1985, prerequisites: ['design_arcade_loop'], base_cost: 5400, weeks: 3, difficulty_mult: 1.1, department: 'design', outputBonus: 0.15 },
     { id: 'design_3d_camera_ux', branch: 'design', name: 'Camera 3D & Trải nghiệm UX', unlock_year: 1995, prerequisites: ['design_level_narrative'], base_cost: 7800, weeks: 4, difficulty_mult: 1.2, department: 'design', outputBonus: 0.18 },
     { id: 'design_liveops_systems', branch: 'design', name: 'Hệ thống Thế giới Mở & LiveOps', unlock_year: 2012, prerequisites: ['design_3d_camera_ux'], base_cost: 10200, weeks: 5, difficulty_mult: 1.3, department: 'design', outputBonus: 0.22 },
 
-    // Nhánh Chuyên môn Kiểm thử (QA — cộng % tốc độ dọn lỗi & kéo Thu hút)
+    // Nhánh Chuyên môn Kiểm thử (QA — cộng % tốc độ dọn lỗi, kéo Thu hút & Đào não)
     { id: 'qa_manual_testing', branch: 'qa', name: 'Quy trình Kiểm thử Thủ công', unlock_year: 1977, prerequisites: [], base_cost: 3000, weeks: 2, difficulty_mult: 1.0, department: 'qa', outputBonus: 0.15 },
     { id: 'qa_automated_script', branch: 'qa', name: 'Kiểm thử Tự động (Automated QA)', unlock_year: 1992, prerequisites: ['qa_manual_testing'], base_cost: 6200, weeks: 3, difficulty_mult: 1.15, department: 'qa', outputBonus: 0.20 },
     { id: 'qa_telemetry_stress', branch: 'qa', name: 'Đo đạc Telemetry & Stress Test', unlock_year: 2006, prerequisites: ['qa_automated_script'], base_cost: 8800, weeks: 4, difficulty_mult: 1.25, department: 'qa', outputBonus: 0.25 }
@@ -290,15 +290,15 @@ export const DATA_PACK = {
   combosConfig: {
     themes: [
       'Cyberpunk', 'Hậu tận thế', 'Giả tưởng Trung cổ', 'Thần thoại Hy Lạp',
-      'Thần thoại Bắc Âu', 'Thần thoại Ai Cập', 'Nông trại & Làng quê', 'Trạm Vũ trụ',
-      'Âm nhạc Neon', 'Võ hiệp', 'Tam Quốc Diễn Nghĩa', 'Ninja & Samurai',
-      'Trinh thám 80s', 'Đế chế Lịch sử', 'Cửa hàng Thẻ bài', 'Siêu anh hùng',
-      'Học đường', 'Thủy cung', 'Đại dịch Zombie', 'Bóng đá Chuyên nghiệp',
-      'Đua xe Đường phố', 'Đua xe F1', 'Cướp biển Đại dương', 'Học viện Phép thuật',
-      'Kinh dị Dân gian', 'Bệnh viện & Y khoa', 'Ẩm thực & Nhà hàng', 'Bắt & Huấn luyện Quái thú',
-      'Thể thao Điện tử (Esports)', 'Ma cà rồng Gothic', 'Công viên Khủng long', 'Thế chiến',
-      'Khám phá Sao Hỏa', 'Kinh doanh Đô thị', 'Trộm cướp Ngân hàng', 'Điệp viên Bí mật',
-      'Robot Mecha', 'Cao bồi Miền Tây', 'Du hành Thời gian', 'Đấu vật Giải trí'
+      'Thần thoại Bắc Âu', 'Nông trại & Làng quê', 'Trạm Vũ trụ', 'Âm nhạc Neon',
+      'Võ hiệp', 'Tam Quốc Diễn Nghĩa', 'Ninja & Samurai', 'Trinh thám 80s',
+      'Đế chế Lịch sử', 'Cửa hàng Thẻ bài', 'Siêu anh hùng', 'Học đường',
+      'Thủy cung', 'Đại dịch Zombie', 'Bóng đá Chuyên nghiệp', 'Đua xe Đường phố',
+      'Cướp biển Đại dương', 'Học viện Phép thuật', 'Kinh dị Dân gian', 'Bệnh viện & Y khoa',
+      'Ẩm thực & Nhà hàng', 'Bắt & Huấn luyện Quái thú', 'Thể thao Điện tử (Esports)', 'Ma cà rồng Gothic',
+      'Công viên Khủng long', 'Thế chiến', 'Kinh doanh Đô thị', 'Trộm cướp Ngân hàng',
+      'Điệp viên Bí mật', 'Robot Mecha', 'Cao bồi Miền Tây', 'Du hành Thời gian',
+      'Đấu vật Giải trí', 'Sở thú & Động vật hoang dã', 'Công viên Giải trí', 'Thú cưng & Động vật'
     ],
 
     genres: [
@@ -384,16 +384,21 @@ export const DATA_PACK = {
       { theme: 'Cướp biển Đại dương', genre: 'adventure', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['online', 'hybrid'] },
       { theme: 'Thần thoại Bắc Âu', genre: 'action', mechanic: 'Đấu trùm khó', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Đại dịch Zombie', genre: 'survival', mechanic: 'Chế tạo & Sinh tồn (Crafting)', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
-      { theme: 'Khám phá Sao Hỏa', genre: 'survival', mechanic: 'Chế tạo & Sinh tồn (Crafting)', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Bóng đá Chuyên nghiệp', genre: 'sports', mechanic: 'Live Service & Mùa giải', tier: 'gold', preferredModes: ['online', 'hybrid'] },
       { theme: 'Bóng đá Chuyên nghiệp', genre: 'sports', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'lan', 'hybrid'] },
       { theme: 'Đua xe Đường phố', genre: 'racing', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['online', 'hybrid'] },
-      { theme: 'Đua xe F1', genre: 'racing', mechanic: 'Điểm số Arcade', tier: 'good', preferredModes: ['offline', 'lan', 'online'] },
       { theme: 'Âm nhạc Neon', genre: 'rhythm', mechanic: 'Cảm biến chuyển động', tier: 'gold', preferredModes: ['offline', 'hybrid'], vr_bonus: 0.15 },
       { theme: 'Hậu tận thế', genre: 'fps', mechanic: 'Sinh tồn 100 người (Battle Royale)', tier: 'gold', preferredModes: ['online'] },
       { theme: 'Robot Mecha', genre: 'action', mechanic: 'Vật lý Sandbox Tương tác', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Du hành Thời gian', genre: 'adventure', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Thủy cung', genre: 'adventure', mechanic: 'Mixed Reality (Xuyên thấu thực tế)', tier: 'gold', preferredModes: ['offline'], vr_bonus: 0.15 },
+      // 6 Combo Gold mới cho nhóm Sở thú, Công viên Giải trí & Thú cưng
+      { theme: 'Sở thú & Động vật hoang dã', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Sở thú & Động vật hoang dã', genre: 'adventure', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Công viên Giải trí', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Công viên Giải trí', genre: 'simulation', mechanic: 'Vật lý Sandbox Tương tác', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Thú cưng & Động vật', genre: 'simulation', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Thú cưng & Động vật', genre: 'platformer', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Nông trại & Làng quê', genre: 'horror', mechanic: 'Thu thập thẻ bài / Quái thú', tier: 'clash', cult_classic_eligible: true },
       { theme: 'Học đường', genre: 'roguelike', mechanic: 'Thu thập thẻ bài / Quái thú', tier: 'clash', cult_classic_eligible: true }
     ]
