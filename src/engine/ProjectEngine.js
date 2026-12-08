@@ -1,4 +1,4 @@
-// src/engine/ProjectEngine.js (v2.8.9 — Cộng thưởng Chứng chỉ chuyên môn vào sản lượng Đào não 9x9)
+// src/engine/ProjectEngine.js (v2.9.0 — Siết ngưỡng hãm AP 14->8 + Tia chớp tối đa 4 ô ngẫu nhiên)
 export const HEADCOUNT_RULES = {
   indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1, maxFloors: 2 },
   aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000, order: 2, maxFloors: 3 },
@@ -266,7 +266,7 @@ export class ProjectEngine {
     return true;
   }
 
-  // ================= HỆ THỐNG ĐÀO NÃO 9x9 (MỞ 8 HƯỚNG + Ô GIỚI HẠN) =================
+  // ================= HỆ THỐNG ĐÀO NÃO 9x9 (SIẾT AP & TIA CHỚP 4 Ô) =================
 
   getBrainstormContext() {
     const state = this.store.getState();
@@ -297,8 +297,9 @@ export class ProjectEngine {
       rawAp += base * staminaBonus;
     }
 
+    // Siết ngưỡng hãm AP (14 -> 8) để đội 5 người đầu game tích ~10 AP/tuần
     const officeApMult = this.data.officeLevels[state.studio.officeLevel - 1]?.buffs?.apRateMult || 1.0;
-    const dampedAp = rawAp <= 14 ? rawAp : 14 + Math.sqrt(rawAp - 14) * 2.8;
+    const dampedAp = rawAp <= 8 ? rawAp : 8 + Math.sqrt(rawAp - 8) * 1.15;
     const weeklyAp = Math.max(1, Math.round(dampedAp * officeApMult * Math.max(0.65, 1 - anx * 0.0035)));
 
     const rawWeights = {};
@@ -490,7 +491,6 @@ export class ProjectEngine {
       ? 0.72
       : Math.max(0.65, info.avgStat / 46);
 
-    // Cộng thưởng trung bình từ Chứng chỉ chuyên môn của phòng ban đó (Audio / Design / QA)
     const avgSpecCertMult = info.count > 0
       ? info.members.reduce((sum, m) => sum + this._getSpecialtyCertMult(m), 0) / info.count
       : 1.0;
@@ -589,22 +589,32 @@ export class ProjectEngine {
     tile.state = 'dug';
     this._revealNeighbors(bs.grid, r, c);
 
+    // Tia chớp chỉ đào miễn phí tối đa 4 ô ngẫu nhiên xung quanh
     if (tile.kind === 'lightning') {
-      const gained = [];
+      const candidates = [];
       for (const [dr, dc] of DIRS_8) {
         const nr = r + dr;
         const nc = c + dc;
         if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
           const nb = bs.grid[nr][nc];
           if (nb.state !== 'dug' && nb.kind !== 'wall' && nb.kind !== 'portal' && nb.kind !== 'center') {
-            nb.state = 'dug';
-            this._revealNeighbors(bs.grid, nr, nc);
-            const resText = this._collectSingleTile(proj, nb, ctx);
-            if (resText) gained.push(resText);
+            candidates.push({ nb, nr, nc });
           }
         }
       }
-      const msg = gained.length ? `⚡ Nối mạch 8 hướng: ${gained.join(' • ')}` : '⚡ Đã kích hoạt Tia chớp mở rộng sương mù!';
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+      const picked = candidates.slice(0, 4);
+      const gained = [];
+      for (const { nb, nr, nc } of picked) {
+        nb.state = 'dug';
+        this._revealNeighbors(bs.grid, nr, nc);
+        const resText = this._collectSingleTile(proj, nb, ctx);
+        if (resText) gained.push(resText);
+      }
+      const msg = gained.length ? `⚡ Nối mạch (${picked.length} ô): ${gained.join(' • ')}` : '⚡ Đã kích hoạt Tia chớp mở rộng sương mù!';
       this.addNote(`Đào não "${proj.title}": ${msg}`, 'good');
       this.bus.emit('STATE_CHANGED', state);
       return { ok: true, msg, kind: 'good' };

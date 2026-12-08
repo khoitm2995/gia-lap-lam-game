@@ -1,169 +1,163 @@
-// src/engine/ReviewSalesEngine.js (v2.1 — Cộng hưởng 4 chiều Chủ đề + Thể loại + Cơ chế + Chế độ chơi & Tối ưu doanh số)
+// src/engine/ReviewSalesEngine.js (v2.9.0 — Trần điểm theo Hạng nhân sự trung bình + Trần điểm theo Độ khớp Combo)
 import { HEADCOUNT_RULES } from './ProjectEngine.js';
 
-const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const RANK_SCORE_MAP = { F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, S: 7 };
+const RANK_CAP_CURVE = { 1: 7.8, 2: 8.2, 3: 8.6, 4: 9.2, 5: 9.6, 6: 10.0, 7: 10.0 };
 
-const RIVAL_GAME_TITLES = [
-  'Chrono Blade', 'Iron Vanguard', 'Starlight Odyssey', 'Shadow Protocol',
-  'Neon Syndicate', 'Crystal Realms', 'Apex Horizon', 'Crimson Tide',
-  'Echoes of Dawn', 'Turbo Drift', 'Mystic Forge', 'Solaris Zero'
-];
+const COMBO_SCORE_CAP = {
+  clash: 7.0,
+  neutral: 8.8,
+  good: 9.5,
+  gold: 10.0,
+  cult_classic: 10.0
+};
 
 export class ReviewSalesEngine {
-  constructor(store, data, marketEngine, bus) {
+  constructor(store, data, market, bus) {
     this.store = store;
     this.data = data;
-    this.market = marketEngine;
+    this.market = market;
     this.bus = bus;
+    this.pendingNominations = null;
   }
 
   getCurrentEra() {
     const state = this.store.getState();
-    const era = this.data.erasConfig.eras[state.clock.eraIndex];
-    if (era.index === 6 && state.clock.year > 2026) {
-      const t = state.clock.year - 2026;
-      return {
-        ...era,
-        I_era: era.I_era * Math.pow(1.03, t),
-        T_era: era.T_era * Math.pow(1.05, t),
-        M_era: era.M_era * Math.pow(1.03, t)
-      };
-    }
-    return era;
+    return this.data.erasConfig.eras[state.clock.eraIndex] || this.data.erasConfig.eras[0];
   }
 
-  releaseProject(salePrice) {
+  _clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  _round1(v) {
+    return Math.round(v * 10) / 10;
+  }
+
+  // Tính trần điểm dựa trên Hạng trung bình của đội ngũ
+  _getTeamRankCap(staff) {
+    if (!staff || !staff.length) return 7.8;
+    const avgRank = staff.reduce((sum, s) => sum + (RANK_SCORE_MAP[s.rank] || 2), 0) / staff.length;
+    const low = Math.max(1, Math.min(7, Math.floor(avgRank)));
+    const high = Math.max(1, Math.min(7, Math.ceil(avgRank)));
+    const t = avgRank - low;
+    const cap = RANK_CAP_CURVE[low] + (RANK_CAP_CURVE[high] - RANK_CAP_CURVE[low]) * t;
+    return this._round1(cap);
+  }
+
+  _evaluateCombo(proj) {
+    const combos = this.data.combosConfig.known_combos || [];
+    const match = combos.find(c =>
+      c.theme === proj.theme &&
+      c.genre === proj.genre &&
+      c.mechanic === proj.mechanic
+    );
+
+    let tier = match ? match.tier : 'neutral';
+    const key = `${proj.theme} + ${this.data.genresMap.get(proj.genre)?.name || proj.genre} + ${proj.mechanic}`;
+
+    if (tier === 'clash' && match?.cult_classic_eligible && Math.random() < 0.25) {
+      tier = 'cult_classic';
+    }
+
+    const mult = this.data.combosConfig.synergy_multipliers[tier] || 1.0;
+    const vrBonus = match?.vr_bonus || 0;
+    const modeBonus = (match?.preferredModes && match.preferredModes.includes(proj.playMode || 'offline')) ? 0.04 : 0;
+
+    return { tier, mult: mult + modeBonus, vrBonus, key };
+  }
+
+  releaseProject(price) {
     const state = this.store.getState();
     const proj = state.activeProject;
     if (!proj) return null;
 
     const era = this.getCurrentEra();
     const rule = HEADCOUNT_RULES[proj.scale] || HEADCOUNT_RULES.indie;
-    const genreObj = this.data.genresMap.get(proj.genre);
+    const genreObj = this.data.genresMap.get(proj.genre) || { weights: { code: 0.25, art: 0.25, design: 0.35, audio: 0.15 } };
     const primaryPlat = this.data.platformsMap.get(proj.platformIds[0]);
-    const playModeId = proj.playMode || 'offline';
-    const modeObj = this.data.playModesMap?.get(playModeId) || { id: 'offline', name: 'Offline (Chơi đơn)' };
 
-    const pillars = {};
-    for (const key of ['code', 'art', 'design', 'audio']) {
-      const expected = era.T_era * rule.scaleFactor * genreObj.weights[key];
-      pillars[key] = clamp(10 * Math.pow(Math.max(0.01, proj.points[key] / expected), 0.65), 1.0, 10.0);
-    }
+    const combo = this._evaluateCombo(proj);
+    state.studio.discoveredCombos[combo.key] = combo.tier;
 
-    const hasQualArt = state.staff.some(s => s.certifiedTechs.includes(primaryPlat.req_gfx_tech));
-    if (!hasQualArt) pillars.art = Math.min(4.5, pillars.art);
+    // 1. Tính điểm cơ sở theo trọng số thể loại & mốc T_era
+    const targetPoints = era.T_era * rule.scaleFactor;
+    const weightedPoints =
+      proj.points.code * (genreObj.weights.code || 0.25) +
+      proj.points.art * (genreObj.weights.art || 0.25) +
+      proj.points.design * (genreObj.weights.design || 0.35) +
+      proj.points.audio * (genreObj.weights.audio || 0.15);
 
-    // Đánh giá cộng hưởng 4 chiều: Chủ đề + Thể loại + Cơ chế + Chế độ chơi
-    const comboMatch = this.data.combosConfig.known_combos.find(
-      c => c.theme === proj.theme && c.genre === proj.genre && c.mechanic === proj.mechanic
-    );
-    let synTier = comboMatch ? comboMatch.tier : 'neutral';
-    let kSyn = this.data.combosConfig.synergy_multipliers[synTier] || 1.0;
+    const ratio = (weightedPoints * 3.6 * combo.mult) / Math.max(1, targetPoints);
+    const baseScore = this._clamp(3.2 + ratio * 5.8, 1.5, 10.0);
 
-    if (synTier === 'clash' && pillars.design >= 8.2 && Math.random() < 0.25) {
-      synTier = 'cult_classic';
-      kSyn = this.data.combosConfig.synergy_multipliers.cult_classic;
-    }
+    // 2. Phạt Lỗi (Bug) & Độ Êm VR
+    const bugPenalty = Math.min(3.5, proj.bugs * (primaryPlat?.strict_qa ? 0.16 : 0.11));
+    const isVR = !!primaryPlat?.is_vr;
+    const vrComfort = isVR ? this._clamp(Math.round(78 + (proj.vrComfortDelta || 0) - proj.bugs * 1.4), 10, 100) : 100;
+    const vrRefundRate = (isVR && vrComfort < 60) ? 0.20 : 0;
 
-    // Thưởng/Phạt khớp Chế độ chơi (Offline / LAN / Online / Hybrid) với Thể loại & Combo
-    let modeSalesBonus = 1.0;
-    if (comboMatch?.preferredModes) {
-      if (comboMatch.preferredModes.includes(playModeId)) {
-        kSyn += 0.05;
-        modeSalesBonus = 1.18;
-      } else if (genreObj.idealModes && !genreObj.idealModes.includes(playModeId)) {
-        kSyn -= 0.06;
-        modeSalesBonus = 0.85;
-      }
-    } else if (genreObj.idealModes) {
-      if (genreObj.idealModes.includes(playModeId)) {
-        kSyn += 0.03;
-        modeSalesBonus = 1.08;
+    // 3. Áp Trần điểm theo Hạng nhân sự trung bình & Độ khớp Combo
+    const rankCap = this._getTeamRankCap(state.staff);
+    const comboCap = COMBO_SCORE_CAP[combo.tier] ?? 8.8;
+    const effectiveCap = Math.min(rankCap, comboCap);
+
+    const applyCap = (val) => this._round1(this._clamp(val, 1.0, effectiveCap));
+
+    const pwRaw = baseScore + (proj.pitchMods.PW || 0) + (proj.points.design / Math.max(1, targetPoints)) * 1.6 - bugPenalty * 0.35;
+    const tbRaw = baseScore + (proj.pitchMods.TB || 0) + ((proj.points.code + proj.points.art) / Math.max(1, targetPoints * 2)) * 1.5 - bugPenalty;
+    const scRaw = baseScore + (proj.pitchMods.SC || 0) + (proj.points.audio / Math.max(1, targetPoints)) * 2.0 - bugPenalty * 0.2;
+    const gpRaw = baseScore + (proj.pitchMods.GP || 0) + (proj.hype / 100) * 0.8 + (isVR ? combo.vrBonus * 5 : 0) - bugPenalty * 0.5;
+
+    const PW = applyCap(pwRaw);
+    const TB = applyCap(tbRaw);
+    const SC = applyCap(scRaw);
+    const GP = applyCap(gpRaw);
+    const meta = this._round1(Math.min(effectiveCap, (PW + TB + SC + GP) / 4));
+
+    let capReason = '';
+    const rawAvg = (pwRaw + tbRaw + scRaw + gpRaw) / 4;
+    if (rawAvg > effectiveCap + 0.05) {
+      if (rankCap <= comboCap) {
+        capReason = `Chạm trần Hạng nhân sự (${rankCap}/10) — Nâng bậc đội ngũ lên C/B/A/S để vượt mốc này!`;
       } else {
-        kSyn -= 0.07;
-        modeSalesBonus = 0.82;
+        capReason = `Chạm trần Tổ hợp ${combo.tier.toUpperCase()} (${comboCap}/10) — Tìm Combo GOLD để mở khóa 10/10!`;
       }
     }
 
-    // Online / Hybrid hưởng lợi thêm ở kỷ nguyên Internet phát triển mạnh (GĐ 4 trở đi)
-    if ((playModeId === 'online' || playModeId === 'hybrid') && era.index >= 3) {
-      modeSalesBonus *= 1.10;
-    }
-
-    if (primaryPlat.is_vr && comboMatch?.vr_bonus) kSyn += comboMatch.vr_bonus;
-
-    const wikiLabel = `${proj.theme} + ${genreObj.name} + ${proj.mechanic} [${modeObj.name}]`;
-    state.studio.discoveredCombos[wikiLabel] = synTier;
-
-    const kStrict = primaryPlat.strict_qa ? 1.25 : 1.0;
-    const bugPenalty = Math.min(4.0, 0.045 * proj.bugs * kStrict);
-    const isCrossGen = proj.platformIds.length > 1;
-    const legacy = this.market.getLegacyInfo(primaryPlat.id, state.clock.year, isCrossGen);
-    const oldGenPenalty = legacy.yearsBehind >= 2 && !isCrossGen ? 1.5 : 0;
-
-    let vrComfort = 100;
-    let vrPenalty = 0;
-    let vrRefundRate = 0;
-    if (primaryPlat.is_vr) {
-      const engs = state.staff.filter(s => s.department === 'engineering');
-      const avgOpt = engs.length ? engs.reduce((a, b) => a + b.stats.opt, 0) / engs.length : 30;
-      vrComfort = clamp(Math.round(40 + 0.5 * avgOpt + proj.vrComfortDelta - 0.8 * proj.bugs), 0, 100);
-      if (vrComfort < 65) {
-        vrPenalty = 2.5;
-        vrRefundRate = 0.20;
-      }
-    }
-
-    // Cùng Chủ đề + Thể loại nhưng khác chế độ chơi (Offline vs Online/LAN/Hybrid) KHÔNG bị phạt trùng lặp
-    const comboKey = `${proj.theme}|${proj.genre}|${playModeId}`;
-    const repeatPenalty = (state.studio.lastThemeGenre === comboKey && state.clock.year - state.studio.lastThemeGenreYear < 2) ? 0.6 : 0;
-    const alpha = proj.scale === 'indie' ? (era.index === 0 ? 1.0 : 0.40) : (proj.scale === 'aa' ? 0.70 : 1.0);
-    const refPrice = Math.round(era.P_era * alpha);
-    const overpricePenalty = salePrice > refPrice * 1.35 ? 1.0 : 0;
-
-    const noise = () => (Math.random() * 0.4 - 0.2);
-
-    const PW = clamp((0.50 * pillars.design + 0.25 * pillars.code + 0.15 * pillars.art + 0.10 * pillars.audio) * kSyn + proj.pitchMods.PW - 0.5 * bugPenalty + noise(), 1.0, 10.0);
-    const TB = clamp((0.45 * pillars.art + 0.40 * pillars.code + 0.10 * pillars.design + 0.05 * pillars.audio) + proj.pitchMods.TB - 1.4 * bugPenalty - oldGenPenalty - vrPenalty + noise(), 1.0, 10.0);
-    const SC = clamp((0.45 * pillars.design + 0.35 * pillars.audio + 0.15 * pillars.art + 0.05 * pillars.code) * Math.sqrt(Math.max(0.5, kSyn)) + proj.pitchMods.SC - 0.3 * bugPenalty + noise(), 1.0, 10.0);
-    const GP = clamp((0.35 * pillars.design + 0.30 * pillars.art + 0.20 * pillars.code + 0.15 * pillars.audio) * kSyn + proj.pitchMods.GP - 0.8 * bugPenalty - repeatPenalty - overpricePenalty + noise(), 1.0, 10.0);
-    const metascore = Number(((PW + TB + SC + GP) / 4).toFixed(1));
-
-    let activeShareSum = 0;
+    // 4. Tính cầu thị trường & doanh số tiềm năng
+    let combinedShare = 0;
     let avgNetMargin = 0;
+    let legacyPenalty = 1.0;
+
     for (const pid of proj.platformIds) {
-      const share = state.market.platformShares[pid] || 0.01;
-      const leg = this.market.getLegacyInfo(pid, state.clock.year, isCrossGen);
-      activeShareSum += share * (1 - leg.decay);
-      avgNetMargin += this.data.platformsMap.get(pid).net_margin;
+      const plat = this.data.platformsMap.get(pid);
+      const share = state.market.platformShares[pid] || 0.05;
+      const leg = this.market.getLegacyInfo(pid, state.clock.year, proj.platformIds.length > 1);
+      combinedShare += share * (1 - leg.decay);
+      avgNetMargin += (plat?.net_margin || 0.35);
+      legacyPenalty = Math.min(legacyPenalty, 1 - leg.decay);
     }
     avgNetMargin /= proj.platformIds.length;
+    combinedShare = Math.min(0.95, Math.max(0.03, combinedShare));
 
-    const kScale = proj.scale === 'indie' ? 0.50 : proj.scale === 'aa' ? 1.00 : 1.80;
-    let fReview = 0.05;
-    if (metascore >= 4.0 && metascore <= 9.0) {
-      fReview = 0.10 + 0.90 * Math.pow((metascore - 4.0) / 5.0, 2.2);
-    } else if (metascore > 9.0) {
-      fReview = 1.00 + 1.20 * Math.pow(metascore - 9.0, 1.3);
-    }
+    const alpha = proj.scale === 'indie' ? (era.index === 0 ? 1.0 : 0.40) : (proj.scale === 'aa' ? 0.70 : 1.0);
+    const recPrice = Math.max(5, Math.round(era.P_era * alpha));
+    const priceRatio = price / recPrice;
+    const priceMult = priceRatio <= 1.0
+      ? Math.min(1.25, 1 + (1 - priceRatio) * 0.45)
+      : Math.max(0.25, Math.pow(recPrice / price, 1.7));
 
-    const fHype = 0.70 + 0.0045 * proj.hype + Math.min(0.35, 0.08 * Math.log10(1 + state.studio.fans));
-    const fPrice = salePrice <= refPrice
-      ? 1 + 0.35 * ((refPrice - salePrice) / Math.max(1, refPrice))
-      : Math.pow(refPrice / salePrice, 2.5);
+    const scoreFactor = Math.pow(Math.max(0.2, meta / 7.5), 2.2);
+    const hypeFactor = 0.75 + (proj.hype / 100) * 0.85;
+    const fanFactor = 1 + Math.min(0.6, Math.log10(1 + state.studio.fans) * 0.12);
 
-    let kComp = (primaryPlat.is_vr || state.clock.year === primaryPlat.release_year) ? 1.50 : 1.0;
-    if ((state.clock.year === 1983 || state.clock.year === 1984) && primaryPlat.category === 'console' && metascore < 6.5) {
-      kComp *= 0.25;
-    }
+    const totalPotentialUnits = Math.max(
+      150,
+      Math.round(era.M_era * combinedShare * scoreFactor * hypeFactor * fanFactor * priceMult * (proj.audienceMult || 1.0))
+    );
 
-    const comboSalesBoost = synTier === 'gold' ? 1.25 : synTier === 'cult_classic' ? 1.32 : synTier === 'good' ? 1.10 : synTier === 'clash' ? 0.85 : 1.0;
-
-    const totalPotentialUnits = Math.max(200, Math.round(
-      era.M_era * activeShareSum * kScale * fReview * fHype * fPrice * kComp * proj.audienceMult * comboSalesBoost * modeSalesBonus
-    ));
-
-    const maxSaleWeeks = (metascore >= 9.0 ? 20 : metascore >= 7.5 ? 14 : 9) + (proj.extraWeeks || 0);
+    const salesWeeks = 10 + (proj.extraWeeks || 0) + (meta >= 8.5 ? 4 : 0);
 
     const record = {
       id: proj.id,
@@ -173,257 +167,169 @@ export class ReviewSalesEngine {
       theme: proj.theme,
       genre: proj.genre,
       mechanic: proj.mechanic,
-      mechanicId: proj.mechanicId || null,
-      playMode: playModeId,
-      platformIds: proj.platformIds,
-      isVR: primaryPlat.is_vr,
+      mechanicId: proj.mechanicId,
+      playMode: proj.playMode || 'offline',
+      platformIds: [...proj.platformIds],
+      points: { ...proj.points },
+      price,
+      avgNetMargin,
+      reviews: { PW, TB, SC, GP, meta },
+      synergy: combo.tier,
+      bugsAtLaunch: proj.bugs,
+      isVR,
       vrComfort,
       vrRefundRate,
-      price: salePrice,
-      netMargin: avgNetMargin,
-      points: { ...proj.points },
-      pillars,
-      synergy: synTier,
-      bugsAtLaunch: proj.bugs,
-      reviews: { PW: Number(PW.toFixed(1)), TB: Number(TB.toFixed(1)), SC: Number(SC.toFixed(1)), GP: Number(GP.toFixed(1)), meta: metascore },
+      easterEgg: !!proj.easterEgg,
+      banGotyFromEra5: !!proj.banGotyFromEra5,
+      lockArtAward: !!proj.lockArtAward,
+      rankCap,
+      comboCap,
+      capReason,
       totalPotentialUnits,
       unitsSold: 0,
       revenueNet: 0,
-      weeksOnSale: 0,
-      maxSaleWeeks,
-      lastWeekUnits: 0,
-      easterEgg: proj.easterEgg,
-      gotyBoostWeeks: 0,
-      banGoty: proj.banGotyFromEra5,
-      lockArtAward: proj.lockArtAward,
+      salesWeeksTotal: salesWeeks,
+      salesWeeksElapsed: 0,
+      onSale: true,
       awardsWon: []
     };
 
     state.releasedGames.unshift(record);
     state.activeProject = null;
-    state.studio.lastThemeGenre = comboKey;
-    state.studio.lastThemeGenreYear = state.clock.year;
 
-    const fanDelta = Math.round(totalPotentialUnits * (metascore >= 7.5 ? 0.04 : -0.01));
-    state.studio.fans = Math.max(0, state.studio.fans + fanDelta);
-    state.studio.reputation = clamp(state.studio.reputation + Math.round((metascore - 6.5) * 3), 0, 100);
+    // Cập nhật Fan & Uy tín
+    const fanGain = Math.round(totalPotentialUnits * (meta >= 8.0 ? 0.12 : meta >= 6.5 ? 0.05 : 0.01));
+    state.studio.fans += fanGain;
+    const repDelta = meta >= 8.5 ? 8 : meta >= 7.0 ? 4 : meta < 5.0 ? -5 : 1;
+    state.studio.reputation = this._clamp(state.studio.reputation + repDelta, 0, 100);
 
+    this.bus.emit('STATE_CHANGED', state);
     return record;
   }
 
   processWeeklySales() {
     const state = this.store.getState();
-    const isHoliday = state.clock.month === 11 || state.clock.month === 12;
-
     for (const g of state.releasedGames) {
-      if (g.weeksOnSale >= g.maxSaleWeeks) continue;
-      g.weeksOnSale++;
+      if (!g.onSale) continue;
 
-      let units = 0;
-      if (g.weeksOnSale === 1) {
-        units = Math.round(0.32 * g.totalPotentialUnits * (isHoliday ? 1.35 : 1.0));
-      } else {
-        const modeRetentionBonus = (g.playMode === 'online' || g.playMode === 'hybrid') ? 0.04 : 0;
-        const retention = Math.min(0.85, 0.42 + 0.032 * g.reviews.meta + modeRetentionBonus);
-        let boost = 0;
-        if (g.easterEgg && g.weeksOnSale >= 3 && g.weeksOnSale <= 5) {
-          boost += 0.45;
-          if (g.weeksOnSale === 3) {
-            this.bus.emit('TOAST', { text: `Bí mật Easter Egg trong "${g.title}" gây bão mạng! Doanh số tăng +45%!`, kind: 'good' });
-          }
-        }
-        if (g.gotyBoostWeeks > 0) {
-          boost += 0.70;
-          g.gotyBoostWeeks--;
-        }
-        units = Math.round(g.lastWeekUnits * retention * (1 + boost));
+      g.salesWeeksElapsed++;
+      const t = g.salesWeeksElapsed;
+      const totalW = g.salesWeeksTotal || 10;
+
+      // Đường cong bán hàng: bùng nổ 2 tuần đầu, giảm dần về sau (có hồi nhẹ tuần 3 nếu có Easter Egg)
+      let weight = Math.exp(-0.32 * (t - 1));
+      if (g.easterEgg && t === 3) weight *= 1.45;
+
+      const normSum = 3.4;
+      let weekUnits = Math.round((g.totalPotentialUnits * weight) / normSum);
+      const remaining = Math.max(0, g.totalPotentialUnits - g.unitsSold);
+      weekUnits = Math.min(remaining, Math.max(0, weekUnits));
+
+      if (weekUnits > 0) {
+        const effectiveUnits = Math.round(weekUnits * (1 - (g.vrRefundRate || 0)));
+        const netRev = Math.round(effectiveUnits * g.price * (g.avgNetMargin || 0.35));
+        g.unitsSold += effectiveUnits;
+        g.revenueNet += netRev;
+        state.finance.cash += netRev;
       }
 
-      g.lastWeekUnits = Math.max(0, units);
-      g.unitsSold += g.lastWeekUnits;
-
-      const refundFactor = (g.weeksOnSale <= 4 && g.vrRefundRate > 0) ? (1 - g.vrRefundRate) : 1.0;
-      const net = Math.round(g.lastWeekUnits * g.price * g.netMargin * refundFactor);
-      g.revenueNet += net;
-      state.finance.cash += net;
-    }
-  }
-
-  _buildCategoriesForYear(year) {
-    const era = this.getCurrentEra();
-    const isDebutYear = year === 1977;
-
-    const cats = [
-      {
-        id: 'goty',
-        name: 'Game of the Year (GOTY)',
-        baseThreshold: isDebutYear ? 8.8 : 8.4 + era.index * 0.15,
-        nomMinScore: isDebutYear ? 8.2 : 7.5,
-        metric: g => {
-          if (isDebutYear) return 0;
-          const scaleBonus = g.scale === 'aaa' ? 0.35 : g.scale === 'aa' ? 0.15 : -0.35;
-          return clamp(g.reviews.meta + scaleBonus, 1.0, 10.0);
-        },
-        prize: Math.round(35000 * era.I_era)
-      },
-      {
-        id: 'art',
-        name: 'Best Art Direction',
-        baseThreshold: 8.3 + era.index * 0.14,
-        nomMinScore: 7.4,
-        metric: g => g.lockArtAward ? 0 : g.pillars.art,
-        prize: Math.round(15000 * era.I_era)
-      },
-      {
-        id: 'design',
-        name: 'Best Game Design',
-        baseThreshold: 8.3 + era.index * 0.14,
-        nomMinScore: 7.4,
-        metric: g => g.pillars.design,
-        prize: Math.round(15000 * era.I_era)
-      },
-      {
-        id: 'audio',
-        name: 'Best Soundtrack & Audio',
-        baseThreshold: 8.2 + era.index * 0.14,
-        nomMinScore: 7.3,
-        metric: g => g.pillars.audio,
-        prize: Math.round(12000 * era.I_era)
-      },
-      {
-        id: 'indie',
-        name: 'Best Indie Game',
-        baseThreshold: 8.2 + era.index * 0.12,
-        nomMinScore: 7.3,
-        metric: g => g.scale === 'indie' ? g.reviews.meta : 0,
-        prize: Math.round(15000 * era.I_era)
-      },
-      {
-        id: 'tech',
-        name: 'Technical Achievement',
-        baseThreshold: 8.4 + era.index * 0.15,
-        nomMinScore: 7.5,
-        metric: g => g.bugsAtLaunch <= 6 ? g.reviews.TB : g.reviews.TB - 1.8,
-        prize: Math.round(18000 * era.I_era)
+      if (g.salesWeeksElapsed >= totalW || g.unitsSold >= g.totalPotentialUnits) {
+        g.onSale = false;
       }
-    ];
-
-    if (year >= 2016) {
-      cats.push({
-        id: 'vr',
-        name: 'Best VR / AR Game',
-        baseThreshold: 8.4,
-        nomMinScore: 7.5,
-        metric: g => g.isVR ? g.reviews.meta : 0,
-        prize: Math.round(20000 * era.I_era)
-      });
     }
-
-    return cats;
-  }
-
-  _pickRivalGame(year, catIdx, slotIdx) {
-    const studio = this.data.rivalStudios[(year * 7 + catIdx * 3 + slotIdx) % this.data.rivalStudios.length];
-    const titleBase = RIVAL_GAME_TITLES[(year * 5 + catIdx * 4 + slotIdx * 2) % RIVAL_GAME_TITLES.length];
-    const suffix = year >= 2000 && slotIdx === 0 ? ` ${((year - 2000) % 5) + 2}` : '';
-    return { studio, gameTitle: `${titleBase}${suffix}` };
   }
 
   prepareGOTYNominations() {
     const state = this.store.getState();
     const year = state.clock.year;
     const era = this.getCurrentEra();
-    const cats = this._buildCategoriesForYear(year);
-    const eligible = state.releasedGames.filter(g => g.year === year && !g.banGoty);
+    const yearGames = state.releasedGames.filter(g => g.year === year);
 
-    const nominations = cats.map((cat, cIdx) => {
-      const rival1 = this._pickRivalGame(year, cIdx, 0);
-      const rival2 = this._pickRivalGame(year, cIdx, 1);
+    const categories = [
+      { name: 'Game of the Year', key: 'meta', prize: Math.round(18000 * era.I_era) },
+      { name: 'Lối chơi Xuất sắc nhất', key: 'PW', prize: Math.round(8500 * era.I_era) },
+      { name: 'Đồ họa & Kỹ thuật Xuất sắc', key: 'TB', prize: Math.round(8500 * era.I_era) },
+      { name: 'Âm thanh & Cốt truyện Xuất sắc', key: 'SC', prize: Math.round(8500 * era.I_era) }
+    ];
 
-      const wave1 = ((year * 3 + cIdx * 5) % 9) * 0.1;
-      const wave2 = ((year * 5 + cIdx * 3) % 7) * 0.1;
-      const score1 = Number(clamp(cat.baseThreshold + wave1 + era.index * 0.06, 8.2, 9.9).toFixed(1));
-      const score2 = Number(clamp(score1 - 0.2 - (cIdx % 3) * 0.1, 7.8, 9.6).toFixed(1));
+    const rivals = this.data.rivalStudios || ['NintenCore', 'PolySoft', 'ValveWave', 'RockForge'];
+    const nominations = categories.map(cat => {
+      const contenders = [];
 
-      let bestPlayerGame = null;
-      let bestPlayerScore = 0;
-      for (const g of eligible) {
-        const s = Number(cat.metric(g).toFixed(1));
-        if (s > bestPlayerScore) { bestPlayerScore = s; bestPlayerGame = g; }
+      for (const g of yearGames) {
+        if (cat.key === 'meta' && g.banGotyFromEra5) continue;
+        if (cat.key === 'TB' && g.lockArtAward) continue;
+        contenders.push({
+          gameId: g.id,
+          name: g.title,
+          studio: state.studio.name,
+          isPlayer: true,
+          score: g.reviews[cat.key]
+        });
       }
 
-      const contenders = [
-        { name: rival1.gameTitle, studio: rival1.studio, score: score1, isPlayer: false },
-        { name: rival2.gameTitle, studio: rival2.studio, score: score2, isPlayer: false }
-      ];
-
-      if (bestPlayerGame && bestPlayerScore >= cat.nomMinScore) {
+      // Sinh 3 đối thủ cạnh tranh có điểm chuẩn tăng nhẹ theo kỷ nguyên
+      const rivalBase = 7.4 + Math.min(1.1, era.index * 0.18);
+      for (let i = 0; i < 3; i++) {
+        const studio = rivals[(year + i * 2 + cat.name.length) % rivals.length];
+        const rScore = this._round1(this._clamp(rivalBase + (Math.random() * 1.8 - 0.3), 6.5, 9.6));
         contenders.push({
-          name: bestPlayerGame.title,
-          studio: state.studio.name,
-          score: bestPlayerScore,
-          isPlayer: true,
-          gameId: bestPlayerGame.id
+          gameId: null,
+          name: `${studio.split(' ')[0]} Chronicles ${year}`,
+          studio,
+          isPlayer: false,
+          score: rScore
         });
       }
 
       contenders.sort((a, b) => b.score - a.score);
-
-      return { id: cat.id, category: cat.name, prize: cat.prize, contenders };
+      return {
+        category: cat.name,
+        prize: cat.prize,
+        contenders: contenders.slice(0, 4)
+      };
     });
 
-    state.currentNominations = { year, nominations };
-    return state.currentNominations;
+    this.pendingNominations = { year, nominations };
+    return this.pendingNominations;
   }
 
   runGOTYCeremony() {
     const state = this.store.getState();
     const year = state.clock.year;
-    const era = this.getCurrentEra();
-
-    const nomPack = (state.currentNominations && state.currentNominations.year === year)
-      ? state.currentNominations
+    const data = (this.pendingNominations && this.pendingNominations.year === year)
+      ? this.pendingNominations
       : this.prepareGOTYNominations();
 
-    const results = nomPack.nominations.map(nom => {
-      const top = nom.contenders[0];
-      const runnerUps = nom.contenders.slice(1).map(c => `${c.name} (${c.studio})`);
+    const results = data.nominations.map(nom => {
+      const sorted = [...nom.contenders].sort((a, b) => (b.score + Math.random() * 0.3) - (a.score + Math.random() * 0.3));
+      const winner = sorted[0];
+      const runnerUps = sorted.slice(1).map(c => `${c.name} (${c.score})`);
 
-      if (top && top.isPlayer) {
-        const wonGame = state.releasedGames.find(g => g.id === top.gameId);
-        if (wonGame) {
-          wonGame.awardsWon.push(nom.category);
-          wonGame.gotyBoostWeeks = Math.max(wonGame.gotyBoostWeeks, 8);
-          wonGame.maxSaleWeeks = Math.max(wonGame.maxSaleWeeks, wonGame.weeksOnSale + 8);
-        }
-        state.studio.gotyTrophies++;
+      if (winner.isPlayer) {
         state.finance.cash += nom.prize;
-        state.studio.fans += Math.round(5000 * era.I_era);
-
-        return {
-          category: nom.category,
-          winnerTitle: top.name,
-          winnerStudio: `${top.studio} (Bạn)`,
-          score: top.score,
-          runnerUps,
-          playerWon: true,
-          prize: nom.prize
-        };
+        state.studio.gotyTrophies++;
+        state.studio.reputation = this._clamp(state.studio.reputation + 6, 0, 100);
+        const game = state.releasedGames.find(g => g.id === winner.gameId);
+        if (game && !game.awardsWon.includes(nom.category)) {
+          game.awardsWon.push(nom.category);
+        }
       }
 
       return {
         category: nom.category,
-        winnerTitle: top ? top.name : 'Unknown Title',
-        winnerStudio: top ? top.studio : 'Rival Studio',
-        score: top ? top.score : 8.4,
+        winnerTitle: winner.name,
+        winnerStudio: winner.studio,
+        playerWon: winner.isPlayer,
         runnerUps,
-        playerWon: false,
-        prize: 0
+        prize: winner.isPlayer ? nom.prize : 0
       };
     });
 
-    state.currentNominations = null;
-    state.gotyHistory.unshift({ year, results });
-    return { year, results };
+    const ceremony = { year, results };
+    state.gotyHistory.unshift(ceremony);
+    this.pendingNominations = null;
+    this.bus.emit('STATE_CHANGED', state);
+    return ceremony;
   }
 }
