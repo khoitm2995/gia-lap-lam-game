@@ -646,7 +646,7 @@ function showBrainstormModal(lastFeedback = '') {
     <div class="fragment-grid">${gridHtml}</div>
 
     <div class="bs-legend">
-      <span>⚡ <b>Nối mạch:</b> Đào miễn phí 8 ô xung quanh</span>
+      <span>⚡ <b>Nối mạch:</b> Đào miễn phí tối đa 4 ô ngẫu nhiên xung quanh</span>
       <span>🌟 <b>Mảnh Vàng:</b> Điểm đột phá + Thu hút</span>
       <span>🧱 <b>Tắc nghẽn:</b> Tốn ${ctx.blockerCost} AP để phá</span>
       <span>⛔ <b>Giới hạn:</b> Khóa cứng, phải đi vòng</span>
@@ -1710,7 +1710,7 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
           <div class="alert-box info" style="margin-top:6px;">
             Độ khớp Tổ hợp: <b>${rec.synergy.toUpperCase()}</b> | Chế độ: <b>${getPlayModeLabel(rec.playMode)}</b> | Lỗi mở bán: <b>${rec.bugsAtLaunch}</b><br/>
             Ước tính cầu thị trường: <b>~${rec.totalPotentialUnits.toLocaleString()} bản</b>
-            ${rec.isVR ? `<br/>Độ Êm Thực tế ảo: <b>${rec.vrComfort}/100</b> ${rec.vrRefundRate > 0 ? '(⚠ Gây chóng mặt: Hoàn tiền 20%!)' : '(✅ Rất mượt)'}` : ''}
+            ${rec.capReason ? `<br/><span style="color:var(--gold);font-weight:700;">🔒 ${rec.capReason}</span>` : ''} '(✅ Rất mượt)'}` : ''}
           </div>
         </div>
       </div>
