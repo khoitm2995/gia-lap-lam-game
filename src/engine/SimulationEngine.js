@@ -1,4 +1,4 @@
-// src/engine/SimulationEngine.js (v2.8.9 — Chia giá Masterclass theo bậc + Cân bằng thù lao & trừ Thể lực khi Gia công)
+// src/engine/SimulationEngine.js (v2.9.2 — Chặn vay vô hạn + Xáo trộn 4 hợp đồng + Luôn trừ trợ cấp sa thải)
 const LAST_NAMES = [
   'Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ',
   'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý', 'Tạ', 'Trương'
@@ -562,7 +562,8 @@ export class SimulationEngine {
 
     const emp = state.staff[idx];
     const impact = this.getFireImpactPreview(emp);
-    const severance = state.finance.cash > 0 ? Math.round(this.getStaffSalary(emp) * (impact.isVeteran ? 0.8 : 0.5)) : 0;
+    // Luôn trừ trợ cấp nghỉ việc (kể cả khi quỹ đang âm) để chặn exploit sa thải miễn phí
+    const severance = Math.round(this.getStaffSalary(emp) * (impact.isVeteran ? 0.8 : 0.5));
 
     state.finance.cash -= severance;
     state.staff.splice(idx, 1);
@@ -578,7 +579,7 @@ export class SimulationEngine {
       delayNote = ` Dự án "${state.activeProject.title}" bị trễ +${impact.projectDelayWeeks} tuần!`;
     }
 
-    const sevNote = severance > 0 ? ` (Trợ cấp -$${severance.toLocaleString()})` : '';
+    const sevNote = ` (Trợ cấp -$${severance.toLocaleString()})`;
     const msg = impact.isVeteran
       ? `Sa thải nhân sự lâu năm ${emp.name} (${impact.tenure} năm)${sevNote}! Toàn đội hoang mang +${impact.anxietyGain}% (Tổng: ${Math.round(state.studio.anxiety)}%), Hài lòng -${impact.moraleDrop}%.${delayNote}`
       : `Đã sa thải ${emp.name}${sevNote}. Hoang mang +${impact.anxietyGain}%, Hài lòng -${impact.moraleDrop}%.`;
@@ -618,10 +619,20 @@ export class SimulationEngine {
   refreshContracts() {
     const state = this.store.getState();
     const era = this.reviewSales.getCurrentEra();
-    const names = ['Sửa lỗi bản vá khẩn cấp', 'Gia công gói Sprite/3D Asset', 'Tối ưu khung hình bản Chuyển hệ', 'Soạn nhạc nền Trailer'];
+    const names = [
+      'Sửa lỗi bản vá khẩn cấp',
+      'Gia công gói Sprite/3D Asset',
+      'Tối ưu khung hình bản Chuyển hệ',
+      'Soạn nhạc nền Trailer'
+    ];
+    // Xáo trộn đủ 4 loại hợp đồng trước khi chọn 3
+    for (let i = names.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [names[i], names[j]] = [names[j], names[i]];
+    }
+
     state.availableContracts = names.slice(0, 3).map((title, idx) => {
       const reqPoints = Math.round((80 + idx * 55) * (era.T_era / 100));
-      // Hạ hệ số thù lao (25 -> 15) để cân bằng với T_era mới
       const reward = Math.round(reqPoints * 15 * era.I_era * (idx === 2 ? 1.35 : 1.0));
       return { id: `ct_${Date.now()}_${idx}`, title, reqPoints, progress: 0, weeksLeft: 4 + idx * 2, reward };
     });
@@ -660,7 +671,6 @@ export class SimulationEngine {
       return sum + totalFive * 0.35 * algoBoost * kStamina * kAnxiety;
     }, 0);
 
-    // Trừ Thể lực khi làm Hợp đồng Gia công (-2%/tuần, còn -1% nếu có Thể Lực Bền Bỉ)
     for (const s of activeWorkers) {
       const drain = (s.traits || []).includes('iron_stamina') ? 1 : 2;
       s.stamina = Math.max(10, s.stamina - drain);
@@ -686,18 +696,39 @@ export class SimulationEngine {
 
   takeLoan(months) {
     const state = this.store.getState();
+    if (state.finance.loans.length >= 2) {
+      this.bus.emit('TOAST', {
+        text: 'Đã đạt tối đa 2 khoản vay đang hoạt động! Hãy trả bớt nợ trước khi vay thêm.',
+        kind: 'warn'
+      });
+      return false;
+    }
+
     const era = this.reviewSales.getCurrentEra();
     const maxLimit = Math.round((25000 + 800 * state.studio.reputation) * era.I_era * state.studio.officeLevel);
-    const principal = Math.round(maxLimit * (months === 6 ? 0.5 : 1.0));
+    const currentDebt = state.finance.loans.reduce((sum, l) => sum + (l.monthlyPayment * l.monthsLeft), 0);
+    const availableLimit = Math.max(0, maxLimit - currentDebt);
+
+    if (availableLimit < 2000) {
+      this.bus.emit('TOAST', {
+        text: `Hạn mức tín dụng đã chạm trần ($${maxLimit.toLocaleString()}) do dư nợ hiện tại!`,
+        kind: 'warn'
+      });
+      return false;
+    }
+
+    const principal = Math.round(availableLimit * (months === 6 ? 0.5 : 1.0));
     const rate = months === 6 ? 0.025 : 0.018;
     const monthlyPayment = Math.round((principal / months) + principal * rate);
 
     state.finance.cash += principal;
     state.finance.loans.push({ id: `loan_${Date.now()}`, principal, monthlyPayment, monthsLeft: months });
+    this.project.addNote(`Vay ngân hàng $${principal.toLocaleString()} (${months} tháng, trả $${monthlyPayment.toLocaleString()}/tháng).`, 'info');
     this.bus.emit('TOAST', {
       text: `Giải ngân khoản vay $${principal.toLocaleString()} (Trả $${monthlyPayment.toLocaleString()}/tháng).`,
       kind: 'good'
     });
     this.bus.emit('STATE_CHANGED', state);
+    return true;
   }
 }

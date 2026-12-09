@@ -1,4 +1,4 @@
-// src/engine/ReviewSalesEngine.js (v2.9.1 — Tăng Fan theo doanh số từng tuần + Lưu rootGameId chống Port trùng)
+// src/engine/ReviewSalesEngine.js (v2.9.2 — Cân bằng độ co giãn giá bán theo chất lượng game + Fan theo doanh số tuần)
 import { HEADCOUNT_RULES } from './ProjectEngine.js';
 
 const RANK_SCORE_MAP = { F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, S: 7 };
@@ -137,9 +137,15 @@ export class ReviewSalesEngine {
     const alpha = proj.scale === 'indie' ? (era.index === 0 ? 1.0 : 0.40) : (proj.scale === 'aa' ? 0.70 : 1.0);
     const recPrice = Math.max(5, Math.round(era.P_era * alpha));
     const priceRatio = price / recPrice;
-    const priceMult = priceRatio <= 1.0
-      ? Math.min(1.25, 1 + (1 - priceRatio) * 0.45)
-      : Math.max(0.25, Math.pow(recPrice / price, 1.7));
+
+    // Độ co giãn giá có chiến lược: giảm giá tăng mạnh lượng bản & Fan; game hay (>=8.5) chịu được giá cao để tối đa lợi nhuận
+    let priceMult = 1.0;
+    if (priceRatio <= 1.0) {
+      priceMult = Math.min(1.85, 1 + (1 - priceRatio) * 1.35);
+    } else {
+      const elasticity = meta >= 8.5 ? 0.85 : meta >= 7.5 ? 1.25 : 1.90;
+      priceMult = Math.max(0.20, Math.pow(recPrice / price, elasticity));
+    }
 
     const scoreFactor = Math.pow(Math.max(0.2, meta / 7.5), 2.2);
     const hypeFactor = 0.75 + (proj.hype / 100) * 0.85;
@@ -192,7 +198,6 @@ export class ReviewSalesEngine {
     state.releasedGames.unshift(record);
     state.activeProject = null;
 
-    // Chỉ cập nhật Uy tín ngay khi ra mắt; Người hâm mộ sẽ tăng dần theo doanh số từng tuần
     const repDelta = meta >= 8.5 ? 8 : meta >= 7.0 ? 4 : meta < 5.0 ? -5 : 1;
     state.studio.reputation = this._clamp(state.studio.reputation + repDelta, 0, 100);
 
@@ -224,7 +229,6 @@ export class ReviewSalesEngine {
         g.revenueNet += netRev;
         state.finance.cash += netRev;
 
-        // Tăng Người hâm mộ theo tỷ lệ doanh số tuần dựa trên điểm đánh giá
         const meta = g.reviews?.meta || 0;
         const fanRate = meta >= 8.5 ? 0.14 : meta >= 7.5 ? 0.08 : meta >= 6.5 ? 0.04 : meta >= 5.0 ? 0.01 : 0;
         const weekFans = Math.round(effectiveUnits * fanRate);
