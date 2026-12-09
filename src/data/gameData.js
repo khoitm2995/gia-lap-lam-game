@@ -1,4 +1,4 @@
-// src/data/gameData.js (v2.8.9 — 40 chủ đề cập nhật Sở thú/Công viên/Thú cưng + 6 Combo Gold mới)
+// src/data/gameData.js (v2.9.3 — Tròn 40 Chủ đề & 20 Thể loại: thêm Arcade/Casual + Khối hình/Kẹo ngọt)
 export const DATA_PACK = {
   erasConfig: {
     starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 },
@@ -288,19 +288,21 @@ export const DATA_PACK = {
   ],
 
   combosConfig: {
+    // Tròn 40 chủ đề
     themes: [
-      'Cyberpunk', 'Hậu tận thế', 'Giả tưởng Trung cổ', 'Thần thoại Hy Lạp',
-      'Thần thoại Bắc Âu', 'Nông trại & Làng quê', 'Trạm Vũ trụ', 'Âm nhạc Neon',
-      'Võ hiệp', 'Tam Quốc Diễn Nghĩa', 'Ninja & Samurai', 'Trinh thám 80s',
-      'Đế chế Lịch sử', 'Cửa hàng Thẻ bài', 'Siêu anh hùng', 'Học đường',
-      'Thủy cung', 'Đại dịch Zombie', 'Bóng đá Chuyên nghiệp', 'Đua xe Đường phố',
-      'Cướp biển Đại dương', 'Học viện Phép thuật', 'Kinh dị Dân gian', 'Bệnh viện & Y khoa',
-      'Ẩm thực & Nhà hàng', 'Bắt & Huấn luyện Quái thú', 'Thể thao Điện tử (Esports)', 'Ma cà rồng Gothic',
-      'Công viên Khủng long', 'Thế chiến', 'Kinh doanh Đô thị', 'Trộm cướp Ngân hàng',
-      'Điệp viên Bí mật', 'Robot Mecha', 'Cao bồi Miền Tây', 'Du hành Thời gian',
-      'Đấu vật Giải trí', 'Sở thú & Động vật hoang dã', 'Công viên Giải trí', 'Thú cưng & Động vật'
+      'Cyberpunk', 'Hậu tận thế', 'Giả tưởng Trung cổ', 'Thần thoại Cổ đại',
+      'Nông trại & Làng quê', 'Trạm Vũ trụ', 'Âm nhạc Neon', 'Võ hiệp & Tam Quốc',
+      'Ninja & Samurai', 'Trinh thám 80s', 'Đế chế Lịch sử', 'Cửa hàng Thẻ bài',
+      'Siêu anh hùng', 'Học đường', 'Thủy cung', 'Đại dịch Zombie',
+      'Bóng đá Chuyên nghiệp', 'Đua xe Đường phố', 'Cướp biển Đại dương', 'Học viện Phép thuật',
+      'Kinh dị Dân gian', 'Bệnh viện & Y khoa', 'Ẩm thực & Nhà hàng', 'Bắt & Huấn luyện Quái thú',
+      'Thể thao Điện tử (Esports)', 'Ma cà rồng Gothic', 'Công viên Khủng long', 'Thế chiến',
+      'Kinh doanh Đô thị', 'Trộm cướp Ngân hàng', 'Điệp viên Bí mật', 'Robot Mecha',
+      'Cao bồi Miền Tây', 'Du hành Thời gian', 'Đấu vật Giải trí', 'Sở thú & Động vật hoang dã',
+      'Công viên Giải trí', 'Thú cưng & Động vật', 'Khối hình & Mê cung', 'Kẹo ngọt & Kim cương'
     ],
 
+    // Tròn 20 thể loại
     genres: [
       { id: 'rpg', name: 'Nhập vai (RPG)', weights: { code: 0.25, art: 0.25, design: 0.35, audio: 0.15 }, idealModes: ['offline', 'online', 'hybrid'] },
       { id: 'action', name: 'Hành động', weights: { code: 0.30, art: 0.30, design: 0.25, audio: 0.15 }, idealModes: ['offline', 'hybrid'] },
@@ -319,7 +321,9 @@ export const DATA_PACK = {
       { id: 'survival', name: 'Sinh tồn (Survival)', weights: { code: 0.30, art: 0.25, design: 0.35, audio: 0.10 }, idealModes: ['offline', 'online', 'hybrid'] },
       { id: 'card_board', name: 'Thẻ bài & Board Game', weights: { code: 0.25, art: 0.25, design: 0.40, audio: 0.10 }, idealModes: ['offline', 'online', 'hybrid'] },
       { id: 'moba', name: 'Đấu trường MOBA', weights: { code: 0.35, art: 0.25, design: 0.30, audio: 0.10 }, idealModes: ['lan', 'online'], unlock_year: 2003 },
-      { id: 'stealth', name: 'Hành động Lén lút', weights: { code: 0.25, art: 0.25, design: 0.35, audio: 0.15 }, idealModes: ['offline', 'hybrid'] }
+      { id: 'stealth', name: 'Hành động Lén lút', weights: { code: 0.25, art: 0.25, design: 0.35, audio: 0.15 }, idealModes: ['offline', 'hybrid'] },
+      { id: 'arcade', name: 'Arcade / Phản xạ nhanh', weights: { code: 0.35, art: 0.15, design: 0.35, audio: 0.15 }, idealModes: ['offline', 'online'] },
+      { id: 'casual', name: 'Giải trí Phổ thông (Casual)', weights: { code: 0.20, art: 0.25, design: 0.40, audio: 0.15 }, idealModes: ['offline', 'online', 'hybrid'] }
     ],
 
     mechanics: [
@@ -352,13 +356,15 @@ export const DATA_PACK = {
       { theme: 'Âm nhạc Neon', genre: 'puzzle', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
       { theme: 'Trinh thám 80s', genre: 'adventure', mechanic: 'Giải đố ẩn', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Giả tưởng Trung cổ', genre: 'rpg', mechanic: 'Chiến đấu theo lượt', tier: 'gold', preferredModes: ['offline'] },
-      { theme: 'Thần thoại Hy Lạp', genre: 'roguelike', mechanic: 'Permadeath (Chết mất hết)', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Thần thoại Cổ đại', genre: 'roguelike', mechanic: 'Permadeath (Chết mất hết)', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Thần thoại Cổ đại', genre: 'action', mechanic: 'Đấu trùm khó', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Học viện Phép thuật', genre: 'adventure', mechanic: 'Giải đố ẩn', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Ma cà rồng Gothic', genre: 'platformer', mechanic: 'Đấu trùm khó', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Ninja & Samurai', genre: 'platformer', mechanic: 'Đấu trùm khó', tier: 'gold', preferredModes: ['offline'] },
-      { theme: 'Võ hiệp', genre: 'action', mechanic: 'Đấu trùm khó', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Võ hiệp & Tam Quốc', genre: 'action', mechanic: 'Đấu trùm khó', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Võ hiệp & Tam Quốc', genre: 'strategy', mechanic: 'Chiến đấu theo lượt', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Võ hiệp & Tam Quốc', genre: 'fighting', mechanic: 'Chuỗi Combo Kỹ năng', tier: 'gold', preferredModes: ['offline', 'lan', 'online'] },
       { theme: 'Cyberpunk', genre: 'rpg', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
-      { theme: 'Tam Quốc Diễn Nghĩa', genre: 'strategy', mechanic: 'Chiến đấu theo lượt', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Đế chế Lịch sử', genre: 'strategy', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline', 'lan', 'online'] },
       { theme: 'Hậu tận thế', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Công viên Khủng long', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline'] },
@@ -367,7 +373,6 @@ export const DATA_PACK = {
       { theme: 'Bắt & Huấn luyện Quái thú', genre: 'rpg', mechanic: 'Thu thập thẻ bài / Quái thú', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Cửa hàng Thẻ bài', genre: 'card_board', mechanic: 'Thu thập thẻ bài / Quái thú', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
       { theme: 'Đấu vật Giải trí', genre: 'fighting', mechanic: 'Chuỗi Combo Kỹ năng', tier: 'gold', preferredModes: ['offline', 'lan', 'hybrid'] },
-      { theme: 'Võ hiệp', genre: 'fighting', mechanic: 'Chuỗi Combo Kỹ năng', tier: 'gold', preferredModes: ['offline', 'lan', 'online'] },
       { theme: 'Nông trại & Làng quê', genre: 'simulation', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'lan', 'hybrid'] },
       { theme: 'Ẩm thực & Nhà hàng', genre: 'simulation', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'lan', 'online'] },
       { theme: 'Điệp viên Bí mật', genre: 'stealth', mechanic: 'Ẩn nấp & AI tuần tra', tier: 'gold', preferredModes: ['offline'] },
@@ -382,7 +387,6 @@ export const DATA_PACK = {
       { theme: 'Cao bồi Miền Tây', genre: 'action', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Siêu anh hùng', genre: 'action', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Cướp biển Đại dương', genre: 'adventure', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['online', 'hybrid'] },
-      { theme: 'Thần thoại Bắc Âu', genre: 'action', mechanic: 'Đấu trùm khó', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Đại dịch Zombie', genre: 'survival', mechanic: 'Chế tạo & Sinh tồn (Crafting)', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
       { theme: 'Bóng đá Chuyên nghiệp', genre: 'sports', mechanic: 'Live Service & Mùa giải', tier: 'gold', preferredModes: ['online', 'hybrid'] },
       { theme: 'Bóng đá Chuyên nghiệp', genre: 'sports', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'lan', 'hybrid'] },
@@ -392,13 +396,19 @@ export const DATA_PACK = {
       { theme: 'Robot Mecha', genre: 'action', mechanic: 'Vật lý Sandbox Tương tác', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Du hành Thời gian', genre: 'adventure', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Thủy cung', genre: 'adventure', mechanic: 'Mixed Reality (Xuyên thấu thực tế)', tier: 'gold', preferredModes: ['offline'], vr_bonus: 0.15 },
-      // 6 Combo Gold mới cho nhóm Sở thú, Công viên Giải trí & Thú cưng
       { theme: 'Sở thú & Động vật hoang dã', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Sở thú & Động vật hoang dã', genre: 'adventure', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Công viên Giải trí', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Công viên Giải trí', genre: 'simulation', mechanic: 'Vật lý Sandbox Tương tác', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Thú cưng & Động vật', genre: 'simulation', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Thú cưng & Động vật', genre: 'platformer', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline'] },
+      // 6 Combo Gold mới cho Arcade & Casual (Tetris, Rắn săn mồi, Kim cương, Candy Crush, Flappy Bird...)
+      { theme: 'Khối hình & Mê cung', genre: 'puzzle', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
+      { theme: 'Khối hình & Mê cung', genre: 'arcade', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
+      { theme: 'Kẹo ngọt & Kim cương', genre: 'casual', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
+      { theme: 'Kẹo ngọt & Kim cương', genre: 'casual', mechanic: 'Live Service & Mùa giải', tier: 'gold', preferredModes: ['online', 'hybrid'] },
+      { theme: 'Thú cưng & Động vật', genre: 'arcade', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
+      { theme: 'Ẩm thực & Nhà hàng', genre: 'casual', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
       { theme: 'Nông trại & Làng quê', genre: 'horror', mechanic: 'Thu thập thẻ bài / Quái thú', tier: 'clash', cult_classic_eligible: true },
       { theme: 'Học đường', genre: 'roguelike', mechanic: 'Thu thập thẻ bài / Quái thú', tier: 'clash', cult_classic_eligible: true }
     ]
