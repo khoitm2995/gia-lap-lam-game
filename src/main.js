@@ -1,4 +1,4 @@
-// src/main.js (v2.9.1 — Chặn tạo/chuyển hệ trùng hệ máy + Hiển thị lý do chạm trần điểm + Fix lỗi cú pháp VR)
+// src/main.js (v2.9.5 — Icon PC chuẩn + Ô Mảnh Vàng hiện rõ phòng ban 🌟💻 + Cảnh báo AP + Lưu ngầm)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -58,11 +58,11 @@ const CATEGORY_VI = {
 };
 
 const PILLAR_UI = {
-  code:   { icon: '🟦', label: 'Lập trình' },
-  art:    { icon: '🩷', label: 'Đồ họa' },
-  design: { icon: '🟨', label: 'Thiết kế' },
-  audio:  { icon: '🟪', label: 'Âm thanh' },
-  qa:     { icon: '🟩', label: 'Kiểm thử' }
+  code:   { icon: '💻', label: 'Lập trình' },
+  art:    { icon: '🎨', label: 'Đồ họa' },
+  design: { icon: '🎮', label: 'Thiết kế' },
+  audio:  { icon: '🎵', label: 'Âm thanh' },
+  qa:     { icon: '🔍', label: 'Kiểm thử' }
 };
 
 function getDeptLabel(dept) { return DEPT_VI[dept] || dept; }
@@ -264,6 +264,7 @@ const modalTitle = $('modal-title');
 const modalBody = $('modal-body');
 
 let activePitchToken = 0;
+let returnToReleaseAfterBrainstorm = false;
 
 function openModal(title, html, lockClose = false) {
   store.getState().meta.pausedByModal = true;
@@ -276,6 +277,16 @@ function openModal(title, html, lockClose = false) {
 function closeModal() {
   activePitchToken++;
   modalOverlay.classList.add('hidden');
+
+  if (returnToReleaseAfterBrainstorm) {
+    returnToReleaseAfterBrainstorm = false;
+    const proj = store.getState().activeProject;
+    if (proj && proj.weeksElapsed >= proj.totalWeeks) {
+      bus.emit('PROJECT_READY_TO_RELEASE', proj);
+      return;
+    }
+  }
+
   store.getState().meta.pausedByModal = false;
   renderHUD();
 }
@@ -446,12 +457,12 @@ function showStaffDetailModal(empId) {
         </div>
 
         <div style="margin:8px 0;">
-          ${statRow('🟦 Lập trình', s.stats.code, '#0284c7')}
+          ${statRow('💻 Lập trình', s.stats.code, '#0284c7')}
           ${statRow('⚙️ Tối ưu', s.stats.opt, '#0ea5e9')}
-          ${statRow('🩷 Đồ họa', s.stats.art, '#db2777')}
-          ${statRow('🟨 Thiết kế', s.stats.design, '#d97706')}
-          ${statRow('🟪 Âm thanh', s.stats.audio, '#7c3aed')}
-          ${statRow('🟩 Kiểm thử (QA)', s.stats.qa, '#16a34a')}
+          ${statRow('🎨 Đồ họa', s.stats.art, '#db2777')}
+          ${statRow('🎮 Thiết kế', s.stats.design, '#d97706')}
+          ${statRow('🎵 Âm thanh', s.stats.audio, '#7c3aed')}
+          ${statRow('🔍 Kiểm thử (QA)', s.stats.qa, '#16a34a')}
         </div>
 
         <div style="margin-top:8px;">
@@ -596,6 +607,7 @@ function showBrainstormModal(lastFeedback = '') {
     if (tile.state === 'available' && !canAfford) cls += ' no-ap';
 
     let inner = '';
+    let tooltip = '';
     if (tile.kind === 'wall') {
       inner = `<span class="frag-icon">⛔</span><span class="frag-sub">Giới hạn</span>`;
     } else if (tile.state === 'fog') {
@@ -606,19 +618,24 @@ function showBrainstormModal(lastFeedback = '') {
       inner = `<span class="frag-icon">✓</span><span class="frag-sub">Đã đào</span>`;
     } else if (tile.kind === 'portal') {
       inner = `<span class="frag-icon">🌀</span><span class="frag-name">Tầng ${bs.floor + 1}</span><span class="frag-cost">${tileCost} AP</span>`;
+      tooltip = `Cổng xuống Tầng tư duy ${bs.floor + 1}`;
     } else if (tile.kind === 'lightning') {
       inner = `<span class="frag-icon">⚡</span><span class="frag-name">Nối mạch</span><span class="frag-cost">${tileCost} AP</span>`;
+      tooltip = 'Đào miễn phí tối đa 4 ô ngẫu nhiên xung quanh';
     } else if (tile.kind === 'blocker') {
       inner = `<span class="frag-icon">🧱</span><span class="frag-name">Tắc nghẽn</span><span class="frag-cost">${tileCost} AP</span>`;
+      tooltip = `Phá tắc nghẽn (${tileCost} AP)`;
     } else if (tile.kind === 'gold') {
       const ui = PILLAR_UI[tile.pillar] || PILLAR_UI.code;
-      inner = `<span class="frag-icon">🌟</span><span class="frag-name">${ui.label}</span><span class="frag-cost">${tileCost} AP</span>`;
+      inner = `<span class="frag-icon">🌟${ui.icon}</span><span class="frag-name">${ui.label}</span><span class="frag-cost">${tileCost} AP</span>`;
+      tooltip = `Đột phá ${ui.label} (x2 điểm + Thu hút)`;
     } else {
       const ui = PILLAR_UI[tile.pillar] || PILLAR_UI.code;
       inner = `<span class="frag-icon">${ui.icon}</span><span class="frag-name">${ui.label}${tile.tier === 2 ? ' x2' : ''}</span><span class="frag-cost">${tileCost} AP</span>`;
+      tooltip = `Tăng điểm ${ui.label}${tile.tier === 2 ? ' (Cấp cao)' : ''}`;
     }
 
-    return `<button type="button" class="${cls}" data-r="${r}" data-c="${c}" ${tile.state !== 'available' ? 'disabled' : ''}>${inner}</button>`;
+    return `<button type="button" class="${cls}" data-r="${r}" data-c="${c}" ${tooltip ? `title="${tooltip}"` : ''} ${tile.state !== 'available' ? 'disabled' : ''}>${inner}</button>`;
   }).join('')).join('');
 
   openModal(`🧠 Sơ đồ Tư duy 9×9 (Đào não) — ${proj.title}`, `
@@ -633,10 +650,10 @@ function showBrainstormModal(lastFeedback = '') {
       <div style="margin-top:4px;">${deptSummary}</div>
       <div style="margin-top:5px;font-weight:700;">
         Điểm dự án hiện tại:
-        <span style="color:var(--blue)">Lập trình ${proj.points.code}</span> •
-        <span style="color:var(--pink)">Đồ họa ${proj.points.art}</span> •
-        <span style="color:var(--gold)">Thiết kế ${proj.points.design}</span> •
-        <span style="color:var(--purple)">Âm thanh ${proj.points.audio}</span>
+        <span style="color:var(--blue)">💻 Lập trình ${proj.points.code}</span> •
+        <span style="color:var(--pink)">🎨 Đồ họa ${proj.points.art}</span> •
+        <span style="color:var(--gold)">🎮 Thiết kế ${proj.points.design}</span> •
+        <span style="color:var(--purple)">🎵 Âm thanh ${proj.points.audio}</span>
       </div>
     </div>
 
@@ -647,12 +664,25 @@ function showBrainstormModal(lastFeedback = '') {
 
     <div class="bs-legend">
       <span>⚡ <b>Nối mạch:</b> Đào miễn phí tối đa 4 ô ngẫu nhiên xung quanh</span>
-      <span>🌟 <b>Mảnh Vàng:</b> Điểm đột phá + Thu hút</span>
+      <span>🌟 <b>Mảnh Vàng (🌟💻/🎨/🎮/🎵/🔍):</b> x2 điểm phòng ban đó + Thu hút</span>
       <span>🧱 <b>Tắc nghẽn:</b> Tốn ${ctx.blockerCost} AP để phá</span>
       <span>⛔ <b>Giới hạn:</b> Khóa cứng, phải đi vòng</span>
       <span>🌀 <b>Cổng Tầng:</b> Sang bàn mới thưởng cao hơn</span>
     </div>
+    ${returnToReleaseAfterBrainstorm ? `
+      <button type="button" class="px-btn primary" id="btn-bs-back-release" style="width:100%;margin-top:10px;">
+        📢 Đã dùng xong AP — Quay lại Phát hành Game
+      </button>
+    ` : ''}
   `);
+
+  const btnBackRelease = $('btn-bs-back-release');
+  if (btnBackRelease) {
+    btnBackRelease.addEventListener('click', () => {
+      sfx.playClickUI();
+      closeModal();
+    });
+  }
 
   modalBody.querySelectorAll('.frag-tile.state-available').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1462,8 +1492,8 @@ function showFinanceModal() {
     else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
     showFinanceModal();
   }));
-  $('btn-loan-6').addEventListener('click', () => { sim.takeLoan(6); sfx.playCash(); showFinanceModal(); });
-  $('btn-loan-18').addEventListener('click', () => { sim.takeLoan(18); sfx.playCash(); showFinanceModal(); });
+  $('btn-loan-6').addEventListener('click', () => { if (sim.takeLoan(6)) sfx.playCash(); showFinanceModal(); });
+  $('btn-loan-18').addEventListener('click', () => { if (sim.takeLoan(18)) sfx.playCash(); showFinanceModal(); });
 }
 
 function showHistoryModal() {
@@ -1688,9 +1718,16 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
   const recPrice = Math.round(era.P_era * alpha);
   const previewCover = boxArt.getBoxArtDataURL(proj, primaryPlat);
 
+  const bs = project.ensureBrainstormBoard();
+  const remainingAp = bs?.ap || 0;
+
   const bugWarning = proj.bugs >= 10
     ? `<div class="alert-box">⚠ Cảnh báo: Dự án còn <b>${proj.bugs} Lỗi</b>! Nếu phát hành ngay sẽ bị tạp chí Đánh giá Kỹ thuật trừ điểm nặng${primaryPlat.is_vr ? ' và nguy cơ hoàn tiền 20% do say Thực tế ảo' : ''}. Nên chọn <b>Hoãn 4 tuần</b> để Lập trình + Kiểm thử quét sạch lỗi.</div>`
     : `<div class="alert-box info">✅ Dự án rất sạch lỗi (${proj.bugs} Lỗi), đã sẵn sàng lên kệ!</div>`;
+
+  const apWarning = remainingAp >= 10
+    ? `<div class="alert-box" style="background:#fffbeb;border-color:#f59e0b;color:#92400e;">⚡ <b>Cảnh báo điểm AP chưa dùng:</b> Dự án vẫn còn dư <b>${remainingAp} AP Đào não</b>! Hãy đào nốt để cộng thêm điểm trước khi phát hành.</div>`
+    : '';
 
   openModal(`Hoàn tất sản xuất: ${proj.title}`, `
     <div class="release-flex">
@@ -1699,6 +1736,7 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
         <p><b>Hệ máy:</b> ${proj.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ')} • <b>Chế độ:</b> ${getPlayModeLabel(proj.playMode)}</p>
         <p><b>Cơ chế:</b> ${proj.mechanic} | <b>Thu hút:</b> ${Math.round(proj.hype)}/100 | <b>Số lần đã hoãn:</b> ${proj.delayCount || 0}</p>
         ${bugWarning}
+        ${apWarning}
         <div class="form-row" style="margin-top:8px;">
           <div class="form-group">
             <label>Giá bán lẻ (Khuyến nghị: $${recPrice})</label>
@@ -1708,10 +1746,20 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
       </div>
     </div>
     <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+      ${remainingAp >= 10 ? `<button class="px-btn accent" id="btn-spend-ap-before-release" style="flex:1 1 100%;">🧠 Quay lại Đào não dùng nốt ${remainingAp} AP</button>` : ''}
       <button class="px-btn" id="btn-delay-proj" style="flex:1;border-color:#38bdf8;">⏳ Hoãn 4 tuần để Lập trình & Kiểm thử dọn Lỗi</button>
       <button class="px-btn primary" id="btn-confirm-release" style="flex:1;">📢 Phát hành & Nhận điểm Đánh giá</button>
     </div>
   `, true);
+
+  const btnSpendAp = $('btn-spend-ap-before-release');
+  if (btnSpendAp) {
+    btnSpendAp.addEventListener('click', () => {
+      sfx.playClickUI();
+      returnToReleaseAfterBrainstorm = true;
+      showBrainstormModal();
+    });
+  }
 
   $('btn-delay-proj').addEventListener('click', () => {
     sfx.playClickUI();
@@ -1720,8 +1768,14 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
   });
 
   $('btn-confirm-release').addEventListener('click', () => {
+    if (remainingAp >= 10) {
+      const okSkip = confirm(`⚠ Dự án vẫn còn dư ${remainingAp} AP Đào não chưa sử dụng!\nNếu phát hành ngay, số điểm AP này sẽ bị mất.\n\nBạn có chắc chắn muốn bỏ qua và phát hành luôn không?`);
+      if (!okSkip) return;
+    }
+
     const price = Math.max(5, Number($('inp-release-price').value) || recPrice);
     const rec = reviewSales.releaseProject(price);
+    store.save(true);
     const finalCover = boxArt.getBoxArtDataURL(rec, primaryPlat);
     sfx.playReviewScore(rec.reviews.meta);
 
@@ -1841,6 +1895,12 @@ $('btn-history').addEventListener('click', () => { sfx.playClickUI(); showHistor
 // ================= CHẠY GAME =================
 renderHUD();
 loop.start();
+
+window.addEventListener('beforeunload', () => {
+  if (!store.getState().meta.gameOver) {
+    store.save(true);
+  }
+});
 
 if (!store.getState().meta.studioNamed) {
   showStudioNamingModal();

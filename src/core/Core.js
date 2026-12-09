@@ -1,7 +1,7 @@
-// src/core/Core.js (v2.9.2 — Tự động Migrate Save cũ + Nhịp thời gian 1x = 7 giây / tuần)
+// src/core/Core.js (v2.9.5 — Lưu ngầm silent + Tự động Migrate Save cũ + 1x = 7s/tuần)
 const SAVE_KEY = 'game_dev_sim_vn_save_v2';
 export const WEEK_DURATION_MS = 7000; // 7 giây ngoài đời = 1 tuần ở tốc độ 1x
-export const SCHEMA_VERSION = 292;
+export const SCHEMA_VERSION = 295;
 
 export class EventBus {
   constructor() {
@@ -32,13 +32,17 @@ export class Store {
   getState() {
     return this.state;
   }
-  save() {
+  save(silent = false) {
     try {
       this.state.meta.schemaVersion = SCHEMA_VERSION;
       localStorage.setItem(SAVE_KEY, JSON.stringify(this.state));
-      this.bus.emit('TOAST', { text: '💾 Đã lưu tiến trình công ty!', kind: 'good' });
+      if (!silent) {
+        this.bus.emit('TOAST', { text: '💾 Đã lưu tiến trình công ty!', kind: 'good' });
+      }
     } catch (e) {
-      this.bus.emit('TOAST', { text: 'Không thể lưu game vào trình duyệt.', kind: 'warn' });
+      if (!silent) {
+        this.bus.emit('TOAST', { text: 'Không thể lưu game vào trình duyệt.', kind: 'warn' });
+      }
     }
   }
   load() {

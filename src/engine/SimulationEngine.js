@@ -1,4 +1,4 @@
-// src/engine/SimulationEngine.js (v2.9.2 — Chặn vay vô hạn + Xáo trộn 4 hợp đồng + Luôn trừ trợ cấp sa thải)
+// src/engine/SimulationEngine.js (v2.9.5 — Tự động lưu ngầm cuối mỗi tháng + Chặn vay vô hạn + Xáo trộn 4 hợp đồng)
 const LAST_NAMES = [
   'Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ',
   'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý', 'Tạ', 'Trương'
@@ -163,7 +163,11 @@ export class SimulationEngine {
           state.meta.pausedByModal = true;
           this.bus.emit('GOTY_CEREMONY', ceremony);
         }
-        this.store.save();
+      }
+
+      // Tự động lưu ngầm cuối mỗi tháng (không hiện Toast)
+      if (!state.meta.gameOver) {
+        this.store.save(true);
       }
     }
 
@@ -562,7 +566,6 @@ export class SimulationEngine {
 
     const emp = state.staff[idx];
     const impact = this.getFireImpactPreview(emp);
-    // Luôn trừ trợ cấp nghỉ việc (kể cả khi quỹ đang âm) để chặn exploit sa thải miễn phí
     const severance = Math.round(this.getStaffSalary(emp) * (impact.isVeteran ? 0.8 : 0.5));
 
     state.finance.cash -= severance;
@@ -625,7 +628,6 @@ export class SimulationEngine {
       'Tối ưu khung hình bản Chuyển hệ',
       'Soạn nhạc nền Trailer'
     ];
-    // Xáo trộn đủ 4 loại hợp đồng trước khi chọn 3
     for (let i = names.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [names[i], names[j]] = [names[j], names[i]];
