@@ -1,6 +1,7 @@
-// src/core/Core.js (v2.8.7 — Chỉnh nhịp thời gian 1x = 7 giây / tuần)
+// src/core/Core.js (v2.9.2 — Tự động Migrate Save cũ + Nhịp thời gian 1x = 7 giây / tuần)
 const SAVE_KEY = 'game_dev_sim_vn_save_v2';
 export const WEEK_DURATION_MS = 7000; // 7 giây ngoài đời = 1 tuần ở tốc độ 1x
+export const SCHEMA_VERSION = 292;
 
 export class EventBus {
   constructor() {
@@ -33,6 +34,7 @@ export class Store {
   }
   save() {
     try {
+      this.state.meta.schemaVersion = SCHEMA_VERSION;
       localStorage.setItem(SAVE_KEY, JSON.stringify(this.state));
       this.bus.emit('TOAST', { text: '💾 Đã lưu tiến trình công ty!', kind: 'good' });
     } catch (e) {
@@ -45,13 +47,85 @@ export class Store {
       if (!raw) return false;
       const parsed = JSON.parse(raw);
       if (parsed && parsed.clock && parsed.studio && parsed.finance) {
-        this.state = parsed;
+        this.state = this._migrateState(parsed, this.state);
         return true;
       }
     } catch (e) {
       console.warn('Load save failed:', e);
     }
     return false;
+  }
+  _migrateState(saved, base) {
+    const staffList = Array.isArray(saved.staff) ? saved.staff : base.staff;
+    const migratedStaff = staffList.map((s, idx) => ({
+      id: s.id || `emp_mig_${idx}`,
+      legendaryId: s.legendaryId || null,
+      isLegendary: !!s.isLegendary,
+      name: s.name || `Nhân viên #${idx + 1}`,
+      gender: s.gender || 'male',
+      department: s.department || 'engineering',
+      rank: s.rank || 'E',
+      cap: s.cap || 50,
+      stats: {
+        code: s.stats?.code ?? 15,
+        opt: s.stats?.opt ?? 15,
+        art: s.stats?.art ?? 15,
+        design: s.stats?.design ?? 15,
+        audio: s.stats?.audio ?? 15,
+        qa: s.stats?.qa ?? 15
+      },
+      morale: s.morale ?? 80,
+      stamina: s.stamina ?? 100,
+      traits: Array.isArray(s.traits) ? s.traits : [],
+      certifiedTechs: Array.isArray(s.certifiedTechs) ? s.certifiedTechs : [],
+      yearsAtCompany: s.yearsAtCompany || 0,
+      salaryMult: s.salaryMult || 1.0,
+      bondUntilYear: s.bondUntilYear || 0,
+      training: s.training || null,
+      deskSlot: typeof s.deskSlot === 'number' ? s.deskSlot : idx
+    }));
+
+    return {
+      ...base,
+      ...saved,
+      meta: {
+        ...base.meta,
+        ...(saved.meta || {}),
+        pausedByModal: false,
+        schemaVersion: SCHEMA_VERSION
+      },
+      clock: {
+        ...base.clock,
+        ...(saved.clock || {})
+      },
+      studio: {
+        ...base.studio,
+        ...(saved.studio || {}),
+        ownedDevKits: Array.isArray(saved.studio?.ownedDevKits) ? saved.studio.ownedDevKits : base.studio.ownedDevKits,
+        discoveredCombos: { ...(saved.studio?.discoveredCombos || {}) },
+        anxiety: Number(saved.studio?.anxiety) || 0,
+        recentPitchIds: Array.isArray(saved.studio?.recentPitchIds) ? saved.studio.recentPitchIds : []
+      },
+      finance: {
+        ...base.finance,
+        ...(saved.finance || {}),
+        loans: Array.isArray(saved.finance?.loans) ? saved.finance.loans : []
+      },
+      staff: migratedStaff,
+      candidates: Array.isArray(saved.candidates) ? saved.candidates : [],
+      activeProject: saved.activeProject || null,
+      releasedGames: Array.isArray(saved.releasedGames) ? saved.releasedGames : [],
+      availableContracts: Array.isArray(saved.availableContracts) ? saved.availableContracts : [],
+      activeContracts: Array.isArray(saved.activeContracts) ? saved.activeContracts : [],
+      market: {
+        ...base.market,
+        ...(saved.market || {}),
+        platformShares: { ...(saved.market?.platformShares || {}) }
+      },
+      gotyHistory: Array.isArray(saved.gotyHistory) ? saved.gotyHistory : [],
+      logs: Array.isArray(saved.logs) ? saved.logs : [],
+      news: saved.news || base.news
+    };
   }
   reset(newState) {
     localStorage.removeItem(SAVE_KEY);
@@ -95,7 +169,6 @@ export class GameLoop {
       while (this.weekAccum >= WEEK_DURATION_MS) {
         this.weekAccum -= WEEK_DURATION_MS;
         this.sim.stepWeek();
-        // Nếu sự kiện trong tuần bật Modal (GOTY, Đề xuất, Đầu năm...), dừng ngay lập tức
         if (st.meta.pausedByModal || st.meta.gameOver) {
           this.weekAccum = 0;
           break;
@@ -117,7 +190,8 @@ export function createInitialState(difficulty = 'normal', dataPack) {
       speed: 0,
       pausedByModal: false,
       gameOver: false,
-      studioNamed: false
+      studioNamed: false,
+      schemaVersion: SCHEMA_VERSION
     },
     clock: {
       year: 1977,
