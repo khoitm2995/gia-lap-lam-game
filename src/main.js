@@ -1,4 +1,4 @@
-// src/main.js (v3.0 — Giao diện Phần Tiếp Theo (Sequel) + Chiến dịch Marketing + Icon PC chuẩn + Cảnh báo AP)
+// src/main.js (v3.1 — 5 tầng Đào não + Icon 🚧 + Thanh hiển thị Chuỗi Combo + Sequel + Marketing)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -561,7 +561,7 @@ function showStaffDetailModal(empId) {
       ? `\n• Dự án hiện tại bị trễ thêm +${imp.projectDelayWeeks} tuần!`
       : '';
     const warnText = imp.isVeteran
-      ? `⚠ CẢNH BÁO SA THẢI NHÂN SỰ LÂU NĂM!\n${s.name} đã gắn bó ${imp.tenure} năm.\nSa thải sẽ gây ra:\n• Toàn đội Hoang mang +${imp.anxietyGain}% (điểm lên chậm hơn, bàn Đào não nhiều Mảnh Tắc nghẽn Đỏ, dễ sinh lỗi)\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp nghỉ việc 80% lương tháng${delayWarn}\n\nBạn có chắc chắn muốn sa thải thay vì giữ lại đào tạo?`
+      ? `⚠ CẢNH BÁO SA THẢI NHÂN SỰ LÂU NĂM!\n${s.name} đã gắn bó ${imp.tenure} năm.\nSa thải sẽ gây ra:\n• Toàn đội Hoang mang +${imp.anxietyGain}% (điểm lên chậm hơn, bàn Đào não nhiều Mảnh Tắc nghẽn, dễ sinh lỗi)\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp nghỉ việc 80% lương tháng${delayWarn}\n\nBạn có chắc chắn muốn sa thải thay vì giữ lại đào tạo?`
       : `Sa thải ${s.name} (Thâm niên ${imp.tenure} năm)?\n• Hoang mang nội bộ +${imp.anxietyGain}%\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp 50% lương tháng`;
 
     if (!confirm(warnText)) return;
@@ -576,7 +576,7 @@ bus.on('STAFF_CLICKED', (empId) => {
   showStaffDetailModal(empId);
 });
 
-// ================= GIAO DIỆN ĐÀO NÃO / SƠ ĐỒ TƯ DUY (FRAGMENT 9x9) =================
+// ================= GIAO DIỆN ĐÀO NÃO / SƠ ĐỒ TƯ DUY (FRAGMENT 9x9 — v3.1) =================
 function showBrainstormModal(lastFeedback = '') {
   const st = store.getState();
   const proj = st.activeProject;
@@ -585,7 +585,7 @@ function showBrainstormModal(lastFeedback = '') {
   const bs = project.ensureBrainstormBoard();
   const ctx = project.getBrainstormContext();
   const genreObj = DATA_PACK.genresMap.get(proj.genre);
-  const floorMults = [1.0, 1.25, 1.55, 1.90];
+  const floorMults = [1.0, 1.25, 1.55, 1.90, 2.25];
   const curMult = floorMults[Math.min(floorMults.length - 1, bs.floor - 1)];
 
   const weightHint = genreObj
@@ -618,13 +618,13 @@ function showBrainstormModal(lastFeedback = '') {
       inner = `<span class="frag-icon">✓</span><span class="frag-sub">Đã đào</span>`;
     } else if (tile.kind === 'portal') {
       inner = `<span class="frag-icon">🌀</span><span class="frag-name">Tầng ${bs.floor + 1}</span><span class="frag-cost">${tileCost} AP</span>`;
-      tooltip = `Cổng xuống Tầng tư duy ${bs.floor + 1}`;
+      tooltip = `Cổng xuống Tầng tư duy ${bs.floor + 1} (Tặng +5 AP)`;
     } else if (tile.kind === 'lightning') {
       inner = `<span class="frag-icon">⚡</span><span class="frag-name">Nối mạch</span><span class="frag-cost">${tileCost} AP</span>`;
       tooltip = 'Đào miễn phí tối đa 4 ô ngẫu nhiên xung quanh';
     } else if (tile.kind === 'blocker') {
-      inner = `<span class="frag-icon">🧱</span><span class="frag-name">Tắc nghẽn</span><span class="frag-cost">${tileCost} AP</span>`;
-      tooltip = `Phá tắc nghẽn (${tileCost} AP)`;
+      inner = `<span class="frag-icon">🚧</span><span class="frag-name">Tắc nghẽn</span><span class="frag-cost">${tileCost} AP</span>`;
+      tooltip = `Phá tắc nghẽn (${tileCost} AP — xóa 3 Lỗi & mở tầm nhìn 2 ô)`;
     } else if (tile.kind === 'gold') {
       const ui = PILLAR_UI[tile.pillar] || PILLAR_UI.code;
       inner = `<span class="frag-icon">🌟${ui.icon}</span><span class="frag-name">${ui.label}</span><span class="frag-cost">${tileCost} AP</span>`;
@@ -643,6 +643,7 @@ function showBrainstormModal(lastFeedback = '') {
       <div class="bs-stat-pill">⚡ Điểm Ý tưởng: <b style="color:var(--gold);font-size:15px;">${bs.ap} / ${bs.maxAp} AP</b> <small>(+${ctx.weeklyAp} AP/tuần)</small></div>
       <div class="bs-stat-pill">🌀 Tầng tư duy: <b>${bs.floor} / ${bs.maxFloors}</b> <small>(Hệ số thưởng <b>${curMult}x</b>)</small></div>
       <div class="bs-stat-pill">🐞 Lỗi: <b style="color:${proj.bugs > 12 ? 'var(--red)' : 'var(--green)'}">${proj.bugs}</b> • 🔥 Thu hút: <b>${Math.round(proj.hype)}</b></div>
+      ${bs.streakPillar && bs.streakCount >= 1 ? `<div class="bs-stat-pill">🔥 Chuỗi ${PILLAR_UI[bs.streakPillar]?.icon || ''}: <b>x${bs.streakCount}</b> <small>(${bs.streakCount >= 3 ? '+30%' : bs.streakCount === 2 ? '+15%' : 'Đào tiếp +15%'})</small></div>` : ''}
     </div>
 
     <div class="alert-box info" style="margin:6px 0 8px;padding:8px 12px;font-size:12.5px;">
@@ -657,7 +658,7 @@ function showBrainstormModal(lastFeedback = '') {
       </div>
     </div>
 
-    ${ctx.anx > 0 ? `<div class="alert-box" style="margin:6px 0;padding:7px 12px;font-size:12px;">⚠ Nội bộ đang Hoang mang <b>${Math.round(ctx.anx)}%</b>: xuất hiện thêm Mảnh Tắc nghẽn Đỏ (🧱) và điểm đào bị giảm <b>-${Math.round(ctx.anx * 0.45)}%</b>.</div>` : ''}
+    ${ctx.anx > 0 ? `<div class="alert-box" style="margin:6px 0;padding:7px 12px;font-size:12px;">⚠ Nội bộ đang Hoang mang <b>${Math.round(ctx.anx)}%</b>: xuất hiện thêm Mảnh Tắc nghẽn (🚧) và điểm đào bị giảm <b>-${Math.round(ctx.anx * 0.45)}%</b>.</div>` : ''}
     ${lastFeedback ? `<div class="bs-feedback">${lastFeedback}</div>` : ''}
 
     <div class="fragment-grid">${gridHtml}</div>
@@ -666,9 +667,10 @@ function showBrainstormModal(lastFeedback = '') {
       <span>⚡ <b>Nối mạch:</b> Đào miễn phí tối đa 4 ô ngẫu nhiên xung quanh</span>
       <span>🌟 <b>Mảnh Vàng (🌟💻/🎨/🎮/🎵/🔍):</b> x2 điểm phòng ban đó + Thu hút</span>
       <span>🔍 <b>Kiểm thử:</b> Dọn Lỗi (nếu đã 0 Lỗi sẽ tối ưu trụ cột thấp nhất)</span>
-      <span>🧱 <b>Tắc nghẽn:</b> Tốn ${ctx.blockerCost} AP để phá</span>
+      <span>🚧 <b>Tắc nghẽn:</b> Tốn ${ctx.blockerCost} AP — xóa 3 Lỗi & mở tầm nhìn 2 ô</span>
+      <span>🔥 <b>Chuỗi Combo:</b> Đào liên tiếp cùng phòng ban nhận +15% (x2) / +30% (x3+)</span>
       <span>⛔ <b>Giới hạn:</b> Khóa cứng, phải đi vòng</span>
-      <span>🌀 <b>Cổng Tầng:</b> Sang bàn mới thưởng cao hơn</span>
+      <span>🌀 <b>Cổng Tầng:</b> Sang bàn mới thưởng cao hơn (+5 AP)</span>
     </div>
     ${returnToReleaseAfterBrainstorm ? `
       <button type="button" class="px-btn primary" id="btn-bs-back-release" style="width:100%;margin-top:10px;">
@@ -1488,7 +1490,7 @@ function showStaffModal(activeTab = 'team') {
       ? `\n• Dự án hiện tại bị trễ thêm +${imp.projectDelayWeeks} tuần!`
       : '';
     const warnText = imp.isVeteran
-      ? `⚠ CẢNH BÁO SA THẢI NHÂN SỰ LÂU NĂM!\n${emp.name} đã gắn bó ${imp.tenure} năm.\nSa thải sẽ gây ra:\n• Toàn đội Hoang mang +${imp.anxietyGain}% (điểm lên chậm hơn, bàn Đào não nhiều Mảnh Tắc nghẽn Đỏ, dễ sinh lỗi)\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp nghỉ việc 80% lương tháng${delayWarn}\n\nBạn có chắc chắn muốn sa thải thay vì giữ lại đào tạo?`
+      ? `⚠ CẢNH BÁO SA THẢI NHÂN SỰ LÂU NĂM!\n${emp.name} đã gắn bó ${imp.tenure} năm.\nSa thải sẽ gây ra:\n• Toàn đội Hoang mang +${imp.anxietyGain}% (điểm lên chậm hơn, bàn Đào não nhiều Mảnh Tắc nghẽn, dễ sinh lỗi)\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp nghỉ việc 80% lương tháng${delayWarn}\n\nBạn có chắc chắn muốn sa thải thay vì giữ lại đào tạo?`
       : `Sa thải ${emp.name} (Thâm niên ${imp.tenure} năm)?\n• Hoang mang nội bộ +${imp.anxietyGain}%\n• Hài lòng tập thể -${imp.moraleDrop}%\n• Trợ cấp 50% lương tháng`;
 
     if (!confirm(warnText)) return;
