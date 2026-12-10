@@ -1,4 +1,4 @@
-// src/engine/ProjectEngine.js (v3.1 — 3/4/5 tầng Đào não + Chuỗi Combo +15%/+30% + Phá Tắc nghẽn mở 2 ô + +5 AP qua cổng)
+// src/engine/ProjectEngine.js (v3.2 — Cân bằng cộng dồn clean_coder 2 người + fast_learner +8% năng suất + 150 dòng Ghi chú)
 export const HEADCOUNT_RULES = {
   indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1, maxFloors: 3, maxMarketing: 2 },
   aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000, order: 2, maxFloors: 4, maxMarketing: 3 },
@@ -68,7 +68,7 @@ export class ProjectEngine {
       kind,
       text
     });
-    if (state.logs.length > 80) state.logs.length = 80;
+    if (state.logs.length > 150) state.logs.length = 150;
     this.bus.emit('LOG_UPDATED', state.logs);
   }
 
@@ -92,6 +92,14 @@ export class ProjectEngine {
       }
     }
     return 1 + bonus;
+  }
+
+  // Cộng dồn Code Sạch tối đa 2 người: 1 người giảm 22% (0.78), 2 người giảm tổng 35% (0.65)
+  _getCleanCoderMult(activeStaff) {
+    const count = Math.min(2, activeStaff.filter(s => (s.traits || []).includes('clean_coder')).length);
+    if (count >= 2) return 0.65;
+    if (count === 1) return 0.78;
+    return 1.0;
   }
 
   getReleasedPlatformsForGame(gameObj) {
@@ -452,7 +460,7 @@ export class ProjectEngine {
     return true;
   }
 
-  // ================= HỆ THỐNG ĐÀO NÃO 9x9 (v3.1) =================
+  // ================= HỆ THỐNG ĐÀO NÃO 9x9 (v3.2) =================
 
   getBrainstormContext() {
     const state = this.store.getState();
@@ -509,7 +517,7 @@ export class ProjectEngine {
       kAnxiety: Math.max(0.55, 1 - anx * 0.0045),
       hasCreative: hasTrait('creative'),
       hasBugSlayer: hasTrait('bug_slayer'),
-      hasCleanCoder: hasTrait('clean_coder'),
+      cleanCoderMult: this._getCleanCoderMult(active),
       hasHypeBuilder: hasTrait('hype_builder'),
       blockerCost: hasTrait('bug_slayer') ? 10 : 20
     };
@@ -626,7 +634,7 @@ export class ProjectEngine {
       ? ctx.active.reduce((s, e) => s + (RANK_SCORE[e.rank] || 2), 0) / ctx.active.length
       : 2;
 
-    const blockerChance = Math.min(0.28, (0.04 + ctx.anx * 0.0024) * (ctx.hasCleanCoder ? 0.65 : 1.0));
+    const blockerChance = Math.min(0.28, (0.04 + ctx.anx * 0.0024) * ctx.cleanCoderMult);
     const goldChance = Math.min(0.18, 0.035 + Math.max(0, avgTeamRank - 2) * 0.016 + (ctx.hasCreative ? 0.05 : 0));
     const lightningChance = Math.min(0.12, 0.035 + Math.max(0, avgTeamRank - 3) * 0.012 + (ctx.hasCreative ? 0.03 : 0));
 
@@ -725,7 +733,6 @@ export class ProjectEngine {
     if (tile.kind === 'pillar' || tile.kind === 'gold') {
       const isGold = tile.kind === 'gold';
 
-      // Cập nhật Chuỗi Combo Phòng ban (+15% ở ô 2, +30% từ ô 3+)
       let streakMult = 1.0;
       let streakTag = '';
       if (applyStreak) {
@@ -772,7 +779,7 @@ export class ProjectEngine {
         let bugAdded = 0;
         if (tile.pillar === 'code' || isGold) {
           const baseBugChance = isGold ? 0.30 : 0.22;
-          const finalChance = baseBugChance * (ctx.hasCleanCoder ? 0.65 : 1.0);
+          const finalChance = baseBugChance * ctx.cleanCoderMult;
           if (Math.random() < finalChance) {
             proj.bugs += 1;
             bugAdded = 1;
@@ -790,7 +797,6 @@ export class ProjectEngine {
     }
 
     if (tile.kind === 'blocker') {
-      // Phá Tắc nghẽn: xóa 3 Lỗi (hoặc +3 Thu hút nếu 0 Lỗi) + mở tầm nhìn bán kính 2 ô
       this._revealNeighbors(bs.grid, tile.r, tile.c, 2);
       if (proj.bugs > 0) {
         const fixed = Math.min(proj.bugs, 3);
@@ -947,14 +953,16 @@ export class ProjectEngine {
       const qualified = this._isStaffQualified(emp, primaryPlat);
       const staminaDrainMult = has('iron_stamina') ? 0.5 : 1.0;
       const specCertMult = this._getSpecialtyCertMult(emp);
+      // Học Nhanh Hiểu Rộng (+8% năng suất làm việc để không bị "chết ô" cuối game)
+      const fastLearnBoost = has('fast_learner') ? 1.08 : 1.0;
 
       if (emp.department === 'engineering' && !qualified) continue;
 
-      const qaFixMult = (has('bug_slayer') ? 1.35 : 1.0) * (has('qa_perfectionist') ? 1.20 : 1.0) * (emp.department === 'qa' ? specCertMult : 1.0);
-      const codeMult = has('algo_genius') ? 1.20 : 1.0;
-      const artMult = (has('creative') ? 1.18 : 1.0) * (has('pixel_artisan') ? 1.22 : 1.0);
-      const designMult = (has('creative') ? 1.18 : 1.0) * (has('trend_setter') ? 1.20 : 1.0) * (has('narrative_architect') ? 1.15 : 1.0) * (emp.department === 'design' ? specCertMult : 1.0);
-      const audioMult = (has('sound_wizard') ? 1.25 : 1.0) * (has('acoustic_maestro') ? 1.22 : 1.0) * (emp.department === 'audio' ? specCertMult : 1.0);
+      const qaFixMult = (has('bug_slayer') ? 1.35 : 1.0) * (has('qa_perfectionist') ? 1.20 : 1.0) * (emp.department === 'qa' ? specCertMult : 1.0) * fastLearnBoost;
+      const codeMult = (has('algo_genius') ? 1.20 : 1.0) * fastLearnBoost;
+      const artMult = (has('creative') ? 1.18 : 1.0) * (has('pixel_artisan') ? 1.22 : 1.0) * fastLearnBoost;
+      const designMult = (has('creative') ? 1.18 : 1.0) * (has('trend_setter') ? 1.20 : 1.0) * (has('narrative_architect') ? 1.15 : 1.0) * (emp.department === 'design' ? specCertMult : 1.0) * fastLearnBoost;
+      const audioMult = (has('sound_wizard') ? 1.25 : 1.0) * (has('acoustic_maestro') ? 1.22 : 1.0) * (emp.department === 'audio' ? specCertMult : 1.0) * fastLearnBoost;
 
       if (proj.isPolishMode) {
         if (emp.department === 'qa') {
@@ -975,7 +983,7 @@ export class ProjectEngine {
           }
         } else {
           const pillar = emp.department;
-          const pMult = pillar === 'art' ? artMult : pillar === 'design' ? designMult : pillar === 'audio' ? audioMult : 1.0;
+          const pMult = pillar === 'art' ? artMult : pillar === 'design' ? designMult : pillar === 'audio' ? audioMult : fastLearnBoost;
           const bonus = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats[pillar]) * 0.4 * kMorale * kStamina * pMult * kAnxiety));
           proj.points[pillar] += bonus;
           this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: pillar, amount: bonus });
@@ -1029,9 +1037,10 @@ export class ProjectEngine {
     }
 
     if (!proj.isPolishMode) {
+      const activeWorkers = state.staff.filter(s => !s.training);
       const avgOpt = engCount > 0 ? optSum / engCount : 25;
-      const cleanCoderBonus = state.staff.some(s => !s.training && (s.traits || []).includes('clean_coder')) ? 0.72 : 1.0;
-      const optMasterBonus = (primaryPlat.dev_difficulty >= 1.3 && state.staff.some(s => !s.training && (s.traits || []).includes('opt_master'))) ? 0.80 : 1.0;
+      const cleanCoderBonus = this._getCleanCoderMult(activeWorkers);
+      const optMasterBonus = (primaryPlat.dev_difficulty >= 1.3 && activeWorkers.some(s => (s.traits || []).includes('opt_master'))) ? 0.80 : 1.0;
       const rawBugs = (weeklyCode / 8.5 + 0.35) * (1.35 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus * optMasterBonus * (modeObj.bug_mult || 1.0) * bugAnxietyMult;
       proj.bugAccumulator = (proj.bugAccumulator || 0) + Math.max(0, rawBugs);
       const newBugs = Math.floor(proj.bugAccumulator);

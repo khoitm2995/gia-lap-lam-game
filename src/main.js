@@ -1,4 +1,4 @@
-// src/main.js (v3.1 — 5 tầng Đào não + Icon 🚧 + Thanh hiển thị Chuỗi Combo + Sequel + Marketing)
+// src/main.js (v3.2 — Phân tầng Kỹ năng theo Bậc 1/2/3 ô + Quân số phòng ban ở Ứng viên + Nút Nhân sự phát sáng)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -27,6 +27,7 @@ const boxArt = new BoxArtFactory();
 const loop = new GameLoop(store, sim, canvas);
 
 // ================= BẢNG DỊCH TIẾNG VIỆT =================
+const DEPT_ORDER = ['engineering', 'art', 'design', 'audio', 'qa'];
 const DEPT_VI = {
   engineering: 'Lập trình',
   art: 'Đồ họa',
@@ -83,6 +84,32 @@ function formatTechOptionLabel(t, fee, wks) {
 function getCertBoxTitle(dept) {
   if (dept === 'engineering' || dept === 'art') return '🎓 Học Chứng chỉ Hệ máy Mới';
   return `🎓 Học Chứng chỉ Chuyên môn ${getDeptLabel(dept)}`;
+}
+
+// Tạo HTML danh sách tùy chọn Kỹ năng đặc biệt theo phân tầng Bậc & cảnh báo cộng dồn
+function buildTraitOptionsHtml(staff, availTraits, era, fastMult) {
+  let pickedFirstUnlocked = false;
+  return availTraits.map(tr => {
+    const fee = Math.round(tr.trainCost * era.I_era);
+    const wks = Math.max(2, Math.round(tr.trainWeeks * fastMult));
+    const unlocked = sim.isRankAtLeast(staff.rank, tr.minRank || 'F');
+    const tierTag = tr.tier ? `T${tr.tier}` : 'T1';
+
+    let stackNote = '';
+    if (tr.maxStack) {
+      const cnt = sim.getTraitTeamCount(tr.id);
+      stackNote = cnt >= tr.maxStack
+        ? ` [⚠ Đội đủ ${cnt}/${tr.maxStack}]`
+        : ` [Đội: ${cnt}/${tr.maxStack}]`;
+    }
+
+    if (!unlocked) {
+      return `<option value="${tr.id}" disabled>🔒 [Bậc ${tr.minRank}+] ★ ${tr.name} — ${formatMoney(fee)}</option>`;
+    }
+    const selAttr = !pickedFirstUnlocked ? 'selected' : '';
+    pickedFirstUnlocked = true;
+    return `<option value="${tr.id}" ${selAttr}>[${tierTag}] ★ ${tr.name} — ${formatMoney(fee)} (${wks} tuần)${stackNote}</option>`;
+  }).join('');
 }
 
 // ================= BỘ VẼ HỆ MÁY PIXEL CHI TIẾT =================
@@ -253,7 +280,8 @@ function renderTraitsHtml(traits = []) {
   return traits.map(id => {
     const tr = DATA_PACK.traitsMap?.get(id);
     if (!tr) return `<span class="tag">${id}</span>`;
-    return `<div style="margin-top:4px;"><span class="tag" style="border-color:var(--gold);color:var(--gold);">★ ${tr.name}</span> <small style="color:var(--muted)">${tr.desc}</small></div>`;
+    const tierBadge = tr.tier ? `T${tr.tier} ` : '';
+    return `<div style="margin-top:4px;"><span class="tag" style="border-color:var(--gold);color:var(--gold);">★ ${tierBadge}${tr.name}</span> <small style="color:var(--muted)">${tr.desc}</small></div>`;
   }).join('');
 }
 
@@ -404,7 +432,10 @@ function showStaffDetailModal(empId) {
   const mc = sim.getMasterclassInfo(s);
   const portrait = canvas.sprites.getPortraitDataURL(s, s.stamina < 30 ? 'tired' : 'idle', false);
   const availTechs = getTrainableTechsForStaff(s, st.clock.year);
+  const maxTraits = sim.getMaxTraitsForStaff(s);
+  const curTraitCount = (s.traits || []).length;
   const availTraits = getTrainableTraitsForStaff(s);
+  const hasUnlockedTrait = availTraits.some(tr => sim.isRankAtLeast(s.rank, tr.minRank || 'F'));
   const certNames = s.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
   const fastMult = (s.traits || []).includes('fast_learner') ? 0.70 : 1.0;
   const isVet = (s.yearsAtCompany || 0) >= 2;
@@ -429,6 +460,10 @@ function showStaffDetailModal(empId) {
       <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.min(100, val)}%;background:${color};"></div></div>
     </div>
   `;
+
+  const slotHint = maxTraits < 3
+    ? (maxTraits === 1 ? ' • Lên Bậc D mở ô 2' : ' • Lên Bậc A mở ô 3')
+    : '';
 
   openModal(`👤 Hồ sơ Nhân viên — ${s.name}`, `
     <div class="staff-detail-grid">
@@ -466,7 +501,7 @@ function showStaffDetailModal(empId) {
         </div>
 
         <div style="margin-top:8px;">
-          <b>Kỹ năng đặc biệt:</b>
+          <b>Kỹ năng đặc biệt (${curTraitCount}/${maxTraits} ô):</b>
           <div style="margin-top:3px;">${renderTraitsHtml(s.traits)}</div>
         </div>
 
@@ -496,17 +531,17 @@ function showStaffDetailModal(empId) {
             </div>
 
             <div class="train-box" style="margin-top:10px;">
-              <div class="train-box-title">★ Học Kỹ năng Đặc biệt (${(s.traits || []).length}/${s.isLegendary ? 3 : 2})</div>
-              ${availTraits.length ? `
-                <select id="detail-sel-trait" style="width:100%;margin-bottom:6px;padding:6px;border-radius:6px;">
-                  ${availTraits.map(tr => {
-                    const fee = Math.round(tr.trainCost * era.I_era);
-                    const wks = Math.max(2, Math.round(tr.trainWeeks * fastMult));
-                    return `<option value="${tr.id}">★ ${tr.name} — ${formatMoney(fee)} (${wks} tuần)</option>`;
-                  }).join('')}
-                </select>
-                <button class="px-btn accent" id="detail-btn-trait" style="width:100%;">Đào tạo kỹ năng đặc biệt</button>
-              ` : `<div style="color:var(--muted);font-size:12px;">Đã đạt giới hạn kỹ năng đặc biệt.</div>`}
+              <div class="train-box-title">★ Học Kỹ năng Đặc biệt (${curTraitCount}/${maxTraits} ô${slotHint})</div>
+              ${curTraitCount >= maxTraits
+                ? `<div style="color:var(--muted);font-size:12px;">Đã đầy ${maxTraits}/${maxTraits} ô kỹ năng của Bậc ${s.rank}.${maxTraits < 3 ? ' Hãy học Khóa nâng cao để thăng bậc mở thêm ô.' : ''}</div>`
+                : availTraits.length ? `
+                  <select id="detail-sel-trait" style="width:100%;margin-bottom:6px;padding:6px;border-radius:6px;">
+                    ${buildTraitOptionsHtml(s, availTraits, era, fastMult)}
+                  </select>
+                  <button class="px-btn accent" id="detail-btn-trait" style="width:100%;" ${hasUnlockedTrait ? '' : 'disabled'}>
+                    ${hasUnlockedTrait ? 'Đào tạo kỹ năng đặc biệt' : '🔒 Cần thăng bậc để mở khóa kỹ năng mới'}
+                  </button>
+                ` : `<div style="color:var(--muted);font-size:12px;">Đã học hết kỹ năng đặc biệt của phòng ban này.</div>`}
             </div>
 
             <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
@@ -576,7 +611,7 @@ bus.on('STAFF_CLICKED', (empId) => {
   showStaffDetailModal(empId);
 });
 
-// ================= GIAO DIỆN ĐÀO NÃO / SƠ ĐỒ TƯ DUY (FRAGMENT 9x9 — v3.1) =================
+// ================= GIAO DIỆN ĐÀO NÃO / SƠ ĐỒ TƯ DUY (FRAGMENT 9x9) =================
 function showBrainstormModal(lastFeedback = '') {
   const st = store.getState();
   const proj = st.activeProject;
@@ -704,7 +739,7 @@ function showBrainstormModal(lastFeedback = '') {
   });
 }
 
-// ================= GIAO DIỆN CHIẾN DỊCH MARKETING (v3.0) =================
+// ================= GIAO DIỆN CHIẾN DỊCH MARKETING =================
 function showMarketingModal() {
   const st = store.getState();
   const proj = st.activeProject;
@@ -825,7 +860,7 @@ function showNotesModal() {
       }).join('')
     : '<p style="color:var(--muted)">Chưa có ghi nhận thay đổi nào.</p>';
 
-  openModal('Sổ Ghi Chú Hoạt Động Studio', `
+  openModal('Sổ Ghi Chú Hoạt Động Studio (150 dòng gần nhất)', `
     <div style="margin-bottom:10px;display:flex;justify-content:flex-end;">
       <button class="px-btn danger" id="btn-clear-notes">Xóa ghi chú</button>
     </div>
@@ -879,6 +914,16 @@ function renderHUD() {
     anxBadge.title = anx > 0
       ? `Điểm lên chậm -${Math.round(anx * 0.45)}% | Tỷ lệ Lỗi +${Math.round(anx * 0.8)}% | Thời gian game mới +${Math.round(anx * 0.3)}%`
       : 'Nội bộ ổn định, không bị ảnh hưởng tâm lý.';
+  }
+
+  // Phát sáng nút Nhân sự khi có đợt ứng viên mới chưa xem
+  const staffBtn = $('btn-staff');
+  if (staffBtn) {
+    const hasNew = !!st.meta.hasUnreadCandidates && st.candidates.length > 0;
+    staffBtn.classList.toggle('pulse-ready', hasNew);
+    staffBtn.textContent = hasNew
+      ? `👥 Nhân sự (+${st.candidates.length} mới)`
+      : '👥 Nhân sự';
   }
 
   const curSpeed = st.meta.speed;
@@ -1290,19 +1335,39 @@ function getTrainableTechsForStaff(staff, currentYear) {
 
 function getTrainableTraitsForStaff(staff) {
   const cur = staff.traits || [];
-  const maxTraits = staff.isLegendary ? 3 : 2;
+  const maxTraits = sim.getMaxTraitsForStaff(staff);
   if (cur.length >= maxTraits) return [];
-  return DATA_PACK.traitsConfig.filter(tr =>
-    tr.departments.includes(staff.department) && !cur.includes(tr.id)
-  );
+  return DATA_PACK.traitsConfig
+    .filter(tr => tr.departments.includes(staff.department) && !cur.includes(tr.id))
+    .sort((a, b) => (a.tier || 1) - (b.tier || 1));
 }
 
 function showStaffModal(activeTab = 'team') {
   const st = store.getState();
+
+  // Mở tab Tuyển dụng sẽ tắt trạng thái phát sáng ứng viên mới
+  if (activeTab === 'hire' && st.meta.hasUnreadCandidates) {
+    st.meta.hasUnreadCandidates = false;
+    renderHUD();
+  }
+
   const era = reviewSales.getCurrentEra();
   const office = DATA_PACK.officeLevels[st.studio.officeLevel - 1];
   const nextOffice = DATA_PACK.officeLevels[st.studio.officeLevel];
   const anx = Math.round(st.studio.anxiety || 0);
+
+  const deptCounts = Object.fromEntries(DEPT_ORDER.map(d => [d, st.staff.filter(s => s.department === d).length]));
+  const deptBarHtml = `
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+      ${DEPT_ORDER.map(d => {
+        const cnt = deptCounts[d];
+        const uiKey = d === 'engineering' ? 'code' : d;
+        return `<span class="tag ${cnt > 0 ? 'ok' : ''}" style="${cnt === 0 ? 'border-color:var(--red);color:var(--red);' : ''}">
+          ${PILLAR_UI[uiKey]?.icon || ''} ${getDeptLabel(d)}: <b>${cnt}</b>
+        </span>`;
+      }).join('')}
+    </div>
+  `;
 
   let content = `
     <div class="tabs">
@@ -1310,6 +1375,7 @@ function showStaffModal(activeTab = 'team') {
       <button class="px-btn ${activeTab === 'hire' ? 'active' : ''}" id="tab-hire">Tuyển dụng (${st.candidates.length})</button>
       ${nextOffice ? `<button class="px-btn accent" id="btn-up-office">⬆ Nâng cấp ${nextOffice.name} (${formatMoney(nextOffice.upgradeCost)})</button>` : ''}
     </div>
+    ${deptBarHtml}
     <div class="alert-box info" style="margin-bottom:10px;">
       🏢 <b>${office.name} (Cấp ${office.level}):</b> ${office.buffDesc || 'Không gian tiêu chuẩn.'}
       ${nextOffice ? `<br/>⬆ <b>Lên ${nextOffice.name} (Tối đa ${nextOffice.maxStaff} người — ${formatMoney(nextOffice.upgradeCost)}):</b> ${nextOffice.buffDesc}` : '<br/>★ Đã đạt cấp văn phòng tối đa (4 tầng • 60 nhân sự)!'}
@@ -1324,13 +1390,17 @@ function showStaffModal(activeTab = 'team') {
   `;
 
   if (activeTab === 'team') {
-    content += `<div class="card-grid">` + st.staff.map(s => {
+    const sortedStaff = [...st.staff].sort((a, b) => DEPT_ORDER.indexOf(a.department) - DEPT_ORDER.indexOf(b.department));
+    content += `<div class="card-grid">` + sortedStaff.map(s => {
       const salary = sim.getStaffSalary(s);
       const nextRank = sim.getNextRankInfo(s);
       const mc = sim.getMasterclassInfo(s);
       const portrait = canvas.sprites.getPortraitDataURL(s, s.stamina < 30 ? 'tired' : 'idle', false);
       const availTechs = getTrainableTechsForStaff(s, st.clock.year);
+      const maxTraits = sim.getMaxTraitsForStaff(s);
+      const curTraitCount = (s.traits || []).length;
       const availTraits = getTrainableTraitsForStaff(s);
+      const hasUnlockedTrait = availTraits.some(tr => sim.isRankAtLeast(s.rank, tr.minRank || 'F'));
       const certNames = s.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
       const fastMult = (s.traits || []).includes('fast_learner') ? 0.70 : 1.0;
       const isVet = (s.yearsAtCompany || 0) >= 2;
@@ -1384,17 +1454,17 @@ function showStaffModal(activeTab = 'team') {
               </div>
 
               <div class="train-box" style="margin-top:8px;">
-                <div class="train-box-title">★ Học Kỹ năng Đặc biệt (${(s.traits || []).length}/${s.isLegendary ? 3 : 2})</div>
-                ${availTraits.length ? `
-                  <select class="sel-trait" data-id="${s.id}" style="width:100%;margin-bottom:6px;padding:5px;border-radius:5px;">
-                    ${availTraits.map(tr => {
-                      const fee = Math.round(tr.trainCost * era.I_era);
-                      const wks = Math.max(2, Math.round(tr.trainWeeks * fastMult));
-                      return `<option value="${tr.id}">★ ${tr.name} — ${formatMoney(fee)} (${wks} tuần)</option>`;
-                    }).join('')}
-                  </select>
-                  <button class="px-btn accent btn-learn-trait" data-id="${s.id}" style="width:100%;">Đào tạo kỹ năng đặc biệt</button>
-                ` : `<div style="color:var(--muted);font-size:12px;">Đã đạt giới hạn kỹ năng đặc biệt.</div>`}
+                <div class="train-box-title">★ Học Kỹ năng Đặc biệt (${curTraitCount}/${maxTraits} ô)</div>
+                ${curTraitCount >= maxTraits
+                  ? `<div style="color:var(--muted);font-size:12px;">Đã đầy ${maxTraits}/${maxTraits} ô của Bậc ${s.rank}.${maxTraits < 3 ? ' Nâng bậc để mở thêm ô.' : ''}</div>`
+                  : availTraits.length ? `
+                    <select class="sel-trait" data-id="${s.id}" style="width:100%;margin-bottom:6px;padding:5px;border-radius:5px;">
+                      ${buildTraitOptionsHtml(s, availTraits, era, fastMult)}
+                    </select>
+                    <button class="px-btn accent btn-learn-trait" data-id="${s.id}" style="width:100%;" ${hasUnlockedTrait ? '' : 'disabled'}>
+                      ${hasUnlockedTrait ? 'Đào tạo kỹ năng đặc biệt' : '🔒 Cần thăng bậc để mở khóa'}
+                    </button>
+                  ` : `<div style="color:var(--muted);font-size:12px;">Đã học hết kỹ năng đặc biệt của phòng ban này.</div>`}
               </div>
 
               <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
@@ -1412,6 +1482,7 @@ function showStaffModal(activeTab = 'team') {
     content += `<div class="card-grid">` + st.candidates.map(c => {
       const portrait = canvas.sprites.getPortraitDataURL(c, 'idle', false);
       const readyCerts = c.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
+      const curDeptCnt = deptCounts[c.department] || 0;
       return `
         <div class="card">
           <div class="staff-card-top">
@@ -1419,6 +1490,7 @@ function showStaffModal(activeTab = 'team') {
             <div>
               <h4 style="margin:0;">${c.name} <small style="color:var(--muted)">(${getGenderLabel(c.gender)})</small></h4>
               <span class="tag">${getDeptLabel(c.department)} • Bậc ${c.rank}</span>
+              <span class="tag ${curDeptCnt === 0 ? 'legacy' : 'ok'}">Đang có: ${curDeptCnt}</span>
               <div>Phí ký hợp đồng: <b>${formatMoney(c.signingBonus)}</b></div>
             </div>
           </div>

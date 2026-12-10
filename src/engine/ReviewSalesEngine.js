@@ -1,4 +1,4 @@
-// src/engine/ReviewSalesEngine.js (v3.0 — Chấm điểm Phần Tiếp Theo (Sequel) + Chống vắt sữa + Phạt Overhype)
+// src/engine/ReviewSalesEngine.js (v3.2 — Ghi chú chi tiết điểm đánh giá, tổng kết doanh thu bán hàng & giải thưởng GOTY)
 import { HEADCOUNT_RULES } from './ProjectEngine.js';
 
 const RANK_SCORE_MAP = { F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, S: 7 };
@@ -19,6 +19,19 @@ export class ReviewSalesEngine {
     this.market = market;
     this.bus = bus;
     this.pendingNominations = null;
+  }
+
+  _addNote(text, kind = 'info') {
+    const state = this.store.getState();
+    if (!Array.isArray(state.logs)) state.logs = [];
+    const c = state.clock;
+    state.logs.unshift({
+      time: `${c.year} • T${c.month}/W${c.week}`,
+      kind,
+      text
+    });
+    if (state.logs.length > 150) state.logs.length = 150;
+    this.bus.emit('LOG_UPDATED', state.logs);
   }
 
   getCurrentEra() {
@@ -79,7 +92,6 @@ export class ReviewSalesEngine {
     const combo = this._evaluateCombo(proj);
     state.studio.discoveredCombos[combo.key] = combo.tier;
 
-    // Sequel chịu áp lực kỳ vọng cao hơn (+8% mốc điểm chuẩn)
     const sequelBarMult = proj.isSequel ? 1.08 : 1.0;
     const targetPoints = era.T_era * rule.scaleFactor * sequelBarMult;
     const weightedPoints =
@@ -118,7 +130,6 @@ export class ReviewSalesEngine {
     let GP = applyCap(gpRaw);
     let meta = this._round1(Math.min(effectiveCap, (PW + TB + SC + GP) / 4));
 
-    // Phạt thổi phồng quá mức (Overhype Backlash): Hype >= 85 nhưng game < 7.0
     let overhypeBacklash = false;
     if ((proj.hype || 0) >= 85 && meta < 7.0) {
       overhypeBacklash = true;
@@ -224,6 +235,11 @@ export class ReviewSalesEngine {
     if (proj.isMilking) repDelta -= 2;
     state.studio.reputation = this._clamp(state.studio.reputation + repDelta, 0, 100);
 
+    this._addNote(
+      `📢 Phát hành "${record.title}": Điểm ${meta}/10 (PW:${PW} • TB:${TB} • SC:${SC} • GP:${GP}) • Tổ hợp ${record.synergy.toUpperCase()} • Giá $${price}.`,
+      meta >= 8.0 ? 'good' : meta < 6.0 ? 'warn' : 'info'
+    );
+
     this.bus.emit('STATE_CHANGED', state);
     return record;
   }
@@ -263,6 +279,10 @@ export class ReviewSalesEngine {
 
       if (g.salesWeeksElapsed >= totalW || g.unitsSold >= g.totalPotentialUnits) {
         g.onSale = false;
+        this._addNote(
+          `💰 Tổng kết bán hàng "${g.title}": ${g.unitsSold.toLocaleString()} bản • Doanh thu ròng +$${g.revenueNet.toLocaleString()} • +${(g.fansGained || 0).toLocaleString()} Người hâm mộ.`,
+          g.revenueNet >= 20000 ? 'good' : 'info'
+        );
       }
     }
   }
@@ -341,6 +361,7 @@ export class ReviewSalesEngine {
         if (game && !game.awardsWon.includes(nom.category)) {
           game.awardsWon.push(nom.category);
         }
+        this._addNote(`🏆 Thắng giải "${nom.category}" năm ${year} với "${winner.name}" (+$${nom.prize.toLocaleString()})!`, 'good');
       }
 
       return {

@@ -1,4 +1,4 @@
-// src/engine/SimulationEngine.js (v2.9.5 — Tự động lưu ngầm cuối mỗi tháng + Chặn vay vô hạn + Xáo trộn 4 hợp đồng)
+// src/engine/SimulationEngine.js (v3.2 — Phân tầng Kỹ năng 1/2/3 ô + Phân bàn theo phòng ban + Thông báo ứng viên mới + Ghi chú toàn diện)
 const LAST_NAMES = [
   'Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ',
   'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý', 'Tạ', 'Trương'
@@ -26,7 +26,15 @@ const RANK_TRAIT_CHANCE = {
   S: 1.0
 };
 
-const RANK_ORDER = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
+export const RANK_ORDER = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
+const DEPT_ORDER = ['engineering', 'art', 'design', 'audio', 'qa'];
+const DEPT_NAMES_VI = {
+  engineering: 'Lập trình',
+  art: 'Đồ họa',
+  design: 'Thiết kế',
+  audio: 'Âm thanh',
+  qa: 'Kiểm thử'
+};
 
 const MASTERCLASS_BY_RANK = {
   F: { baseCost: 2500,  weeks: 4 },
@@ -50,6 +58,27 @@ export class SimulationEngine {
     this.market.recalculateShares();
     this.refreshCandidates();
     this.refreshContracts();
+  }
+
+  // Số ô kỹ năng tối đa theo Bậc: F-E (1 ô), D-C-B (2 ô), A-S hoặc Huyền thoại (3 ô)
+  getMaxTraitsForStaff(emp) {
+    if (!emp) return 1;
+    if (emp.isLegendary) return 3;
+    const idx = RANK_ORDER.indexOf(emp.rank || 'F');
+    if (idx >= 5) return 3; // A, S
+    if (idx >= 2) return 2; // D, C, B
+    return 1;               // F, E
+  }
+
+  isRankAtLeast(rank, minRank = 'F') {
+    const curIdx = RANK_ORDER.indexOf(rank || 'F');
+    const reqIdx = RANK_ORDER.indexOf(minRank || 'F');
+    return curIdx >= reqIdx;
+  }
+
+  getTraitTeamCount(traitId) {
+    const state = this.store.getState();
+    return state.staff.filter(s => (s.traits || []).includes(traitId)).length;
   }
 
   getAnnualInflationMult() {
@@ -96,6 +125,45 @@ export class SimulationEngine {
     return { tenure, isVeteran, anxietyGain, moraleDrop, projectDelayWeeks };
   }
 
+  // Xếp bàn theo khu vực phòng ban (Cấp 1: 5 bàn xếp theo thứ tự phòng ban; Cấp 2-4: 15 bàn/tầng = 5 phòng × 3 bàn)
+  _assignDepartmentDeskSlot(dept, staffList, officeLevel) {
+    const deptIdx = Math.max(0, DEPT_ORDER.indexOf(dept));
+    const usedSlots = new Set(staffList.map(s => s.deskSlot));
+
+    if (officeLevel <= 1) {
+      if (!usedSlots.has(deptIdx)) return deptIdx;
+      for (let i = 0; i < 5; i++) {
+        if (!usedSlots.has(i)) return i;
+      }
+      return staffList.length;
+    }
+
+    const unlockedFloors = officeLevel === 2 ? 1 : officeLevel === 3 ? 2 : 4;
+    for (let floor = 0; floor < unlockedFloors; floor++) {
+      const start = floor * 15 + deptIdx * 3;
+      for (let offset = 0; offset < 3; offset++) {
+        if (!usedSlots.has(start + offset)) return start + offset;
+      }
+    }
+
+    const maxDesks = unlockedFloors * 15;
+    for (let i = 0; i < maxDesks; i++) {
+      if (!usedSlots.has(i)) return i;
+    }
+    return staffList.length;
+  }
+
+  reorganizeDesksByDepartment() {
+    const state = this.store.getState();
+    const officeLevel = state.studio.officeLevel || 1;
+    const sorted = [...state.staff].sort((a, b) => DEPT_ORDER.indexOf(a.department) - DEPT_ORDER.indexOf(b.department));
+    const placed = [];
+    for (const emp of sorted) {
+      emp.deskSlot = this._assignDepartmentDeskSlot(emp.department, placed, officeLevel);
+      placed.push(emp);
+    }
+  }
+
   stepWeek() {
     const state = this.store.getState();
     const c = state.clock;
@@ -124,7 +192,8 @@ export class SimulationEngine {
     const officeBuffs = this.data.officeLevels[state.studio.officeLevel - 1]?.buffs || {};
 
     if ((state.studio.anxiety || 0) > 0) {
-      const inspirerCount = state.staff.filter(s => !s.training && (s.traits || []).includes('team_inspirer')).length;
+      // Chặn cộng dồn Truyền Lửa Đội Ngũ tối đa 3 người (-1.5% Hoang mang/tuần)
+      const inspirerCount = Math.min(3, state.staff.filter(s => !s.training && (s.traits || []).includes('team_inspirer')).length);
       const weeklyDecay = 1.5 + inspirerCount * 0.5 + (officeBuffs.anxietyDecayBonus || 0);
       state.studio.anxiety = Math.max(0, Number((state.studio.anxiety - weeklyDecay).toFixed(1)));
     }
@@ -165,7 +234,6 @@ export class SimulationEngine {
         }
       }
 
-      // Tự động lưu ngầm cuối mỗi tháng (không hiện Toast)
       if (!state.meta.gameOver) {
         this.store.save(true);
       }
@@ -245,6 +313,7 @@ export class SimulationEngine {
       const eraObj = this.data.erasConfig.eras[newEra];
       enteredEra = eraObj;
       state.news = `BƯỚC SANG KỶ NGUYÊN MỚI: ${eraObj.name}! Giá game chuẩn tăng lên $${eraObj.P_era}.`;
+      this.project.addNote(`🏆 Bước sang kỷ nguyên mới: ${eraObj.name} (Giá chuẩn $${eraObj.P_era}).`, 'good');
       this.bus.emit('TOAST', { text: `Chuyển sang ${eraObj.name}!`, kind: 'good' });
     }
     this.market.recalculateShares();
@@ -259,7 +328,8 @@ export class SimulationEngine {
     const annualMult = this.getAnnualInflationMult();
     const office = this.data.officeLevels[state.studio.officeLevel - 1];
 
-    const inspirerCount = state.staff.filter(s => (s.traits || []).includes('team_inspirer')).length;
+    // Chặn cộng dồn Truyền Lửa Đội Ngũ tối đa 3 người (+9 Hài lòng/tháng)
+    const inspirerCount = Math.min(3, state.staff.filter(s => (s.traits || []).includes('team_inspirer')).length);
     const officeMoraleBonus = office.buffs?.moraleMonthlyBonus || 0;
     const totalMoraleGain = inspirerCount * 3 + officeMoraleBonus;
     if (totalMoraleGain > 0) {
@@ -314,7 +384,8 @@ export class SimulationEngine {
     }
     if (promotedTo) {
       const newSal = this.getStaffSalary(staff);
-      const msg = `🎉 ${staff.name} đã thăng lên Bậc ${promotedTo}! Năng suất tăng mạnh (Lương mới: $${newSal.toLocaleString()}/tháng).`;
+      const maxSlots = this.getMaxTraitsForStaff(staff);
+      const msg = `🎉 ${staff.name} thăng lên Bậc ${promotedTo} (Tối đa ${maxSlots} ô kỹ năng • Lương mới: $${newSal.toLocaleString()}/tháng).`;
       this.project.addNote(msg, 'good');
       this.bus.emit('TOAST', { text: msg, kind: 'good' });
     }
@@ -329,19 +400,27 @@ export class SimulationEngine {
         staff.department === 'design' ? 'design' :
         staff.department === 'audio' ? 'audio' : 'qa';
       staff.stats[mainKey] = Math.min(staff.cap, staff.stats[mainKey] + 5);
-      this.bus.emit('TOAST', { text: `${staff.name} hoàn thành Luyện kỹ năng (+5)!`, kind: 'good' });
+      const msg = `${staff.name} hoàn thành Luyện kỹ năng (+5 ${DEPT_NAMES_VI[staff.department]} → ${staff.stats[mainKey]}).`;
+      this.project.addNote(msg, 'good');
+      this.bus.emit('TOAST', { text: msg, kind: 'good' });
     } else if (t.type === 'tech') {
       if (!staff.certifiedTechs.includes(t.techId)) staff.certifiedTechs.push(t.techId);
       const tech = this.data.techMap.get(t.techId);
-      this.bus.emit('TOAST', { text: `${staff.name} đã lấy chứng chỉ [${tech.name}]!`, kind: 'good' });
+      const msg = `${staff.name} đã lấy chứng chỉ [${tech.name}]!`;
+      this.project.addNote(msg, 'good');
+      this.bus.emit('TOAST', { text: msg, kind: 'good' });
     } else if (t.type === 'trait') {
       if (!Array.isArray(staff.traits)) staff.traits = [];
       if (t.traitId && !staff.traits.includes(t.traitId)) staff.traits.push(t.traitId);
       const tr = this.data.traitsMap.get(t.traitId);
-      this.bus.emit('TOAST', { text: `${staff.name} đã học thành công kỹ năng đặc biệt [★ ${tr?.name || t.traitId}]!`, kind: 'good' });
+      const msg = `${staff.name} học thành công kỹ năng đặc biệt [★ ${tr?.name || t.traitId}]!`;
+      this.project.addNote(msg, 'good');
+      this.bus.emit('TOAST', { text: msg, kind: 'good' });
     } else if (t.type === 'masterclass') {
       staff.cap = Math.min(100, staff.cap + 12);
-      this.bus.emit('TOAST', { text: `${staff.name} tốt nghiệp Khóa nâng cao (Giới hạn mới: ${staff.cap})!`, kind: 'good' });
+      const msg = `${staff.name} tốt nghiệp Khóa nâng cao (Giới hạn mới: ${staff.cap}).`;
+      this.project.addNote(msg, 'good');
+      this.bus.emit('TOAST', { text: msg, kind: 'good' });
       this._checkPromotion(staff);
     }
     staff.training = null;
@@ -378,9 +457,12 @@ export class SimulationEngine {
       const tr = this.data.traitsMap.get(targetId);
       if (!tr) return { ok: false, msg: 'Không tìm thấy kỹ năng đặc biệt này.' };
       const curTraits = emp.traits || [];
-      const maxTraits = emp.isLegendary ? 3 : 2;
+      const maxTraits = this.getMaxTraitsForStaff(emp);
       if (curTraits.length >= maxTraits) {
-        return { ok: false, msg: `Nhân viên đã đạt tối đa ${maxTraits} kỹ năng đặc biệt.` };
+        return { ok: false, msg: `Bậc ${emp.rank} chỉ có tối đa ${maxTraits} ô kỹ năng đặc biệt! Hãy học Khóa nâng cao để thăng bậc.` };
+      }
+      if (!this.isRankAtLeast(emp.rank, tr.minRank || 'F')) {
+        return { ok: false, msg: `Kỹ năng "${tr.name}" yêu cầu nhân sự đạt Bậc ${tr.minRank} trở lên (Hiện tại: Bậc ${emp.rank}).` };
       }
       if (curTraits.includes(targetId)) {
         return { ok: false, msg: 'Nhân viên đã sở hữu kỹ năng này.' };
@@ -411,7 +493,9 @@ export class SimulationEngine {
   _rollInitialTraits(dept, rank) {
     const chance = RANK_TRAIT_CHANCE[rank] ?? (1 / 6);
     if (Math.random() >= chance) return [];
-    const pool = this.data.traitsConfig.filter(tr => tr.departments.includes(dept));
+    const pool = this.data.traitsConfig.filter(tr =>
+      tr.departments.includes(dept) && this.isRankAtLeast(rank, tr.minRank || 'F')
+    );
     if (!pool.length) return [];
     return [pool[Math.floor(Math.random() * pool.length)].id];
   }
@@ -508,6 +592,7 @@ export class SimulationEngine {
       });
     }
     state.candidates = list;
+    state.meta.hasUnreadCandidates = list.length > 0;
   }
 
   hireCandidate(candId) {
@@ -523,9 +608,7 @@ export class SimulationEngine {
     state.finance.cash -= cand.signingBonus;
     state.candidates.splice(idx, 1);
 
-    const usedSlots = new Set(state.staff.map(s => s.deskSlot));
-    let slot = 0;
-    while (usedSlots.has(slot)) slot++;
+    const slot = this._assignDepartmentDeskSlot(cand.department, state.staff, state.studio.officeLevel || 1);
 
     state.staff.push({
       id: `emp_${Date.now()}`,
@@ -547,6 +630,11 @@ export class SimulationEngine {
       training: null,
       deskSlot: slot
     });
+
+    this.project.addNote(
+      `Tuyển mới ${cand.name} (${DEPT_NAMES_VI[cand.department] || cand.department} • Bậc ${cand.rank}, phí -$${cand.signingBonus.toLocaleString()}).`,
+      cand.isLegendary ? 'good' : 'info'
+    );
 
     if (cand.isLegendary) {
       this.bus.emit('TOAST', { text: `Chiêu mộ thành công nhân sự Huyền thoại: ${cand.name}!`, kind: 'good' });
@@ -601,6 +689,7 @@ export class SimulationEngine {
 
     state.finance.cash -= plat.dev_kit_cost;
     state.studio.ownedDevKits.push(platformId);
+    this.project.addNote(`Mua Bộ phát triển ${plat.name} (-$${plat.dev_kit_cost.toLocaleString()}).`, 'info');
     this.bus.emit('TOAST', { text: `Đã mua Bộ phát triển cho ${plat.name}!`, kind: 'good' });
     this.bus.emit('STATE_CHANGED', state);
     return { ok: true };
@@ -609,11 +698,19 @@ export class SimulationEngine {
   upgradeOffice() {
     const state = this.store.getState();
     if (state.studio.officeLevel >= 4) return { ok: false, msg: 'Đã đạt cấp văn phòng tối đa.' };
+    const prevLevel = state.studio.officeLevel;
     const next = this.data.officeLevels[state.studio.officeLevel];
     if (state.finance.cash < next.upgradeCost) return { ok: false, msg: 'Chưa đủ vốn nâng cấp văn phòng.' };
 
     state.finance.cash -= next.upgradeCost;
     state.studio.officeLevel = next.level;
+
+    // Khi lên từ Gara (5 bàn) sang Văn phòng Thuê (15 bàn), tự sắp xếp lại bàn theo 5 khu phòng ban
+    if (prevLevel === 1) {
+      this.reorganizeDesksByDepartment();
+    }
+
+    this.project.addNote(`Nâng cấp văn phòng lên ${next.name} (Tối đa ${next.maxStaff} người, -$${next.upgradeCost.toLocaleString()}).`, 'good');
     this.bus.emit('TOAST', { text: `Nâng cấp thành công lên ${next.name} (Tối đa ${next.maxStaff} người)!`, kind: 'good' });
     this.bus.emit('STATE_CHANGED', state);
     return { ok: true };
@@ -667,10 +764,12 @@ export class SimulationEngine {
 
     const activeWorkers = state.staff.filter(s => !s.training);
     const teamPower = activeWorkers.reduce((sum, s) => {
-      const algoBoost = (s.traits || []).includes('algo_genius') ? 1.15 : 1.0;
+      const traits = s.traits || [];
+      const algoBoost = traits.includes('algo_genius') ? 1.15 : 1.0;
+      const fastBoost = traits.includes('fast_learner') ? 1.08 : 1.0;
       const kStamina = s.stamina >= 30 ? 1.0 : 0.60;
       const totalFive = s.stats.code + s.stats.art + s.stats.design + (s.stats.audio || 0) + (s.stats.qa || 0);
-      return sum + totalFive * 0.35 * algoBoost * kStamina * kAnxiety;
+      return sum + totalFive * 0.35 * algoBoost * fastBoost * kStamina * kAnxiety;
     }, 0);
 
     for (const s of activeWorkers) {

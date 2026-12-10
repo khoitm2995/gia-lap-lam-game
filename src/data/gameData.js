@@ -24,21 +24,26 @@ export const DATA_PACK = {
   },
 
   traitsConfig: [
-    { id: 'clean_coder', name: 'Code Sạch', departments: ['engineering'], trainCost: 4500, trainWeeks: 4, desc: 'Giảm ~28% số Bug phát sinh khi lập trình.' },
-    { id: 'algo_genius', name: 'Thiên Tài Thuật Toán', departments: ['engineering'], trainCost: 5500, trainWeeks: 5, desc: '+20% điểm Code mỗi tuần & +15% tốc độ làm gia công.' },
-    { id: 'opt_master', name: 'Bậc Thầy Tối Ưu', departments: ['engineering'], trainCost: 5000, trainWeeks: 4, desc: '+12 Độ Êm VR & giảm 20% Bug trên hệ máy khó.' },
-    { id: 'creative', name: 'Sáng Tạo Đột Phá', departments: ['art', 'design'], trainCost: 4800, trainWeeks: 4, desc: '+18% điểm Art & Design mỗi tuần, tăng tỷ lệ Mảnh Vàng & Tia chớp.' },
-    { id: 'pixel_artisan', name: 'Nghệ Nhân Mỹ Thuật', departments: ['art'], trainCost: 5200, trainWeeks: 5, desc: '+22% điểm Art mỗi tuần & +0.25 TechByte khi ra mắt.' },
-    { id: 'trend_setter', name: 'Bắt Trend Thị Trường', departments: ['design'], trainCost: 5200, trainWeeks: 5, desc: '+20% điểm Design mỗi tuần & +0.25 GamerPulse khi ra mắt.' },
-    { id: 'narrative_architect', name: 'Kiến Trúc Sư Cốt Truyện', departments: ['design'], trainCost: 5000, trainWeeks: 4, desc: '+15% điểm Design mỗi tuần & +0.30 StoryCraft khi ra mắt.' },
-    { id: 'sound_wizard', name: 'Phù Thủy Âm Thanh', departments: ['audio', 'design'], trainCost: 4800, trainWeeks: 4, desc: '+25% điểm Audio mỗi tuần & +0.25 StoryCraft khi ra mắt.' },
-    { id: 'acoustic_maestro', name: 'Nhạc Trưởng Hòa Âm', departments: ['audio'], trainCost: 4500, trainWeeks: 4, desc: '+22% điểm Audio mỗi tuần & +5 Hype khởi đầu dự án.' },
-    { id: 'bug_slayer', name: 'Săn Bug Thiện Chiến', departments: ['qa', 'engineering'], trainCost: 4500, trainWeeks: 4, desc: 'Dọn Bug nhanh hơn +35% & giảm 50% AP phá Mảnh Tắc nghẽn.' },
-    { id: 'qa_perfectionist', name: 'Kiểm Định Khắt Khe', departments: ['qa'], trainCost: 4800, trainWeeks: 4, desc: 'Dọn Bug +20% & +0.25 TechByte khi ra mắt.' },
-    { id: 'hype_builder', name: 'Chuyên Gia Truyền Thông', departments: ['qa', 'design'], trainCost: 4600, trainWeeks: 4, desc: 'QA tăng Hype gấp đôi & +8 Hype khởi đầu dự án.' },
-    { id: 'iron_stamina', name: 'Thể Lực Bền Bỉ', departments: ['engineering', 'art', 'design', 'audio', 'qa'], trainCost: 3800, trainWeeks: 3, desc: 'Giảm 50% hao thể lực khi làm việc & +20% AP Đào não.' },
-    { id: 'team_inspirer', name: 'Truyền Lửa Đội Ngũ', departments: ['engineering', 'art', 'design', 'audio', 'qa'], trainCost: 4200, trainWeeks: 4, desc: 'Cộng +3 Hài lòng (Morale) cho toàn đội mỗi tháng.' },
-    { id: 'fast_learner', name: 'Học Nhanh Hiểu Rộng', departments: ['engineering', 'art', 'design', 'audio', 'qa'], trainCost: 4000, trainWeeks: 3, desc: 'Giảm 30% thời gian học Workshop, Chứng chỉ & Kỹ năng.' }
+    // Tầng 1: Nền tảng (Mở từ Bậc F+)
+    { id: 'iron_stamina', name: 'Thể Lực Bền Bỉ', tier: 1, minRank: 'F', departments: ['engineering', 'art', 'design', 'audio', 'qa'], trainCost: 3800, trainWeeks: 3, desc: 'Giảm 50% hao thể lực khi làm việc & +20% AP Đào não.' },
+    { id: 'fast_learner', name: 'Học Nhanh Hiểu Rộng', tier: 1, minRank: 'F', departments: ['engineering', 'art', 'design', 'audio', 'qa'], trainCost: 4000, trainWeeks: 3, desc: 'Giảm 30% thời gian học & +8% năng suất làm dự án/gia công.' },
+    { id: 'clean_coder', name: 'Code Sạch', tier: 1, minRank: 'F', maxStack: 2, departments: ['engineering'], trainCost: 4500, trainWeeks: 4, desc: 'Giảm 22% Bug (tối đa 35% khi có 2 người) & giảm ô Tắc nghẽn.' },
+    { id: 'bug_slayer', name: 'Săn Bug Thiện Chiến', tier: 1, minRank: 'F', departments: ['qa', 'engineering'], trainCost: 4500, trainWeeks: 4, desc: 'Dọn Bug nhanh hơn +35% & giảm 50% AP phá Mảnh Tắc nghẽn.' },
+    { id: 'acoustic_maestro', name: 'Nhạc Trưởng Hòa Âm', tier: 1, minRank: 'F', departments: ['audio'], trainCost: 4500, trainWeeks: 4, desc: '+22% điểm Âm thanh mỗi tuần & +5 Thu hút khởi đầu dự án.' },
+
+    // Tầng 2: Chuyên sâu (Mở từ Bậc D+)
+    { id: 'creative', name: 'Sáng Tạo Đột Phá', tier: 2, minRank: 'D', departments: ['art', 'design'], trainCost: 4800, trainWeeks: 4, desc: '+18% điểm Đồ họa & Thiết kế, tăng tỷ lệ Mảnh Vàng & Tia chớp.' },
+    { id: 'team_inspirer', name: 'Truyền Lửa Đội Ngũ', tier: 2, minRank: 'D', maxStack: 3, departments: ['engineering', 'art', 'design', 'audio', 'qa'], trainCost: 4200, trainWeeks: 4, desc: '+3 Hài lòng/tháng & giảm 0.5% Hoang mang/tuần (tối đa 3 người).' },
+    { id: 'hype_builder', name: 'Chuyên Gia Truyền Thông', tier: 2, minRank: 'D', departments: ['qa', 'design'], trainCost: 4600, trainWeeks: 4, desc: 'QA tăng Thu hút gấp đôi, +8 Thu hút đầu dự án & buff Marketing.' },
+    { id: 'opt_master', name: 'Bậc Thầy Tối Ưu', tier: 2, minRank: 'D', departments: ['engineering'], trainCost: 5000, trainWeeks: 4, desc: '+12 Độ Êm VR & giảm 20% Bug trên hệ máy khó.' },
+    { id: 'qa_perfectionist', name: 'Kiểm Định Khắt Khe', tier: 2, minRank: 'D', departments: ['qa'], trainCost: 4800, trainWeeks: 4, desc: 'Dọn Bug +20% & +0.25 điểm Kỹ thuật (TB) khi ra mắt.' },
+
+    // Tầng 3: Tinh hoa (Mở từ Bậc C+)
+    { id: 'algo_genius', name: 'Thiên Tài Thuật Toán', tier: 3, minRank: 'C', departments: ['engineering'], trainCost: 5500, trainWeeks: 5, desc: '+20% điểm Lập trình mỗi tuần & +15% tốc độ làm gia công.' },
+    { id: 'pixel_artisan', name: 'Nghệ Nhân Mỹ Thuật', tier: 3, minRank: 'C', departments: ['art'], trainCost: 5200, trainWeeks: 5, desc: '+22% điểm Đồ họa mỗi tuần & +0.25 điểm Kỹ thuật (TB) khi ra mắt.' },
+    { id: 'trend_setter', name: 'Bắt Trend Thị Trường', tier: 3, minRank: 'C', departments: ['design'], trainCost: 5200, trainWeeks: 5, desc: '+20% điểm Thiết kế mỗi tuần & +0.25 điểm Thị hiếu (GP) khi ra mắt.' },
+    { id: 'narrative_architect', name: 'Kiến Trúc Sư Cốt Truyện', tier: 3, minRank: 'C', departments: ['design'], trainCost: 5000, trainWeeks: 4, desc: '+15% điểm Thiết kế mỗi tuần & +0.30 điểm Cốt truyện (SC) khi ra mắt.' },
+    { id: 'sound_wizard', name: 'Phù Thủy Âm Thanh', tier: 3, minRank: 'C', departments: ['audio', 'design'], trainCost: 4800, trainWeeks: 4, desc: '+25% điểm Âm thanh mỗi tuần & +0.25 điểm Cốt truyện (SC) khi ra mắt.' }
   ],
 
   legendaryStaff: [
