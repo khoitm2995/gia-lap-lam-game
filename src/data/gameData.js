@@ -1,4 +1,4 @@
-// src/data/gameData.js (v2.9.3 — Tròn 40 Chủ đề & 20 Thể loại: thêm Arcade/Casual + Khối hình/Kẹo ngọt)
+// src/data/gameData.js (v3.0 — Tròn 40 Chủ đề, 20 Thể loại, 20 Cơ chế + 5 Chiến dịch Marketing)
 export const DATA_PACK = {
   erasConfig: {
     starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 },
@@ -188,7 +188,6 @@ export const DATA_PACK = {
   ],
 
   techTree: [
-    // Nhánh Lập trình (Engineering)
     { id: 'code_asm_6502', branch: 'code', name: 'Assembly 6502/6507', unlock_year: 1977, prerequisites: [], base_cost: 4500, weeks: 3, difficulty_mult: 1.0, department: 'engineering' },
     { id: 'code_basic', branch: 'code', name: 'BASIC & Machine Code', unlock_year: 1977, prerequisites: [], base_cost: 4000, weeks: 3, difficulty_mult: 0.9, department: 'engineering' },
     { id: 'code_z80_68k', branch: 'code', name: 'Z80 & Motorola 68000', unlock_year: 1988, prerequisites: ['code_asm_6502'], base_cost: 6000, weeks: 4, difficulty_mult: 1.1, department: 'engineering' },
@@ -202,7 +201,6 @@ export const DATA_PACK = {
     { id: 'code_modern_x86', branch: 'code', name: 'Modern C++ / C# Engine', unlock_year: 2010, prerequisites: ['code_directx'], base_cost: 8500, weeks: 4, difficulty_mult: 1.1, department: 'engineering' },
     { id: 'code_lowlevel_api', branch: 'code', name: 'C++20 & Vulkan/DX12', unlock_year: 2020, prerequisites: ['code_modern_x86'], base_cost: 11000, weeks: 6, difficulty_mult: 1.5, department: 'engineering' },
 
-    // Nhánh Đồ họa (Art)
     { id: 'gfx_2bit_vector', branch: 'graphics', name: '2-bit Block & Vector', unlock_year: 1977, prerequisites: [], base_cost: 3500, weeks: 2, difficulty_mult: 0.9, department: 'art' },
     { id: 'gfx_8bit_tile', branch: 'graphics', name: '8-bit Tilemap & Sprite', unlock_year: 1983, prerequisites: ['gfx_2bit_vector'], base_cost: 5000, weeks: 3, difficulty_mult: 1.0, department: 'art' },
     { id: 'gfx_16bit_parallax', branch: 'graphics', name: '16-bit Parallax & 32-bit Pixel', unlock_year: 1988, prerequisites: ['gfx_8bit_tile'], base_cost: 6500, weeks: 4, difficulty_mult: 1.1, department: 'art' },
@@ -213,25 +211,21 @@ export const DATA_PACK = {
     { id: 'gfx_pbr_1080p', branch: 'graphics', name: 'Full HD PBR & Dynamic Res', unlock_year: 2010, prerequisites: ['gfx_hd_shader'], base_cost: 10000, weeks: 5, difficulty_mult: 1.3, department: 'art' },
     { id: 'gfx_4k_raytracing', branch: 'graphics', name: '4K, Ray Tracing & AI Upscale', unlock_year: 2020, prerequisites: ['gfx_pbr_1080p'], base_cost: 12500, weeks: 6, difficulty_mult: 1.5, department: 'art' },
 
-    // Nhánh VR/XR (Engineering)
     { id: 'vr_stereo_basic', branch: 'vr_xr', name: 'Stereoscopic 3D Sơ khai', unlock_year: 1995, prerequisites: ['code_cpp_3d'], base_cost: 7000, weeks: 4, difficulty_mult: 1.4, department: 'engineering' },
     { id: 'vr_6dof_90fps', branch: 'vr_xr', name: 'OpenVR, 6DoF & 90 FPS', unlock_year: 2016, prerequisites: ['code_modern_x86'], base_cost: 10500, weeks: 5, difficulty_mult: 1.5, department: 'engineering' },
     { id: 'vr_mobile_xr', branch: 'vr_xr', name: 'Standalone Mobile XR', unlock_year: 2020, prerequisites: ['vr_6dof_90fps'], base_cost: 9500, weeks: 5, difficulty_mult: 1.4, department: 'engineering' },
     { id: 'vr_spatial_mr', branch: 'vr_xr', name: 'Foveated Render & Mixed Reality', unlock_year: 2023, prerequisites: ['vr_mobile_xr'], base_cost: 13500, weeks: 6, difficulty_mult: 1.6, department: 'engineering' },
 
-    // Nhánh Chuyên môn Âm thanh (Audio — cộng % điểm Âm thanh mỗi tuần & Đào não)
     { id: 'audio_8bit_chiptune', branch: 'audio', name: 'Chiptune 8-bit & SFX', unlock_year: 1977, prerequisites: [], base_cost: 3200, weeks: 2, difficulty_mult: 1.0, department: 'audio', outputBonus: 0.12 },
     { id: 'audio_16bit_midi', branch: 'audio', name: 'MIDI & FM Synth 16-bit', unlock_year: 1988, prerequisites: ['audio_8bit_chiptune'], base_cost: 5200, weeks: 3, difficulty_mult: 1.1, department: 'audio', outputBonus: 0.15 },
     { id: 'audio_cd_3d', branch: 'audio', name: 'Âm thanh CD & 3D Surround', unlock_year: 1995, prerequisites: ['audio_16bit_midi'], base_cost: 7500, weeks: 4, difficulty_mult: 1.2, department: 'audio', outputBonus: 0.18 },
     { id: 'audio_dolby_spatial', branch: 'audio', name: 'Dolby Atmos & Spatial Audio', unlock_year: 2008, prerequisites: ['audio_cd_3d'], base_cost: 9800, weeks: 5, difficulty_mult: 1.3, department: 'audio', outputBonus: 0.22 },
 
-    // Nhánh Chuyên môn Thiết kế (Design — cộng % điểm Thiết kế mỗi tuần & Đào não)
     { id: 'design_arcade_loop', branch: 'design', name: 'Vòng lặp Arcade & Cân bằng', unlock_year: 1977, prerequisites: [], base_cost: 3400, weeks: 2, difficulty_mult: 1.0, department: 'design', outputBonus: 0.12 },
     { id: 'design_level_narrative', branch: 'design', name: 'Thiết kế Màn chơi & Cốt truyện', unlock_year: 1985, prerequisites: ['design_arcade_loop'], base_cost: 5400, weeks: 3, difficulty_mult: 1.1, department: 'design', outputBonus: 0.15 },
     { id: 'design_3d_camera_ux', branch: 'design', name: 'Camera 3D & Trải nghiệm UX', unlock_year: 1995, prerequisites: ['design_level_narrative'], base_cost: 7800, weeks: 4, difficulty_mult: 1.2, department: 'design', outputBonus: 0.18 },
     { id: 'design_liveops_systems', branch: 'design', name: 'Hệ thống Thế giới Mở & LiveOps', unlock_year: 2012, prerequisites: ['design_3d_camera_ux'], base_cost: 10200, weeks: 5, difficulty_mult: 1.3, department: 'design', outputBonus: 0.22 },
 
-    // Nhánh Chuyên môn Kiểm thử (QA — cộng % tốc độ dọn lỗi, kéo Thu hút & Đào não)
     { id: 'qa_manual_testing', branch: 'qa', name: 'Quy trình Kiểm thử Thủ công', unlock_year: 1977, prerequisites: [], base_cost: 3000, weeks: 2, difficulty_mult: 1.0, department: 'qa', outputBonus: 0.15 },
     { id: 'qa_automated_script', branch: 'qa', name: 'Kiểm thử Tự động (Automated QA)', unlock_year: 1992, prerequisites: ['qa_manual_testing'], base_cost: 6200, weeks: 3, difficulty_mult: 1.15, department: 'qa', outputBonus: 0.20 },
     { id: 'qa_telemetry_stress', branch: 'qa', name: 'Đo đạc Telemetry & Stress Test', unlock_year: 2006, prerequisites: ['qa_automated_script'], base_cost: 8800, weeks: 4, difficulty_mult: 1.25, department: 'qa', outputBonus: 0.25 }
@@ -288,7 +282,6 @@ export const DATA_PACK = {
   ],
 
   combosConfig: {
-    // Tròn 40 chủ đề
     themes: [
       'Cyberpunk', 'Hậu tận thế', 'Giả tưởng Trung cổ', 'Thần thoại Cổ đại',
       'Nông trại & Làng quê', 'Trạm Vũ trụ', 'Âm nhạc Neon', 'Võ hiệp & Tam Quốc',
@@ -302,7 +295,6 @@ export const DATA_PACK = {
       'Công viên Giải trí', 'Thú cưng & Động vật', 'Khối hình & Mê cung', 'Kẹo ngọt & Kim cương'
     ],
 
-    // Tròn 20 thể loại
     genres: [
       { id: 'rpg', name: 'Nhập vai (RPG)', weights: { code: 0.25, art: 0.25, design: 0.35, audio: 0.15 }, idealModes: ['offline', 'online', 'hybrid'] },
       { id: 'action', name: 'Hành động', weights: { code: 0.30, art: 0.30, design: 0.25, audio: 0.15 }, idealModes: ['offline', 'hybrid'] },
@@ -402,7 +394,6 @@ export const DATA_PACK = {
       { theme: 'Công viên Giải trí', genre: 'simulation', mechanic: 'Vật lý Sandbox Tương tác', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Thú cưng & Động vật', genre: 'simulation', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Thú cưng & Động vật', genre: 'platformer', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline'] },
-      // 6 Combo Gold mới cho Arcade & Casual (Tetris, Rắn săn mồi, Kim cương, Candy Crush, Flappy Bird...)
       { theme: 'Khối hình & Mê cung', genre: 'puzzle', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
       { theme: 'Khối hình & Mê cung', genre: 'arcade', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
       { theme: 'Kẹo ngọt & Kim cương', genre: 'casual', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
@@ -649,6 +640,60 @@ export const DATA_PACK = {
   rivalStudios: [
     'NintenCore', 'PolySoft Entertainment', 'ValveWave', 'RockForge',
     'FromPixel', 'CapStar', 'SegaNova', 'IndiCraft Labs'
+  ],
+
+  marketingCampaigns: [
+    {
+      id: 'mkt_print',
+      name: 'Quảng cáo Tạp chí & Tờ rơi',
+      unlock_year: 1977,
+      baseCost: 1800,
+      hypeGain: 12,
+      audienceBonus: 0.05,
+      minProgressPct: 0,
+      desc: 'Đặt trang quảng cáo in màu trên các tạp chí game uy tín.'
+    },
+    {
+      id: 'mkt_demo',
+      name: 'Phát hành Bản chơi thử (Demo)',
+      unlock_year: 1985,
+      baseCost: 4500,
+      hypeGain: 20,
+      audienceBonus: 0.10,
+      minProgressPct: 40,
+      desc: 'Cho game thủ trải nghiệm sớm màn đầu (Yêu cầu tiến độ ≥ 40%).'
+    },
+    {
+      id: 'mkt_tv',
+      name: 'Trailer Quảng cáo Truyền hình (TV Spot)',
+      unlock_year: 1992,
+      baseCost: 10000,
+      hypeGain: 30,
+      audienceBonus: 0.15,
+      minProgressPct: 0,
+      desc: 'Phát sóng đoạn phim giới thiệu ấn tượng trên khung giờ vàng.'
+    },
+    {
+      id: 'mkt_expo',
+      name: 'Gian hàng Triển lãm Game (E3 / Gamescom)',
+      unlock_year: 1996,
+      baseCost: 18000,
+      hypeGain: 40,
+      audienceBonus: 0.22,
+      minProgressPct: 30,
+      bugRiskThreshold: 15,
+      desc: 'Trưng bày chơi trực tiếp tại hội chợ (Cảnh báo: > 15 Lỗi sẽ bị chê giật lag!).'
+    },
+    {
+      id: 'mkt_influencer',
+      name: 'Tài trợ Streamer & Mạng xã hội',
+      unlock_year: 2012,
+      baseCost: 25000,
+      hypeGain: 48,
+      audienceBonus: 0.30,
+      minProgressPct: 0,
+      desc: 'Phủ sóng dày đặc trên YouTube/Twitch (+10 Thu hút nếu có Chuyên Gia Truyền Thông).'
+    }
   ]
 };
 
@@ -660,3 +705,4 @@ DATA_PACK.mechanicsMap = new Map(DATA_PACK.combosConfig.mechanics.map(m => [m.id
 DATA_PACK.playModesMap = new Map(DATA_PACK.playModes.map(pm => [pm.id, pm]));
 DATA_PACK.traitsMap = new Map(DATA_PACK.traitsConfig.map(tr => [tr.id, tr]));
 DATA_PACK.legendaryMap = new Map(DATA_PACK.legendaryStaff.map(l => [l.id, l]));
+DATA_PACK.marketingMap = new Map(DATA_PACK.marketingCampaigns.map(m => [m.id, m]));

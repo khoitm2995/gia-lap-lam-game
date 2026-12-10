@@ -1,8 +1,8 @@
-// src/engine/ProjectEngine.js (v2.9.1 — Chặn tạo/chuyển hệ trùng hệ máy + Siết AP 8 + Tia chớp 4 ô)
+// src/engine/ProjectEngine.js (v3.0 — Sequel + Marketing + Bộ tích lũy Lỗi + Rủi ro Bug khi đào Code + QA Polish)
 export const HEADCOUNT_RULES = {
-  indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1, maxFloors: 2 },
-  aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000, order: 2, maxFloors: 3 },
-  aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 55000, order: 3, maxFloors: 4 }
+  indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1, maxFloors: 2, maxMarketing: 2 },
+  aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000, order: 2, maxFloors: 3, maxMarketing: 3 },
+  aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 55000, order: 3, maxFloors: 4, maxMarketing: 4 }
 };
 
 const RANK_OUTPUT_MULT = {
@@ -94,7 +94,6 @@ export class ProjectEngine {
     return 1 + bonus;
   }
 
-  // Lấy toàn bộ hệ máy mà 1 tựa game (kể cả các bản Port cùng gốc) đã phát hành
   getReleasedPlatformsForGame(gameObj) {
     if (!gameObj) return new Set();
     const state = this.store.getState();
@@ -106,6 +105,122 @@ export class ProjectEngine {
       }
     }
     return used;
+  }
+
+  getEligibleSequelBases() {
+    const state = this.store.getState();
+    const byFranchise = new Map();
+
+    for (const g of state.releasedGames) {
+      if (g.isPortFrom) continue;
+      const fid = g.franchiseId || g.id;
+      const existing = byFranchise.get(fid);
+      const curNum = g.sequelNumber || 1;
+      if (!existing || curNum > (existing.sequelNumber || 1)) {
+        byFranchise.set(fid, g);
+      }
+    }
+
+    return [...byFranchise.values()]
+      .filter(g => (g.reviews?.meta || 0) >= 7.5)
+      .sort((a, b) => b.year - a.year || (b.reviews?.meta || 0) - (a.reviews?.meta || 0));
+  }
+
+  getSequelPreview(prevGame) {
+    if (!prevGame) return null;
+    const state = this.store.getState();
+    const yearGap = state.clock.year - (prevGame.year || state.clock.year);
+    const prevMeta = prevGame.reviews?.meta || 7.5;
+    const nextNum = (prevGame.sequelNumber || 1) + 1;
+
+    const cleanBase = (prevGame.title || 'Game').replace(/\s+\d+$/, '').trim();
+    const suggestedTitle = `${cleanBase} ${nextNum}`;
+
+    const isMilking = yearGap < 2;
+    const isAnticipated = yearGap >= 3;
+
+    let hypeBonus = Math.round((prevMeta - 6.0) * 8);
+    if (isMilking) hypeBonus -= 15;
+    if (isAnticipated) hypeBonus += 8;
+
+    let audienceMult = Number((1.12 + Math.max(0, prevMeta - 7.5) * 0.08).toFixed(2));
+    if (isMilking) audienceMult = Number((audienceMult * 0.75).toFixed(2));
+
+    const designCarryover = Math.round((prevGame.points?.design || 0) * 0.10);
+
+    return {
+      franchiseId: prevGame.franchiseId || prevGame.id,
+      nextNum,
+      suggestedTitle,
+      yearGap,
+      prevMeta,
+      isMilking,
+      isAnticipated,
+      hypeBonus,
+      audienceMult,
+      designCarryover
+    };
+  }
+
+  runMarketingCampaign(campaignId) {
+    const state = this.store.getState();
+    const proj = state.activeProject;
+    if (!proj) return { ok: false, msg: 'Không có dự án nào đang phát triển.' };
+
+    const camp = this.data.marketingMap?.get(campaignId);
+    if (!camp) return { ok: false, msg: 'Không tìm thấy gói Marketing này.' };
+
+    const era = this.data.erasConfig.eras[state.clock.eraIndex];
+    const rule = HEADCOUNT_RULES[proj.scale] || HEADCOUNT_RULES.indie;
+    const maxMkt = rule.maxMarketing || 2;
+
+    if (!Array.isArray(proj.usedMarketingIds)) proj.usedMarketingIds = [];
+    if (proj.usedMarketingIds.includes(campaignId)) {
+      return { ok: false, msg: 'Chiến dịch này đã được triển khai cho dự án hiện tại.' };
+    }
+    if (proj.usedMarketingIds.length >= maxMkt) {
+      return { ok: false, msg: `Dự án quy mô ${proj.scale.toUpperCase()} chỉ chạy tối đa ${maxMkt} chiến dịch Marketing.` };
+    }
+    if (state.clock.year < camp.unlock_year) {
+      return { ok: false, msg: `Chiến dịch này chỉ mở từ năm ${camp.unlock_year}.` };
+    }
+
+    const pct = Math.min(100, Math.round((proj.weeksElapsed / Math.max(1, proj.totalWeeks)) * 100));
+    if (pct < (camp.minProgressPct || 0)) {
+      return { ok: false, msg: `Cần tiến độ dự án đạt tối thiểu ${camp.minProgressPct}% (Hiện tại: ${pct}%).` };
+    }
+
+    const cost = Math.round(camp.baseCost * era.I_era);
+    if (state.finance.cash < cost) {
+      return { ok: false, msg: `Không đủ tiền mặt! Cần $${cost.toLocaleString()}.` };
+    }
+
+    state.finance.cash -= cost;
+    proj.usedMarketingIds.push(campaignId);
+    proj.marketingSpend = (proj.marketingSpend || 0) + cost;
+
+    const hasHypeBuilder = state.staff.some(s => !s.training && (s.traits || []).includes('hype_builder'));
+    let hypeGain = camp.hypeGain;
+    let extraNote = '';
+
+    if (campaignId === 'mkt_influencer' && hasHypeBuilder) {
+      hypeGain += 10;
+      extraNote = ' (+10 nhờ Chuyên Gia Truyền Thông)';
+    }
+
+    if (camp.bugRiskThreshold && proj.bugs > camp.bugRiskThreshold) {
+      hypeGain = Math.max(5, hypeGain - 18);
+      extraNote = ` (⚠ Bị chê giật lag do còn ${proj.bugs} Lỗi!)`;
+    }
+
+    proj.hype = Math.min(100, Math.round(proj.hype + hypeGain));
+    proj.audienceMult = Number(((proj.audienceMult || 1.0) * (1 + camp.audienceBonus)).toFixed(3));
+
+    const msg = `📣 Chạy "${camp.name}" (-$${cost.toLocaleString()}): +${hypeGain} Thu hút, +${Math.round(camp.audienceBonus * 100)}% tệp mua${extraNote}.`;
+    this.addNote(`Marketing "${proj.title}": ${msg}`, extraNote.includes('⚠') ? 'warn' : 'good');
+    this.bus.emit('TOAST', { text: msg, kind: extraNote.includes('⚠') ? 'warn' : 'good' });
+    this.bus.emit('STATE_CHANGED', state);
+    return { ok: true, msg };
   }
 
   validateProjectStart(scale, platformIds, mechanicId = null, playModeId = 'offline', genreId = null, isPortFrom = null, title = '') {
@@ -204,7 +319,7 @@ export class ProjectEngine {
     return { ok: errors.length === 0, errors };
   }
 
-  startProject({ title, scale, theme, genre, mechanic, mechanicId = null, playMode = 'offline', platformIds, isPortFrom = null }) {
+  startProject({ title, scale, theme, genre, mechanic, mechanicId = null, playMode = 'offline', platformIds, isPortFrom = null, sequelOf = null }) {
     const state = this.store.getState();
     if (state.activeContracts && state.activeContracts.length > 0) {
       this.bus.emit('TOAST', {
@@ -246,30 +361,59 @@ export class ProjectEngine {
     const initVRComfort = countTrait('opt_master') * 12;
     const bonusHype = countTrait('hype_builder') * 8 + countTrait('acoustic_maestro') * 5;
 
+    const seqInfo = sequelOf ? this.getSequelPreview(sequelOf) : null;
+    let isUpgradedSequel = false;
+    if (sequelOf) {
+      const prevRule = HEADCOUNT_RULES[sequelOf.scale] || HEADCOUNT_RULES.indie;
+      const upgradedScale = rule.order > prevRule.order;
+      const upgradedMech = mechObj.name !== sequelOf.mechanic;
+      const prevMaxYear = Math.max(...(sequelOf.platformIds || []).map(pid => this.data.platformsMap.get(pid)?.release_year || 1977));
+      const curMaxYear = Math.max(...platformIds.map(pid => this.data.platformsMap.get(pid)?.release_year || 1977));
+      const upgradedPlat = curMaxYear > prevMaxYear;
+      isUpgradedSequel = upgradedScale || upgradedMech || upgradedPlat;
+    }
+
+    const baseHype = Math.min(60, Math.round(Math.log10(1 + state.studio.fans) * 8) + bonusHype);
+    const startHype = Math.max(0, Math.min(85, baseHype + (seqInfo ? seqInfo.hypeBonus : 0)));
+    const startAudienceMult = Number(((modeObj.audience_mult || 1.0) * (seqInfo ? seqInfo.audienceMult : 1.0)).toFixed(3));
+
+    const initPoints = isPortFrom
+      ? { code: Math.round(isPortFrom.points.code * 0.4), art: Math.round(isPortFrom.points.art * 0.5), design: isPortFrom.points.design, audio: isPortFrom.points.audio }
+      : { code: 0, art: 0, design: seqInfo ? seqInfo.designCarryover : 0, audio: 0 };
+
     state.activeProject = {
       id: `proj_${Date.now()}`,
       title: title.trim() || `Dự án #${state.releasedGames.length + 1}`,
       scale,
-      theme,
-      genre,
+      theme: sequelOf ? sequelOf.theme : theme,
+      genre: sequelOf ? sequelOf.genre : genre,
       mechanic: mechObj.name,
       mechanicId: mechObj.id,
       playMode: modeObj.id,
       platformIds,
       isPortFrom,
       rootGameId: isPortFrom ? (isPortFrom.rootGameId || isPortFrom.id) : null,
+      isSequel: !!sequelOf,
+      franchiseId: sequelOf ? seqInfo.franchiseId : null,
+      sequelNumber: sequelOf ? seqInfo.nextNum : 1,
+      sequelOfId: sequelOf ? sequelOf.id : null,
+      sequelYearGap: seqInfo ? seqInfo.yearGap : 0,
+      isMilking: seqInfo ? seqInfo.isMilking : false,
+      isAnticipatedSequel: seqInfo ? seqInfo.isAnticipated : false,
+      isUpgradedSequel,
+      usedMarketingIds: [],
+      marketingSpend: 0,
       devCost,
       totalWeeks,
       weeksElapsed: 0,
       delayCount: 0,
       isPolishMode: false,
-      points: isPortFrom
-        ? { code: Math.round(isPortFrom.points.code * 0.4), art: Math.round(isPortFrom.points.art * 0.5), design: isPortFrom.points.design, audio: isPortFrom.points.audio }
-        : { code: 0, art: 0, design: 0, audio: 0 },
+      points: initPoints,
       bugs: 0,
-      hype: Math.min(60, Math.round(Math.log10(1 + state.studio.fans) * 8) + bonusHype),
+      bugAccumulator: 0,
+      hype: startHype,
       pitchMods: { PW: 0, TB: initTB, SC: initSC, GP: initGP },
-      audienceMult: modeObj.audience_mult,
+      audienceMult: startAudienceMult,
       vrComfortDelta: initVRComfort,
       easterEgg: false,
       banGotyFromEra5: false,
@@ -293,17 +437,20 @@ export class ProjectEngine {
 
     this.ensureBrainstormBoard();
 
+    const seqTag = sequelOf
+      ? ` • Phần ${seqInfo.nextNum}${seqInfo.isMilking ? ' (⚠ Cảnh báo Vắt sữa!)' : ''}`
+      : '';
     const anxNote = anx > 0 ? ` • Hoang mang ${Math.round(anx)}% làm kéo dài tiến độ!` : '';
-    this.addNote(`Khởi tạo "${state.activeProject.title}" (${scale.toUpperCase()} • ${modeObj.name} • ${mechObj.name}, ${totalWeeks} tuần, phí SX -$${devCost.toLocaleString()}).${anxNote}`, anx >= 25 ? 'warn' : 'info');
+    this.addNote(`Khởi tạo "${state.activeProject.title}" (${scale.toUpperCase()} • ${modeObj.name} • ${mechObj.name}${seqTag}, ${totalWeeks} tuần, phí SX -$${devCost.toLocaleString()}).${anxNote}`, (anx >= 25 || seqInfo?.isMilking) ? 'warn' : 'info');
     this.bus.emit('TOAST', {
-      text: `Bắt đầu làm "${state.activeProject.title}" (${totalWeeks} tuần • Phí SX -$${devCost.toLocaleString()})!`,
-      kind: 'good'
+      text: `Bắt đầu làm "${state.activeProject.title}"${seqTag} (${totalWeeks} tuần • Phí SX -$${devCost.toLocaleString()})!`,
+      kind: seqInfo?.isMilking ? 'warn' : 'good'
     });
     this.bus.emit('STATE_CHANGED', state);
     return true;
   }
 
-  // ================= HỆ THỐNG ĐÀO NÃO 9x9 (SIẾT AP & TIA CHỚP 4 Ô) =================
+  // ================= HỆ THỐNG ĐÀO NÃO 9x9 =================
 
   getBrainstormContext() {
     const state = this.store.getState();
@@ -562,22 +709,47 @@ export class ProjectEngine {
       const amount = this._calcPillarTileYield(tile.pillar, tile.tier, isGold, floor, ctx);
 
       if (tile.pillar === 'qa') {
-        const fixAmt = Math.max(1, Math.round(amount * 0.35));
-        const fixed = Math.min(proj.bugs, fixAmt);
-        proj.bugs = Math.max(0, proj.bugs - fixed);
-        const hypeGain = isGold ? (ctx.hasHypeBuilder ? 5 : 3) : 1;
-        proj.hype = Math.min(100, proj.hype + hypeGain);
-        return fixed > 0
-          ? `Xóa ${fixed} Lỗi & +${hypeGain} Thu hút`
-          : `Kiểm thử sạch sẽ (+${hypeGain} Thu hút)`;
+        if (proj.bugs > 0) {
+          const fixAmt = Math.max(1, Math.round(amount * 0.45));
+          const fixed = Math.min(proj.bugs, fixAmt);
+          proj.bugs = Math.max(0, proj.bugs - fixed);
+          const hypeGain = isGold ? (ctx.hasHypeBuilder ? 5 : 3) : 1;
+          proj.hype = Math.min(100, proj.hype + hypeGain);
+          return `🔍 Xóa ${fixed} Lỗi & +${hypeGain} Thu hút`;
+        } else {
+          // QA Polish: Khi đã sạch lỗi (0 Lỗi), cộng điểm vào trụ cột đang thấp nhất + Thu hút
+          const four = ['code', 'art', 'design', 'audio'];
+          let lowest = four[0];
+          for (const k of four) {
+            if ((proj.points[k] || 0) < (proj.points[lowest] || 0)) lowest = k;
+          }
+          const polishAmt = Math.max(1, Math.round(amount * 0.75));
+          proj.points[lowest] += polishAmt;
+          const hypeGain = isGold ? (ctx.hasHypeBuilder ? 6 : 4) : 2;
+          proj.hype = Math.min(100, proj.hype + hypeGain);
+          return `🔍 Tối ưu QA: +${polishAmt} ${PILLAR_NAMES_VI[lowest]} & +${hypeGain} Thu hút`;
+        }
       } else {
         proj.points[tile.pillar] += amount;
+
+        // Rủi ro nhỏ sinh +1 Lỗi khi đào thêm tính năng Lập trình / Mảnh Vàng
+        let bugAdded = 0;
+        if (tile.pillar === 'code' || isGold) {
+          const baseBugChance = isGold ? 0.30 : 0.22;
+          const finalChance = baseBugChance * (ctx.hasCleanCoder ? 0.65 : 1.0);
+          if (Math.random() < finalChance) {
+            proj.bugs += 1;
+            bugAdded = 1;
+          }
+        }
+        const bugTag = bugAdded ? ' (+1 Lỗi)' : '';
+
         if (isGold) {
           const hypeGain = ctx.hasHypeBuilder ? 5 : 3;
           proj.hype = Math.min(100, proj.hype + hypeGain);
-          return `🌟 Đột phá +${amount} ${PILLAR_NAMES_VI[tile.pillar]} & +${hypeGain} Thu hút`;
+          return `🌟 Đột phá +${amount} ${PILLAR_NAMES_VI[tile.pillar]} & +${hypeGain} Thu hút${bugTag}`;
         }
-        return `+${amount} ${PILLAR_NAMES_VI[tile.pillar]}${tile.tier === 2 ? ' (Cấp cao)' : ''}`;
+        return `+${amount} ${PILLAR_NAMES_VI[tile.pillar]}${tile.tier === 2 ? ' (Cấp cao)' : ''}${bugTag}`;
       }
     }
 
@@ -806,12 +978,18 @@ export class ProjectEngine {
       }
     }
 
+    // Bộ tích lũy Lỗi (bugAccumulator) giúp game Indie đầu game vẫn sinh lỗi tự nhiên thay vì làm tròn về 0
     if (!proj.isPolishMode) {
       const avgOpt = engCount > 0 ? optSum / engCount : 25;
       const cleanCoderBonus = state.staff.some(s => !s.training && (s.traits || []).includes('clean_coder')) ? 0.72 : 1.0;
       const optMasterBonus = (primaryPlat.dev_difficulty >= 1.3 && state.staff.some(s => !s.training && (s.traits || []).includes('opt_master'))) ? 0.80 : 1.0;
-      const newBugs = Math.max(0, Math.round((weeklyCode / 12) * (1.35 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus * optMasterBonus * (modeObj.bug_mult || 1.0) * bugAnxietyMult));
-      proj.bugs += newBugs;
+      const rawBugs = (weeklyCode / 8.5 + 0.35) * (1.35 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus * optMasterBonus * (modeObj.bug_mult || 1.0) * bugAnxietyMult;
+      proj.bugAccumulator = (proj.bugAccumulator || 0) + Math.max(0, rawBugs);
+      const newBugs = Math.floor(proj.bugAccumulator);
+      if (newBugs > 0) {
+        proj.bugs += newBugs;
+        proj.bugAccumulator -= newBugs;
+      }
     }
 
     const bsCtx = this.getBrainstormContext();

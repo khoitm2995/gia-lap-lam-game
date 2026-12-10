@@ -1,4 +1,4 @@
-// src/main.js (v2.9.5 — Icon PC chuẩn + Ô Mảnh Vàng hiện rõ phòng ban 🌟💻 + Cảnh báo AP + Lưu ngầm)
+// src/main.js (v3.0 — Giao diện Phần Tiếp Theo (Sequel) + Chiến dịch Marketing + Icon PC chuẩn + Cảnh báo AP)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -665,6 +665,7 @@ function showBrainstormModal(lastFeedback = '') {
     <div class="bs-legend">
       <span>⚡ <b>Nối mạch:</b> Đào miễn phí tối đa 4 ô ngẫu nhiên xung quanh</span>
       <span>🌟 <b>Mảnh Vàng (🌟💻/🎨/🎮/🎵/🔍):</b> x2 điểm phòng ban đó + Thu hút</span>
+      <span>🔍 <b>Kiểm thử:</b> Dọn Lỗi (nếu đã 0 Lỗi sẽ tối ưu trụ cột thấp nhất)</span>
       <span>🧱 <b>Tắc nghẽn:</b> Tốn ${ctx.blockerCost} AP để phá</span>
       <span>⛔ <b>Giới hạn:</b> Khóa cứng, phải đi vòng</span>
       <span>🌀 <b>Cổng Tầng:</b> Sang bàn mới thưởng cao hơn</span>
@@ -697,6 +698,67 @@ function showBrainstormModal(lastFeedback = '') {
         sfx.playCrisisFail();
         bus.emit('TOAST', { text: res.msg, kind: 'warn' });
       }
+    });
+  });
+}
+
+// ================= GIAO DIỆN CHIẾN DỊCH MARKETING (v3.0) =================
+function showMarketingModal() {
+  const st = store.getState();
+  const proj = st.activeProject;
+  if (!proj) return;
+
+  const era = reviewSales.getCurrentEra();
+  const rule = HEADCOUNT_RULES[proj.scale] || HEADCOUNT_RULES.indie;
+  const maxMkt = rule.maxMarketing || 2;
+  const used = proj.usedMarketingIds || [];
+  const pct = Math.min(100, Math.round((proj.weeksElapsed / Math.max(1, proj.totalWeeks)) * 100));
+
+  const cardsHtml = (DATA_PACK.marketingCampaigns || []).map(c => {
+    const cost = Math.round(c.baseCost * era.I_era);
+    const alreadyUsed = used.includes(c.id);
+    const lockedYear = st.clock.year < c.unlock_year;
+    const lockedPct = pct < (c.minProgressPct || 0);
+    const limitReached = used.length >= maxMkt;
+    const canRun = !alreadyUsed && !lockedYear && !lockedPct && !limitReached && st.finance.cash >= cost;
+
+    let btnText = `📣 Chạy chiến dịch (${formatMoney(cost)})`;
+    if (alreadyUsed) btnText = '✅ Đã triển khai';
+    else if (lockedYear) btnText = `🔒 Mở từ năm ${c.unlock_year}`;
+    else if (lockedPct) btnText = `🔒 Cần tiến độ ≥ ${c.minProgressPct}%`;
+    else if (limitReached) btnText = `Đã đạt giới hạn (${maxMkt}/${maxMkt})`;
+
+    return `
+      <div class="card">
+        <h4 style="margin:0 0 4px;">${c.name}</h4>
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px;">${c.desc}</div>
+        <div style="margin-bottom:8px;">
+          <span class="tag ok">+${c.hypeGain} Thu hút</span>
+          <span class="tag">+${Math.round(c.audienceBonus * 100)}% Tệp khách</span>
+          <span class="tag" style="color:var(--gold);border-color:var(--gold);">${formatMoney(cost)}</span>
+        </div>
+        <button type="button" class="px-btn primary btn-run-mkt" data-id="${c.id}" style="width:100%;" ${canRun ? '' : 'disabled'}>${btnText}</button>
+      </div>
+    `;
+  }).join('');
+
+  openModal(`📣 Chiến dịch Marketing — ${proj.title}`, `
+    <div class="alert-box info" style="margin-bottom:10px;">
+      🔥 <b>Thu hút hiện tại:</b> <b>${Math.round(proj.hype)} / 100</b> •
+      📊 <b>Tiến độ dự án:</b> <b>${pct}%</b> •
+      📣 <b>Đã chạy:</b> <b>${used.length} / ${maxMkt} chiến dịch</b> •
+      💰 <b>Quỹ:</b> <b>${formatMoney(st.finance.cash)}</b><br/>
+      <small>⚠ Lưu ý: Nếu đẩy Thu hút ≥ 85 nhưng game bị chấm dưới 7.0/10 sẽ bị phản ứng ngược (Overhype: -0.5 Thị hiếu, -4 Uy tín).</small>
+    </div>
+    <div class="card-grid">${cardsHtml}</div>
+  `);
+
+  modalBody.querySelectorAll('.btn-run-mkt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = project.runMarketingCampaign(btn.dataset.id);
+      if (r.ok) sfx.playCash();
+      else bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+      showMarketingModal();
     });
   });
 }
@@ -779,10 +841,12 @@ function showNotesModal() {
 bus.on('LOG_UPDATED', updateNoteButton);
 
 $('active-project-panel').addEventListener('click', (e) => {
-  const btn = e.target.closest('#btn-open-brainstorm');
-  if (btn) {
+  if (e.target.closest('#btn-open-brainstorm')) {
     sfx.playClickUI();
     showBrainstormModal();
+  } else if (e.target.closest('#btn-open-marketing')) {
+    sfx.playClickUI();
+    showMarketingModal();
   }
 });
 
@@ -831,11 +895,15 @@ function renderHUD() {
     const pct = Math.min(100, Math.round((p.weeksElapsed / p.totalWeeks) * 100));
     const platNames = p.platformIds.map(id => DATA_PACK.platformsMap.get(id).name).join(', ');
     const readyGlow = bs.ap >= 10 ? 'pulse-ready' : '';
+    const maxMkt = HEADCOUNT_RULES[p.scale]?.maxMarketing || 2;
+    const usedMkt = (p.usedMarketingIds || []).length;
+
     pPanel.classList.remove('hidden');
     pPanel.innerHTML = `
       <strong style="color:var(--gold);font-size:14px;">${p.title}</strong>
       <span class="tag">${getScaleLabel(p.scale)}</span>
       <span class="tag">${getPlayModeLabel(p.playMode)}</span>
+      ${p.isSequel ? `<span class="tag ok">Phần ${p.sequelNumber}</span>` : ''}
       ${p.isPolishMode ? '<span class="polish-badge">DỌN LỖI</span>' : ''}<br/>
       <small style="color:var(--muted)">Hệ máy: ${platNames} • ${p.mechanic}</small>
       <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
@@ -850,6 +918,9 @@ function renderHUD() {
       ${anx > 0 ? `<div style="margin-top:4px;font-size:11.5px;color:#dc2626;">⚠ Hoang mang ${anx}%: Điểm -${Math.round(anx * 0.45)}% • Lỗi +${Math.round(anx * 0.8)}%</div>` : ''}
       <button type="button" class="px-btn accent bs-launch-btn ${readyGlow}" id="btn-open-brainstorm">
         🧠 Đào não • Tầng ${bs.floor}/${bs.maxFloors} (${bs.ap} AP)
+      </button>
+      <button type="button" class="px-btn primary" id="btn-open-marketing" style="width:100%;margin-top:6px;">
+        📣 Marketing (${usedMkt}/${maxMkt})
       </button>
     `;
   } else if (st.activeContracts && st.activeContracts.length > 0) {
@@ -926,6 +997,7 @@ function showCreateProjectModal() {
   const year = st.clock.year;
   const era = DATA_PACK.erasConfig.eras[st.clock.eraIndex];
   const ownedPlats = st.studio.ownedDevKits.map(id => DATA_PACK.platformsMap.get(id));
+  const sequelBases = project.getEligibleSequelBases();
   const anx = st.studio.anxiety || 0;
   const timeAnxietyMult = 1 + anx * 0.003;
 
@@ -945,6 +1017,20 @@ function showCreateProjectModal() {
     ${anx > 0 ? `
       <div class="alert-box" style="margin-bottom:10px;">
         ⚠ <b>Cảnh báo Tâm lý Nội bộ (Hoang mang ${Math.round(anx)}%):</b> Do vừa sa thải nhân sự, dự án mới sẽ bị kéo dài thêm <b>+${Math.round(anx * 0.3)}% thời gian</b>, điểm lên chậm <b>-${Math.round(anx * 0.45)}%</b> và dễ sinh lỗi <b>+${Math.round(anx * 0.8)}%</b>.
+      </div>
+    ` : ''}
+    ${sequelBases.length ? `
+      <div class="card" style="margin-bottom:10px;background:#f8fafc;">
+        <div class="form-row" style="margin:0;">
+          <div class="form-group" style="margin:0;">
+            <label>🔄 Làm Phần Tiếp Theo (Sequel) từ game cũ đạt ≥ 7.5/10</label>
+            <select id="inp-sequel-of">
+              <option value="">✨ Không — Tạo tựa game mới (IP độc lập)</option>
+              ${sequelBases.map(g => `<option value="${g.id}">🔄 Phần ${(g.sequelNumber || 1) + 1} của "${g.title}" (${g.reviews.meta}/10 • ${g.year})</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div id="sequel-preview-box" style="margin-top:6px;font-size:12.5px;"></div>
       </div>
     ` : ''}
     <div class="form-row">
@@ -1061,6 +1147,30 @@ function showCreateProjectModal() {
     $('btn-launch-proj').disabled = !res.ok || !enoughCash;
   };
 
+  const seqSel = $('inp-sequel-of');
+  const syncSequelUI = () => {
+    if (!seqSel) return;
+    const prevGame = sequelBases.find(g => g.id === seqSel.value) || null;
+    const prevBox = $('sequel-preview-box');
+    if (prevGame) {
+      const info = project.getSequelPreview(prevGame);
+      $('inp-title').value = info.suggestedTitle;
+      $('inp-theme').value = prevGame.theme;
+      $('inp-genre').value = prevGame.genre;
+      $('inp-theme').disabled = true;
+      $('inp-genre').disabled = true;
+      prevBox.innerHTML = info.isMilking
+        ? `<span style="color:var(--red);font-weight:700;">⚠ Cảnh báo Vắt sữa (cách ${info.yearGap} năm):</span> Bị phạt -1.0 Thị hiếu, -15 Thu hút, -25% doanh số! Nên chờ đủ 2 năm.`
+        : `<span style="color:var(--green);font-weight:700;">✅ Kế thừa dòng game:</span> +${info.hypeBonus} Thu hút khởi đầu • Tệp khách x${info.audienceMult} • +${info.designCarryover} điểm Thiết kế${info.isAnticipated ? ' • 🌟 Thưởng mong chờ (+0.2 GP)' : ''}. (Đổi Cơ chế / Quy mô / Hệ máy mới để nhận +0.3 Lối chơi!)`;
+    } else {
+      $('inp-theme').disabled = false;
+      $('inp-genre').disabled = false;
+      if (prevBox) prevBox.innerHTML = '';
+    }
+    runValidation();
+  };
+
+  if (seqSel) seqSel.addEventListener('change', syncSequelUI);
   ['inp-scale', 'inp-mech', 'inp-playmode', 'inp-genre'].forEach(id => $(id).addEventListener('change', runValidation));
   $('inp-title').addEventListener('input', runValidation);
   modalBody.querySelectorAll('#plat-checkboxes input').forEach(i => i.addEventListener('change', runValidation));
@@ -1071,6 +1181,7 @@ function showCreateProjectModal() {
     const pids = [...modalBody.querySelectorAll('#plat-checkboxes input:checked')].map(i => i.value);
     const mechId = $('inp-mech').value;
     const mechObj = DATA_PACK.mechanicsMap.get(mechId);
+    const sequelOf = seqSel ? (sequelBases.find(g => g.id === seqSel.value) || null) : null;
     const started = project.startProject({
       title: $('inp-title').value,
       scale: $('inp-scale').value,
@@ -1079,7 +1190,8 @@ function showCreateProjectModal() {
       mechanic: mechObj?.name || mechId,
       mechanicId: mechId,
       playMode: $('inp-playmode').value,
-      platformIds: pids
+      platformIds: pids,
+      sequelOf
     });
     if (started !== false) closeModal();
   });
@@ -1789,6 +1901,8 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
             Ước tính cầu thị trường: <b>~${rec.totalPotentialUnits.toLocaleString()} bản</b>
             ${rec.isVR ? `<br/>Độ Êm Thực tế ảo: <b>${rec.vrComfort}/100</b> ${rec.vrRefundRate > 0 ? '(⚠ Gây chóng mặt: Hoàn tiền 20%!)' : '(✅ Rất mượt)'}` : ''}
             ${rec.capReason ? `<br/><span style="color:var(--gold);font-weight:700;">🔒 ${rec.capReason}</span>` : ''}
+            ${rec.isMilking ? `<br/><span style="color:var(--red);font-weight:700;">⚠ Bị phạt Vắt sữa: Ra phần tiếp theo quá sát năm cũ (-1.0 Thị hiếu)!</span>` : ''}
+            ${rec.overhypeBacklash ? `<br/><span style="color:var(--red);font-weight:700;">💥 Phản ứng ngược Overhype: Quảng cáo quá lố so với chất lượng (-0.5 Thị hiếu, -4 Uy tín)!</span>` : ''}
           </div>
         </div>
       </div>

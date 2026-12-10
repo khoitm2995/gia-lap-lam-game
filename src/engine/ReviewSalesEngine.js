@@ -1,4 +1,4 @@
-// src/engine/ReviewSalesEngine.js (v2.9.2 — Cân bằng độ co giãn giá bán theo chất lượng game + Fan theo doanh số tuần)
+// src/engine/ReviewSalesEngine.js (v3.0 — Chấm điểm Phần Tiếp Theo (Sequel) + Chống vắt sữa + Phạt Overhype)
 import { HEADCOUNT_RULES } from './ProjectEngine.js';
 
 const RANK_SCORE_MAP = { F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, S: 7 };
@@ -79,7 +79,9 @@ export class ReviewSalesEngine {
     const combo = this._evaluateCombo(proj);
     state.studio.discoveredCombos[combo.key] = combo.tier;
 
-    const targetPoints = era.T_era * rule.scaleFactor;
+    // Sequel chịu áp lực kỳ vọng cao hơn (+8% mốc điểm chuẩn)
+    const sequelBarMult = proj.isSequel ? 1.08 : 1.0;
+    const targetPoints = era.T_era * rule.scaleFactor * sequelBarMult;
     const weightedPoints =
       proj.points.code * (genreObj.weights.code || 0.25) +
       proj.points.art * (genreObj.weights.art || 0.25) +
@@ -100,16 +102,29 @@ export class ReviewSalesEngine {
 
     const applyCap = (val) => this._round1(this._clamp(val, 1.0, effectiveCap));
 
-    const pwRaw = baseScore + (proj.pitchMods.PW || 0) + (proj.points.design / Math.max(1, targetPoints)) * 1.6 - bugPenalty * 0.35;
+    const sequelPwBonus = (proj.isSequel && proj.isUpgradedSequel) ? 0.3 : 0;
+    const sequelGpDelta = proj.isSequel
+      ? (proj.isMilking ? -1.0 : (proj.isAnticipatedSequel ? 0.2 : 0))
+      : 0;
+
+    const pwRaw = baseScore + (proj.pitchMods.PW || 0) + sequelPwBonus + (proj.points.design / Math.max(1, targetPoints)) * 1.6 - bugPenalty * 0.35;
     const tbRaw = baseScore + (proj.pitchMods.TB || 0) + ((proj.points.code + proj.points.art) / Math.max(1, targetPoints * 2)) * 1.5 - bugPenalty;
     const scRaw = baseScore + (proj.pitchMods.SC || 0) + (proj.points.audio / Math.max(1, targetPoints)) * 2.0 - bugPenalty * 0.2;
-    const gpRaw = baseScore + (proj.pitchMods.GP || 0) + (proj.hype / 100) * 0.8 + (isVR ? combo.vrBonus * 5 : 0) - bugPenalty * 0.5;
+    let gpRaw = baseScore + (proj.pitchMods.GP || 0) + sequelGpDelta + (proj.hype / 100) * 0.8 + (isVR ? combo.vrBonus * 5 : 0) - bugPenalty * 0.5;
 
     const PW = applyCap(pwRaw);
     const TB = applyCap(tbRaw);
     const SC = applyCap(scRaw);
-    const GP = applyCap(gpRaw);
-    const meta = this._round1(Math.min(effectiveCap, (PW + TB + SC + GP) / 4));
+    let GP = applyCap(gpRaw);
+    let meta = this._round1(Math.min(effectiveCap, (PW + TB + SC + GP) / 4));
+
+    // Phạt thổi phồng quá mức (Overhype Backlash): Hype >= 85 nhưng game < 7.0
+    let overhypeBacklash = false;
+    if ((proj.hype || 0) >= 85 && meta < 7.0) {
+      overhypeBacklash = true;
+      GP = applyCap(gpRaw - 0.5);
+      meta = this._round1(Math.min(effectiveCap, (PW + TB + SC + GP) / 4));
+    }
 
     let capReason = '';
     const rawAvg = (pwRaw + tbRaw + scRaw + gpRaw) / 4;
@@ -138,7 +153,6 @@ export class ReviewSalesEngine {
     const recPrice = Math.max(5, Math.round(era.P_era * alpha));
     const priceRatio = price / recPrice;
 
-    // Độ co giãn giá có chiến lược: giảm giá tăng mạnh lượng bản & Fan; game hay (>=8.5) chịu được giá cao để tối đa lợi nhuận
     let priceMult = 1.0;
     if (priceRatio <= 1.0) {
       priceMult = Math.min(1.85, 1 + (1 - priceRatio) * 1.35);
@@ -161,6 +175,13 @@ export class ReviewSalesEngine {
     const record = {
       id: proj.id,
       rootGameId: proj.rootGameId || proj.id,
+      franchiseId: proj.franchiseId || proj.id,
+      sequelNumber: proj.sequelNumber || 1,
+      isSequel: !!proj.isSequel,
+      isMilking: !!proj.isMilking,
+      isPortFrom: !!proj.isPortFrom,
+      marketingSpend: proj.marketingSpend || 0,
+      overhypeBacklash,
       title: proj.title,
       year: state.clock.year,
       scale: proj.scale,
@@ -198,7 +219,9 @@ export class ReviewSalesEngine {
     state.releasedGames.unshift(record);
     state.activeProject = null;
 
-    const repDelta = meta >= 8.5 ? 8 : meta >= 7.0 ? 4 : meta < 5.0 ? -5 : 1;
+    let repDelta = meta >= 8.5 ? 8 : meta >= 7.0 ? 4 : meta < 5.0 ? -5 : 1;
+    if (overhypeBacklash) repDelta -= 4;
+    if (proj.isMilking) repDelta -= 2;
     state.studio.reputation = this._clamp(state.studio.reputation + repDelta, 0, 100);
 
     this.bus.emit('STATE_CHANGED', state);
