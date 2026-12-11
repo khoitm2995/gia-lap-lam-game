@@ -116,6 +116,7 @@ export class Store {
           lastYear: Number(saved.studio?.teamBuilding?.lastYear) || 0,
           outingsThisYear: Number(saved.studio?.teamBuilding?.outingsThisYear) || 0,
           totalOutings: Number(saved.studio?.teamBuilding?.totalOutings) || 0,
+          activeTrip: saved.studio?.teamBuilding?.activeTrip || null,
           history: Array.isArray(saved.studio?.teamBuilding?.history) ? saved.studio.teamBuilding.history : []
         }
       },
@@ -228,6 +229,7 @@ export function createInitialState(difficulty = 'normal', dataPack) {
         lastYear: 0,
         outingsThisYear: 0,
         totalOutings: 0,
+        activeTrip: null,
         history: []
       }
     },

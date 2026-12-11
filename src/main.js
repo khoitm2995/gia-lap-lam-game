@@ -68,6 +68,16 @@ const PILLAR_UI = {
   qa:     { icon: '🔍', label: 'Kiểm thử' }
 };
 
+const DEPT_COLORS_UI = {
+  engineering: { main: '#2563eb', text: '#1d4ed8', bg: '#dbeafe' },
+  art:         { main: '#db2777', text: '#be185d', bg: '#fce7f3' },
+  design:      { main: '#ea580c', text: '#c2410c', bg: '#ffedd5' },
+  audio:       { main: '#7c3aed', text: '#6d28d9', bg: '#ede9fe' },
+  qa:          { main: '#16a34a', text: '#15803d', bg: '#dcfce7' }
+};
+
+let staffDeptFilter = 'all';
+
 function getDeptLabel(dept) { return DEPT_VI[dept] || dept; }
 function getScaleLabel(scale) { return SCALE_VI[scale] || (scale || '').toUpperCase(); }
 function getPlayModeLabel(modeId) {
@@ -786,14 +796,22 @@ function renderHUD() {
 
   const stressSum = sim.getStudioStressSummary();
   const tbStatus = sim.getTeamBuildingStatus();
+  const activeTrip = tbStatus.activeTrip;
   const stressBadge = ensureStressBadge();
   if (stressBadge) {
-    stressBadge.textContent = `Stress TB: ${stressSum.avgStress}%`;
-    stressBadge.style.color = stressSum.avgStress >= 65 ? '#dc2626' : stressSum.avgStress >= 35 ? '#d97706' : '#16a34a';
-    stressBadge.classList.toggle('pulse-ready', tbStatus.recommended);
-    stressBadge.title = stressSum.avgPenaltyPct > 0
-      ? `Hiệu suất giảm -${stressSum.avgPenaltyPct}% • Dễ sinh lỗi +${stressSum.bugStressPct}% • Bấm để mở Team Building xả Stress!`
-      : 'Nhân viên đang thoải mái. Bấm để xem lịch Team Building (1–2 lần/năm).';
+    if (activeTrip) {
+      stressBadge.textContent = `${activeTrip.icon} Team Building (${activeTrip.weeksLeft}w)`;
+      stressBadge.style.color = '#0284c7';
+      stressBadge.classList.remove('pulse-ready');
+      stressBadge.title = `Cả công ty đang đi ${activeTrip.name} (còn ${activeTrip.weeksLeft}/${activeTrip.totalWeeks} tuần). Văn phòng tạm trống!`;
+    } else {
+      stressBadge.textContent = `Stress TB: ${stressSum.avgStress}%`;
+      stressBadge.style.color = stressSum.avgStress >= 65 ? '#dc2626' : stressSum.avgStress >= 35 ? '#d97706' : '#16a34a';
+      stressBadge.classList.toggle('pulse-ready', tbStatus.recommended);
+      stressBadge.title = stressSum.avgPenaltyPct > 0
+        ? `Hiệu suất giảm -${stressSum.avgPenaltyPct}% • Dễ sinh lỗi +${stressSum.bugStressPct}% • Bấm để mở Team Building xả Stress!`
+        : 'Nhân viên đang thoải mái. Bấm để xem lịch Team Building (1–2 lần/năm).';
+    }
   }
 
   // Phát sáng nút Nhân sự khi có đợt ứng viên mới chưa xem hoặc cần Team Building xả Stress
@@ -804,6 +822,8 @@ function renderHUD() {
     staffBtn.classList.toggle('pulse-ready', hasNew || needTB);
     if (hasNew) {
       staffBtn.textContent = `👥 Nhân sự (+${st.candidates.length} mới)`;
+    } else if (activeTrip) {
+      staffBtn.textContent = `👥 Nhân sự (${activeTrip.icon} Đi chơi)`;
     } else if (needTB) {
       staffBtn.textContent = `👥 Nhân sự (🏕️ Stress!)`;
     } else {
@@ -821,6 +841,10 @@ function renderHUD() {
   });
 
   const pPanel = $('active-project-panel');
+  const tripBanner = activeTrip
+    ? `<div style="margin-bottom:8px;padding:6px 8px;background:#e0f2fe;border:2px solid #0284c7;color:#0369a1;font-size:12px;font-weight:700;">${activeTrip.icon} Đang đi ${activeTrip.name} • Còn ${activeTrip.weeksLeft}/${activeTrip.totalWeeks} tuần (Văn phòng tạm trống!)</div>`
+    : '';
+
   if (st.activeProject) {
     const p = st.activeProject;
     const bs = project.ensureBrainstormBoard();
@@ -832,6 +856,7 @@ function renderHUD() {
 
     pPanel.classList.remove('hidden');
     pPanel.innerHTML = `
+      ${tripBanner}
       <strong style="color:var(--gold);font-size:14px;">${p.title}</strong>
       <span class="tag">${getScaleLabel(p.scale)}</span>
       <span class="tag">${getPlayModeLabel(p.playMode)}</span>
@@ -861,11 +886,22 @@ function renderHUD() {
     const pct = Math.min(100, Math.round((ct.progress / ct.reqPoints) * 100));
     pPanel.classList.remove('hidden');
     pPanel.innerHTML = `
+      ${tripBanner}
       <strong style="color:var(--purple);font-size:13.5px;">📄 Gia công: ${ct.title}</strong><br/>
       <small style="color:var(--muted)">Đang dồn toàn đội làm hợp đồng (không thể làm game mới)</small>
       <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
       <div>Tiến độ: <b>${ct.progress}/${ct.reqPoints} điểm</b> (${pct}%)</div>
       <div style="margin-top:4px;">Hạn còn: <b>${ct.weeksLeft} tuần</b> • Thù lao: <b style="color:var(--green)">${formatMoney(ct.reward)}</b></div>
+    `;
+  } else if (activeTrip) {
+    const doneWeeks = Math.max(0, activeTrip.totalWeeks - activeTrip.weeksLeft);
+    const pct = Math.min(100, Math.round((doneWeeks / Math.max(1, activeTrip.totalWeeks)) * 100));
+    pPanel.classList.remove('hidden');
+    pPanel.innerHTML = `
+      <strong style="color:#0284c7;font-size:14px;">${activeTrip.icon} ${activeTrip.name}</strong><br/>
+      <small style="color:var(--muted)">Cả công ty đang đi Team Building xả Stress — Văn phòng tạm trống!</small>
+      <div class="progress-bar"><div class="progress-fill" style="width:${Math.max(18, pct)}%;background:#0284c7;"></div></div>
+      <div>Còn lại: <b>${activeTrip.weeksLeft}/${activeTrip.totalWeeks} tuần</b> • Toàn đội sẽ sớm trở về đầy năng lượng!</div>
     `;
   } else {
     pPanel.classList.add('hidden');
@@ -1228,8 +1264,13 @@ function getTrainableTraitsForStaff(staff) {
     .sort((a, b) => (a.tier || 1) - (b.tier || 1));
 }
 
-function showStaffModal(activeTab = 'team') {
+function showStaffModal(activeTab = 'team', deptFilter) {
   const st = store.getState();
+
+  if (deptFilter !== undefined) {
+    staffDeptFilter = deptFilter;
+  }
+  const activeFilter = staffDeptFilter || 'all';
 
   if (activeTab === 'hire' && st.meta.hasUnreadCandidates) {
     st.meta.hasUnreadCandidates = false;
@@ -1242,14 +1283,30 @@ function showStaffModal(activeTab = 'team') {
   const anx = Math.round(st.studio.anxiety || 0);
 
   const deptCounts = Object.fromEntries(DEPT_ORDER.map(d => [d, st.staff.filter(s => s.department === d).length]));
+  const isAllActive = activeFilter === 'all';
   const deptBarHtml = `
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+    <div class="dept-filter-bar">
+      <button type="button" class="dept-filter-btn ${isAllActive ? 'active' : ''}" data-dept="all"
+        style="${isAllActive ? 'background:#1e293b;border-color:#0f172a;color:#ffffff;' : 'background:#f8fafc;color:#0f172a;'}">
+        👥 Tất cả: <b>${st.staff.length}</b>
+      </button>
       ${DEPT_ORDER.map(d => {
         const cnt = deptCounts[d];
         const uiKey = d === 'engineering' ? 'code' : d;
-        return `<span class="tag ${cnt > 0 ? 'ok' : ''}" style="${cnt === 0 ? 'border-color:var(--red);color:var(--red);' : ''}">
+        const dc = DEPT_COLORS_UI[d] || DEPT_COLORS_UI.engineering;
+        const isSel = activeFilter === d;
+        const btnStyle = isSel
+          ? `background:${dc.main};border-color:#0f172a;color:#ffffff;`
+          : (cnt === 0
+            ? `background:#fff5f5;border-color:var(--red);color:var(--red);`
+            : `background:${dc.bg};border-color:${dc.main};color:${dc.text};`);
+        const dotStyle = isSel
+          ? `background:#ffffff;border-color:#0f172a;`
+          : `background:${dc.main};border-color:#0f172a;`;
+        return `<button type="button" class="dept-filter-btn ${isSel ? 'active' : ''}" data-dept="${d}" style="${btnStyle}">
+          <span class="dept-dot" style="${dotStyle}"></span>
           ${PILLAR_UI[uiKey]?.icon || ''} ${getDeptLabel(d)}: <b>${cnt}</b>
-        </span>`;
+        </button>`;
       }).join('')}
     </div>
   `;
@@ -1286,48 +1343,64 @@ function showStaffModal(activeTab = 'team') {
   `;
 
   if (activeTab === 'team') {
-    const sortedStaff = [...st.staff].sort((a, b) => DEPT_ORDER.indexOf(a.department) - DEPT_ORDER.indexOf(b.department));
-    content += `<div class="card-grid">` + sortedStaff.map(s => {
-      const salary = sim.getStaffSalary(s);
-      const nextRank = sim.getNextRankInfo(s);
-      const mc = sim.getMasterclassInfo(s);
-      const portrait = canvas.sprites.getPortraitDataURL(s, s.stamina < 30 ? 'tired' : 'idle', false);
-      const availTechs = getTrainableTechsForStaff(s, st.clock.year);
-      const maxTraits = sim.getMaxTraitsForStaff(s);
-      const curTraitCount = (s.traits || []).length;
-      const availTraits = getTrainableTraitsForStaff(s);
-      const hasUnlockedTrait = availTraits.some(tr => sim.isRankAtLeast(s.rank, tr.minRank || 'F'));
-      const certNames = s.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
-      const fastMult = (s.traits || []).includes('fast_learner') ? 0.70 : 1.0;
-      const isVet = (s.yearsAtCompany || 0) >= 2;
-      const slotNum = typeof s.deskSlot === 'number' ? s.deskSlot : 0;
-      const empFloor = Math.floor(slotNum / DESKS_PER_FLOOR) + 1;
+    const filteredStaff = activeFilter === 'all'
+      ? st.staff
+      : st.staff.filter(s => s.department === activeFilter);
+    const sortedStaff = [...filteredStaff].sort((a, b) => DEPT_ORDER.indexOf(a.department) - DEPT_ORDER.indexOf(b.department));
 
-      const trainingLabel = s.training
-        ? (s.training.type === 'tech'
-            ? DATA_PACK.techMap.get(s.training.techId)?.name
-            : s.training.type === 'trait'
-              ? `★ ${DATA_PACK.traitsMap.get(s.training.traitId)?.name}`
-              : s.training.type === 'workshop'
-                ? 'Luyện kỹ năng +5'
-                : s.training.type === 'masterclass'
-                  ? 'Khóa nâng cao +10 Giới hạn'
-                  : s.training.type)
-        : '';
-
-      return `
-        <div class="card">
-          <div class="staff-card-top">
-            <img class="pixel-portrait" src="${portrait}" alt="${s.name}" />
-            <div style="flex:1;">
-              <h4 style="margin:0;">${s.name} <small style="color:var(--muted)">(${getGenderLabel(s.gender)})</small></h4>
-              <span class="tag">${getDeptLabel(s.department)} • Bậc ${s.rank}</span>
-              <span class="tag">Tầng ${empFloor}</span>
-              <span class="tag ${isVet ? 'ok' : ''}">Thâm niên: ${s.yearsAtCompany || 0} năm${isVet ? ' • Cốt cán' : ''}</span>
-              <div>Lương: <b>${formatMoney(salary)}/tháng</b> | Giới hạn: <b>${s.cap}</b></div>
-              ${nextRank ? `<small style="color:var(--blue)">⬆ Tăng Giới hạn lên ≥ ${nextRank.reqCap} để thăng Bậc ${nextRank.nextRank}</small>` : `<small style="color:var(--gold)">★ Đã đạt Bậc tối đa (S)</small>`}
-            </div>
+    if (!sortedStaff.length) {
+      content += `
+        <div class="card" style="text-align:center;padding:22px 16px;">
+          <p style="margin:0 0 10px;font-weight:700;">Chưa có nhân sự nào thuộc phòng <b>${getDeptLabel(activeFilter)}</b>.</p>
+          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="px-btn primary btn-goto-hire-dept">👥 Sang tab Tuyển dụng</button>
+            <button type="button" class="px-btn btn-filter-reset">Xem [Tất cả] nhân sự</button>
           </div>
+        </div>
+      `;
+    } else {
+      content += `<div class="card-grid">` + sortedStaff.map(s => {
+        const salary = sim.getStaffSalary(s);
+        const nextRank = sim.getNextRankInfo(s);
+        const mc = sim.getMasterclassInfo(s);
+        const portrait = canvas.sprites.getPortraitDataURL(s, s.stamina < 30 ? 'tired' : 'idle', false);
+        const availTechs = getTrainableTechsForStaff(s, st.clock.year);
+        const maxTraits = sim.getMaxTraitsForStaff(s);
+        const curTraitCount = (s.traits || []).length;
+        const availTraits = getTrainableTraitsForStaff(s);
+        const hasUnlockedTrait = availTraits.some(tr => sim.isRankAtLeast(s.rank, tr.minRank || 'F'));
+        const certNames = s.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
+        const fastMult = (s.traits || []).includes('fast_learner') ? 0.70 : 1.0;
+        const isVet = (s.yearsAtCompany || 0) >= 2;
+        const slotNum = typeof s.deskSlot === 'number' ? s.deskSlot : 0;
+        const empFloor = Math.floor(slotNum / DESKS_PER_FLOOR) + 1;
+        const dc = DEPT_COLORS_UI[s.department] || DEPT_COLORS_UI.engineering;
+
+        const trainingLabel = s.training
+          ? (s.training.type === 'tech'
+              ? DATA_PACK.techMap.get(s.training.techId)?.name
+              : s.training.type === 'trait'
+                ? `★ ${DATA_PACK.traitsMap.get(s.training.traitId)?.name}`
+                : s.training.type === 'workshop'
+                  ? 'Luyện kỹ năng +5'
+                  : s.training.type === 'masterclass'
+                    ? 'Khóa nâng cao +10 Giới hạn'
+                    : s.training.type)
+          : '';
+
+        return `
+          <div class="card">
+            <div class="staff-card-top">
+              <img class="pixel-portrait" src="${portrait}" alt="${s.name}" />
+              <div style="flex:1;">
+                <h4 style="margin:0;">${s.name} <small style="color:var(--muted)">(${getGenderLabel(s.gender)})</small></h4>
+                <span class="tag" style="background:${dc.bg};border-color:${dc.main};color:${dc.text};">${getDeptLabel(s.department)} • Bậc ${s.rank}</span>
+                <span class="tag">Tầng ${empFloor}</span>
+                <span class="tag ${isVet ? 'ok' : ''}">Thâm niên: ${s.yearsAtCompany || 0} năm${isVet ? ' • Cốt cán' : ''}</span>
+                <div>Lương: <b>${formatMoney(salary)}/tháng</b> | Giới hạn: <b>${s.cap}</b></div>
+                ${nextRank ? `<small style="color:var(--blue)">⬆ Tăng Giới hạn lên ≥ ${nextRank.reqCap} để thăng Bậc ${nextRank.nextRank}</small>` : `<small style="color:var(--gold)">★ Đã đạt Bậc tối đa (S)</small>`}
+              </div>
+            </div>
           <div style="margin:4px 0 6px;">${renderTraitsHtml(s.traits)}</div>
           <div>Chỉ số: Lập trình <b>${s.stats.code}</b> • Đồ họa <b>${s.stats.art}</b> • Thiết kế <b>${s.stats.design}</b> • Âm thanh <b>${s.stats.audio}</b> • Kiểm thử <b>${s.stats.qa}</b></div>
           ${(() => {
@@ -1382,7 +1455,8 @@ function showStaffModal(activeTab = 'team') {
             `}
         </div>
       `;
-    }).join('') + `</div>`;
+      }).join('') + `</div>`;
+    }
   } else if (activeTab === 'teambuilding') {
     const histHtml = tbStatus.history.length
       ? `<div class="card" style="margin-top:12px;">
@@ -1415,8 +1489,9 @@ function showStaffModal(activeTab = 'team') {
           <div>📅 Số chuyến năm ${st.clock.year}: <b>${tbStatus.outingsThisYear} / ${tbStatus.maxPerYear} lần</b></div>
           <div>⏳ Giãn cách tiếp theo: <b>${tbStatus.cooldownWeeksLeft > 0 ? `Còn ${tbStatus.cooldownWeeksLeft} tuần` : 'Sẵn sàng!'}</b></div>
         </div>
-        ${!tbStatus.canRun ? `<div class="alert-box" style="margin-top:8px;">⏳ ${tbStatus.blockReason}</div>` : ''}
-        ${tbStatus.canRun && tbStatus.hasActiveProject ? `<div class="alert-box" style="margin-top:8px;background:#fffbeb;border-color:#f59e0b;color:#92400e;">⚠ Đang trong thời gian phát triển dự án: nếu đi Team Building ngay bây giờ, tiến độ dự án sẽ cộng thêm <b>+1 tuần</b> nghỉ dưỡng. Đi ngay sau khi phát hành game sẽ không bị trễ lịch!</div>` : ''}
+        ${tbStatus.activeTrip ? `<div class="alert-box info" style="margin-top:8px;">${tbStatus.activeTrip.icon} Cả công ty đang đi <b>${tbStatus.activeTrip.name}</b> — Còn <b>${tbStatus.activeTrip.weeksLeft}/${tbStatus.activeTrip.totalWeeks} tuần</b>. Ghế văn phòng hiện đang trống cho đến khi đội ngũ trở về!</div>` : ''}
+        ${!tbStatus.canRun && !tbStatus.activeTrip ? `<div class="alert-box" style="margin-top:8px;">⏳ ${tbStatus.blockReason}</div>` : ''}
+        ${tbStatus.canRun && tbStatus.hasActiveProject ? `<div class="alert-box" style="margin-top:8px;background:#fffbeb;border-color:#f59e0b;color:#92400e;">⚠ Đang trong thời gian phát triển dự án: khi đi Team Building, văn phòng sẽ tạm trống ghế và dự án sẽ tạm dừng trong suốt chuyến đi (1–2 tuần). Đi ngay sau khi phát hành game sẽ không bị gián đoạn lịch!</div>` : ''}
       </div>
 
       <div class="card-grid">
@@ -1432,6 +1507,7 @@ function showStaffModal(activeTab = 'team') {
               <div style="margin:5px 0;"><span class="tag">${pkg.badge}</span></div>
               <p style="font-size:12.5px;color:var(--muted);margin:6px 0;">${pkg.desc}</p>
               <div style="font-size:12.5px;line-height:1.65;padding:7px 9px;background:#f8fafc;border:2px solid #cbd5e1;margin-bottom:10px;">
+                <div>⏱ Thời gian đi: <b>${pkg.weeks} tuần</b> (Văn phòng để trống ghế)</div>
                 <div>🔥 Giảm Stress: <b style="color:var(--green)">-${pkg.stressReduce}%</b> (Đặt chuỗi làm liên tục về 0)</div>
                 <div>😊 Hài lòng toàn đội: <b style="color:var(--blue)">+${pkg.moraleGain}%</b></div>
                 <div>⚡ Hồi Thể lực: <b style="color:var(--green)">+${pkg.staminaGain}%</b></div>
@@ -1439,7 +1515,7 @@ function showStaffModal(activeTab = 'team') {
                 ${pkg.repGain ? `<div>⭐ Uy tín Studio: <b style="color:var(--gold)">+${pkg.repGain}</b></div>` : ''}
               </div>
               <button class="px-btn ${pkg.id === 'beach_resort' ? 'primary' : 'accent'} btn-run-tb" data-pkg="${pkg.id}" style="width:100%;" ${disabled ? 'disabled' : ''}>
-                ${!tbStatus.canRun ? '⏳ Chưa tới kỳ Team Building' : !canAfford ? `Thiếu tiền (${formatMoney(pkg.cost)})` : `${pkg.icon} Tổ chức ngay (${formatMoney(pkg.cost)})`}
+                ${tbStatus.activeTrip ? `${tbStatus.activeTrip.icon} Đang trong chuyến đi (${tbStatus.activeTrip.weeksLeft}w)` : !tbStatus.canRun ? '⏳ Chưa tới kỳ Team Building' : !canAfford ? `Thiếu tiền (${formatMoney(pkg.cost)})` : `${pkg.icon} Tổ chức ngay (${formatMoney(pkg.cost)})`}
               </button>
             </div>
           `;
@@ -1448,28 +1524,41 @@ function showStaffModal(activeTab = 'team') {
       ${histHtml}
     `;
   } else {
-    content += `<div class="card-grid">` + st.candidates.map(c => {
-      const portrait = canvas.sprites.getPortraitDataURL(c, 'idle', false);
-      const readyCerts = c.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
-      const curDeptCnt = deptCounts[c.department] || 0;
-      return `
-        <div class="card">
-          <div class="staff-card-top">
-            <img class="pixel-portrait" src="${portrait}" alt="${c.name}" />
-            <div>
-              <h4 style="margin:0;">${c.name} <small style="color:var(--muted)">(${getGenderLabel(c.gender)})</small></h4>
-              <span class="tag">${getDeptLabel(c.department)} • Bậc ${c.rank}</span>
-              <span class="tag ${curDeptCnt === 0 ? 'legacy' : 'ok'}">Đang có: ${curDeptCnt}</span>
-              <div>Phí ký hợp đồng: <b>${formatMoney(c.signingBonus)}</b></div>
-            </div>
-          </div>
-          <div style="margin:4px 0 6px;">${renderTraitsHtml(c.traits)}</div>
-          <div>Lập trình <b>${c.stats.code}</b> • Đồ họa <b>${c.stats.art}</b> • Thiết kế <b>${c.stats.design}</b> • Âm thanh <b>${c.stats.audio}</b> • Kiểm thử <b>${c.stats.qa}</b></div>
-          <div style="margin:5px 0;">Chứng chỉ có sẵn: ${readyCerts.length ? readyCerts.map(n => `<span class="tag ok">${n}</span>`).join('') : '<span class="tag">Chưa có</span>'}</div>
-          <button class="px-btn primary btn-hire" data-id="${c.id}" style="width:100%;margin-top:6px;">Tuyển nhân viên</button>
+    const filteredCandidates = activeFilter === 'all'
+      ? st.candidates
+      : st.candidates.filter(c => c.department === activeFilter);
+    if (!filteredCandidates.length) {
+      content += `
+        <div class="card" style="text-align:center;padding:22px 16px;">
+          <p style="margin:0 0 10px;font-weight:700;">Hiện chưa có ứng viên thuộc phòng <b>${getDeptLabel(activeFilter)}</b> trong đợt tuyển dụng này.</p>
+          <button type="button" class="px-btn primary btn-filter-reset">Xem [Tất cả] ứng viên (${st.candidates.length})</button>
         </div>
       `;
-    }).join('') + `</div>`;
+    } else {
+      content += `<div class="card-grid">` + filteredCandidates.map(c => {
+        const portrait = canvas.sprites.getPortraitDataURL(c, 'idle', false);
+        const readyCerts = c.certifiedTechs.map(id => DATA_PACK.techMap.get(id)?.name || id);
+        const curDeptCnt = deptCounts[c.department] || 0;
+        const dc = DEPT_COLORS_UI[c.department] || DEPT_COLORS_UI.engineering;
+        return `
+          <div class="card">
+            <div class="staff-card-top">
+              <img class="pixel-portrait" src="${portrait}" alt="${c.name}" />
+              <div>
+                <h4 style="margin:0;">${c.name} <small style="color:var(--muted)">(${getGenderLabel(c.gender)})</small></h4>
+                <span class="tag" style="background:${dc.bg};border-color:${dc.main};color:${dc.text};">${getDeptLabel(c.department)} • Bậc ${c.rank}</span>
+                <span class="tag ${curDeptCnt === 0 ? 'legacy' : 'ok'}">Đang có: ${curDeptCnt}</span>
+                <div>Phí ký hợp đồng: <b>${formatMoney(c.signingBonus)}</b></div>
+              </div>
+            </div>
+            <div style="margin:4px 0 6px;">${renderTraitsHtml(c.traits)}</div>
+            <div>Lập trình <b>${c.stats.code}</b> • Đồ họa <b>${c.stats.art}</b> • Thiết kế <b>${c.stats.design}</b> • Âm thanh <b>${c.stats.audio}</b> • Kiểm thử <b>${c.stats.qa}</b></div>
+            <div style="margin:5px 0;">Chứng chỉ có sẵn: ${readyCerts.length ? readyCerts.map(n => `<span class="tag ok">${n}</span>`).join('') : '<span class="tag">Chưa có</span>'}</div>
+            <button class="px-btn primary btn-hire" data-id="${c.id}" style="width:100%;margin-top:6px;">Tuyển nhân viên</button>
+          </div>
+        `;
+      }).join('') + `</div>`;
+    }
   }
 
   openModal('Quản trị Nhân sự, Đào tạo & Team Building', content);
@@ -1478,11 +1567,27 @@ function showStaffModal(activeTab = 'team') {
   $('tab-hire').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('hire'); });
   $('tab-teambuilding').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('teambuilding'); });
 
+  modalBody.querySelectorAll('.dept-filter-btn').forEach(btn => btn.addEventListener('click', () => {
+    sfx.playClickUI();
+    const targetTab = activeTab === 'teambuilding' ? 'team' : activeTab;
+    showStaffModal(targetTab, btn.dataset.dept);
+  }));
+
+  modalBody.querySelectorAll('.btn-filter-reset').forEach(btn => btn.addEventListener('click', () => {
+    sfx.playClickUI();
+    showStaffModal(activeTab, 'all');
+  }));
+
+  modalBody.querySelectorAll('.btn-goto-hire-dept').forEach(btn => btn.addEventListener('click', () => {
+    sfx.playClickUI();
+    showStaffModal('hire', activeFilter);
+  }));
+
   modalBody.querySelectorAll('.btn-run-tb').forEach(btn => btn.addEventListener('click', () => {
     const r = sim.runTeamBuilding(btn.dataset.pkg);
     if (r.ok) {
-      sfx.playGOTYFanfare(true);
-      showStaffModal('teambuilding');
+      sfx.playCash();
+      closeModal();
     } else {
       bus.emit('TOAST', { text: r.msg, kind: 'warn' });
     }
@@ -2098,7 +2203,7 @@ bus.on('GAME_OVER', () => {
 
 // ================= THANH CÔNG CỤ DƯỚI =================
 $('btn-new-game').addEventListener('click', () => { sfx.playClickUI(); showCreateProjectModal(); });
-$('btn-staff').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('team'); });
+$('btn-staff').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('team', 'all'); });
 $('btn-market').addEventListener('click', () => { sfx.playClickUI(); showMarketModal(); });
 $('btn-finance').addEventListener('click', () => { sfx.playClickUI(); showFinanceModal(); });
 $('btn-history').addEventListener('click', () => { sfx.playClickUI(); showHistoryModal(); });

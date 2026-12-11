@@ -11,11 +11,11 @@ const SCALE = 2;
 const OUTLINE = '#1b1926';
 
 const DEPT_COLORS = {
-  engineering: { trim: '#38bdf8', chair: '#e05a2b', rug: 'rgba(56, 189, 248, 0.16)', label: 'Lập trình' },
-  art:         { trim: '#f472b6', chair: '#e05a2b', rug: 'rgba(244, 114, 182, 0.16)', label: 'Đồ họa' },
-  design:      { trim: '#fbbf24', chair: '#d97706', rug: 'rgba(251, 191, 36, 0.18)', label: 'Thiết kế' },
-  audio:       { trim: '#a78bfa', chair: '#7c3aed', rug: 'rgba(167, 139, 250, 0.16)', label: 'Âm thanh' },
-  qa:          { trim: '#4ade80', chair: '#dc2626', rug: 'rgba(74, 222, 128, 0.16)', label: 'Kiểm thử' }
+  engineering: { trim: '#2563eb', chair: '#2563eb', rug: 'rgba(37, 99, 235, 0.16)', label: 'Lập trình' },
+  art:         { trim: '#db2777', chair: '#db2777', rug: 'rgba(219, 39, 119, 0.16)', label: 'Đồ họa' },
+  design:      { trim: '#ea580c', chair: '#ea580c', rug: 'rgba(234, 88, 12, 0.18)', label: 'Thiết kế' },
+  audio:       { trim: '#7c3aed', chair: '#7c3aed', rug: 'rgba(124, 58, 237, 0.16)', label: 'Âm thanh' },
+  qa:          { trim: '#16a34a', chair: '#16a34a', rug: 'rgba(22, 163, 74, 0.16)', label: 'Kiểm thử' }
 };
 
 // Bảng màu 32-bit Kairosoft tươi sáng lấy cảm hứng trực tiếp từ hình mẫu Game Dev Story
@@ -238,6 +238,7 @@ export class OfficeCanvas {
 
   _spawnPointFloaters(payload) {
     const st = this.store.getState();
+    if (st.studio?.teamBuilding?.activeTrip) return;
     const officeLevel = st.studio.officeLevel || 1;
     const floorStaff = st.staff.filter((emp, idx) => {
       const slot = typeof emp.deskSlot === 'number' ? emp.deskSlot : idx;
@@ -613,8 +614,10 @@ export class OfficeCanvas {
   _drawWorkstation(ctx, { coord, emp, deptKey, eraIdx, isWorking }, statusTags) {
     const p = this._isoToBuf(coord.gx, coord.gy);
     const deptCol = DEPT_COLORS[emp?.department || deptKey] || DEPT_COLORS.engineering;
-    const screenOn = !!emp && !emp.training;
-    const blink = isWorking && (Math.floor(this.time * 4 + coord.gx) % 2 === 0);
+    const isTeamBuilding = !!this.store.getState().studio?.teamBuilding?.activeTrip;
+    const isAway = !emp || !!emp.training || isTeamBuilding;
+    const screenOn = !isAway;
+    const blink = !isAway && isWorking && (Math.floor(this.time * 4 + coord.gx) % 2 === 0);
 
     // Nhân viên & ghế ngồi phía TRÊN-TRÁI (NW) của bàn, quay mặt XUỐNG-PHẢI (SE) về phía màn hình (chuẩn mẫu Game Dev Story!)
     const chairX = p.x - 14;
@@ -623,11 +626,10 @@ export class OfficeCanvas {
     const deskSprite = this.furniture.getDeskSprite(eraIdx, deptCol.trim, screenOn, blink);
     const monitorSprite = this.furniture.getMonitorSprite(eraIdx, screenOn, blink);
 
-    if (!emp) {
-      // 1. Ghế xoay trống nằm phía sau-trái bàn
+    if (isAway) {
+      // Ghế xoay trống khi chưa có nhân viên, nhân viên đi đào tạo, hoặc cả công ty đi Team Building
       const chairSprite = this.furniture.getChairSprite(deptCol.chair);
       ctx.drawImage(chairSprite, Math.round(chairX - 12), Math.round(chairY - 19));
-      // 2. Mặt bàn & Màn hình đặt phía trước
       ctx.drawImage(deskSprite, Math.round(p.x - 28), Math.round(p.y - 28));
       ctx.drawImage(monitorSprite, Math.round(p.x - 28), Math.round(p.y - 28));
       return;
@@ -635,7 +637,7 @@ export class OfficeCanvas {
 
     // 1. Hiệu ứng Bốc lửa Pixel 4 khung hình bao quanh ghế & nhân viên (không bốc lửa khi đang quá stress)
     const empStress = Number(emp.stress) || 0;
-    const isOnFire = isWorking && !emp.training && empStress < 65 && ((emp.morale || 0) >= 85 || emp.isLegendary);
+    const isOnFire = isWorking && empStress < 65 && ((emp.morale || 0) >= 85 || emp.isLegendary);
     if (isOnFire) {
       const fireFrame = Math.floor(this.time * 11 + coord.gx);
       const fireSprite = this.furniture.getFireSprite(fireFrame);
@@ -643,10 +645,10 @@ export class OfficeCanvas {
     }
 
     // 2. Ghế xoay + Thân/Đầu nhân viên Chibi (nằm phía sau bàn để chân nấp tự nhiên dưới gầm bàn!)
-    const isCelebrating = this.celebrationTimer > 0 && !emp.training;
+    const isCelebrating = this.celebrationTimer > 0;
     const bob = isCelebrating
       ? -Math.abs(Math.round(Math.sin(this.time * 14 + coord.gx * 2) * 3.5))
-      : (isWorking && !emp.training ? Math.round(Math.sin(this.time * 10 + coord.gx * 3) * 1) : 0);
+      : (isWorking ? Math.round(Math.sin(this.time * 10 + coord.gx * 3) * 1) : 0);
     const activeProj = this.store.getState().activeProject;
     const isVR = !!(activeProj && activeProj.platformIds?.some(pid => this.data?.platformsMap?.get(pid)?.is_vr));
 
@@ -662,10 +664,8 @@ export class OfficeCanvas {
     // 5. Vẽ Màn hình ở góc dưới-phải mặt bàn (quay mặt về phía nhân viên)
     ctx.drawImage(monitorSprite, Math.round(p.x - 28), Math.round(p.y - 28));
 
-    // 6. Lưu nhãn HỌC / KIỆT SỨC / STRESS / MỆT để vẽ siêu rõ ở lớp Hi-Res 960x540
-    if (emp.training) {
-      statusTags.push({ x: chairX * SCALE, y: (chairY - 38) * SCALE, text: 'HỌC', bg: '#0284c7' });
-    } else if (empStress >= 85) {
+    // 6. Lưu nhãn KIỆT SỨC / STRESS / MỆT để vẽ siêu rõ ở lớp Hi-Res 960x540
+    if (empStress >= 85) {
       statusTags.push({ x: chairX * SCALE, y: (chairY - 38) * SCALE, text: 'KIỆT SỨC', bg: '#b91c1c' });
     } else if (empStress >= 65) {
       statusTags.push({ x: chairX * SCALE, y: (chairY - 38) * SCALE, text: 'STRESS', bg: '#ea580c' });
@@ -779,6 +779,10 @@ export class OfficeCanvas {
   }
 
   _updateAndDrawBubblesHiRes(out, st, dt, isWorking) {
+    if (st.studio?.teamBuilding?.activeTrip) {
+      this.bubbles.clear();
+      return;
+    }
     const officeLevel = st.studio.officeLevel || 1;
 
     for (const [id, b] of this.bubbles.entries()) {

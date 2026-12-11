@@ -56,8 +56,9 @@ export const TEAM_BUILDING_PACKAGES = [
     id: 'picnic',
     icon: '🏕️',
     name: 'Dã ngoại & BBQ Cuối Tuần',
-    badge: 'Sau dự án Indie / Nhẹ nhàng',
+    badge: '1 tuần • Sau dự án Indie / Nhẹ nhàng',
     desc: 'Cắm trại ngoại ô, nướng BBQ và trò chơi đồng đội giúp cả nhóm giải tỏa nhanh áp lực công việc.',
+    weeks: 1,
     baseCost: 450,
     perStaffCost: 180,
     stressReduce: 40,
@@ -70,8 +71,9 @@ export const TEAM_BUILDING_PACKAGES = [
     id: 'beach_resort',
     icon: '🏖️',
     name: 'Nghỉ dưỡng Biển & Team Building',
-    badge: 'Khuyến nghị sau dự án dài hơi',
-    desc: 'Kỳ nghỉ bãi biển 3 ngày kèm hoạt động gắn kết phòng ban — lựa chọn chuẩn sau mỗi dự án dài 20+ tuần.',
+    badge: '1 tuần • Khuyến nghị sau dự án dài hơi',
+    desc: 'Kỳ nghỉ bãi biển kèm hoạt động gắn kết phòng ban — lựa chọn chuẩn sau mỗi dự án dài 20+ tuần.',
+    weeks: 1,
     baseCost: 1100,
     perStaffCost: 380,
     stressReduce: 70,
@@ -84,8 +86,9 @@ export const TEAM_BUILDING_PACKAGES = [
     id: 'grand_retreat',
     icon: '✈️',
     name: 'Du lịch Retreat Cao Cấp Toàn Công Ty',
-    badge: 'Xả sạch 100% Stress • Đại dự án AAA',
+    badge: '2 tuần • Xả sạch 100% Stress • Đại dự án AAA',
     desc: 'Chuyến du lịch nghỉ dưỡng hạng sang toàn studio, xóa sạch kiệt sức, tăng mạnh tinh thần và nâng uy tín thương hiệu tuyển dụng.',
+    weeks: 2,
     baseCost: 2400,
     perStaffCost: 720,
     stressReduce: 100,
@@ -259,7 +262,8 @@ export class SimulationEngine {
       state.studio.anxiety = Math.max(0, Number((state.studio.anxiety - weeklyDecay).toFixed(1)));
     }
 
-    const isBusy = !!state.activeProject || (state.activeContracts && state.activeContracts.length > 0);
+    const activeTrip = state.studio.teamBuilding?.activeTrip || null;
+    const isBusy = !activeTrip && (!!state.activeProject || (state.activeContracts && state.activeContracts.length > 0));
     const isPolish = !!state.activeProject?.isPolishMode;
     const officeStressRelief = Math.max(0.80, 1 - Math.max(0, (state.studio.officeLevel || 1) - 1) * 0.05);
     const teamStressRelief = Math.max(0.76, 1 - inspirerCount * 0.08);
@@ -276,6 +280,9 @@ export class SimulationEngine {
         if (s.training.weeksLeft <= 0) {
           this._finishTraining(s);
         }
+      } else if (activeTrip) {
+        // Cả đội đang đi Team Building ngoài văn phòng, không làm việc
+        s.stamina = Math.min(100, s.stamina + 15);
       } else if (isBusy) {
         s.consecutiveWorkWeeks++;
         // Hệ số Stress tăng dần theo số tuần làm việc liên tục (dự án dài hơi / chạy nối tiếp không nghỉ)
@@ -306,8 +313,15 @@ export class SimulationEngine {
     }
 
     const era = this.reviewSales.getCurrentEra();
-    this.project.processProjectWeek(era);
-    this._processContracts();
+    if (activeTrip) {
+      activeTrip.weeksLeft--;
+      if (activeTrip.weeksLeft <= 0) {
+        this._finishTeamBuilding();
+      }
+    } else {
+      this.project.processProjectWeek(era);
+      this._processContracts();
+    }
     this.reviewSales.processWeeklySales();
 
     if (c.week === 4) {
@@ -1002,9 +1016,10 @@ export class SimulationEngine {
   getTeamBuildingStatus() {
     const state = this.store.getState();
     if (!state.studio.teamBuilding) {
-      state.studio.teamBuilding = { lastWeek: -999, lastYear: 0, outingsThisYear: 0, totalOutings: 0, history: [] };
+      state.studio.teamBuilding = { lastWeek: -999, lastYear: 0, outingsThisYear: 0, totalOutings: 0, activeTrip: null, history: [] };
     }
     const tb = state.studio.teamBuilding;
+    const activeTrip = tb.activeTrip || null;
     const era = this.reviewSales.getCurrentEra();
     const staffCount = Math.max(1, state.staff.length);
     const weeksSinceLast = state.clock.totalWeeks - (typeof tb.lastWeek === 'number' ? tb.lastWeek : -999);
@@ -1015,7 +1030,10 @@ export class SimulationEngine {
 
     let canRun = true;
     let blockReason = '';
-    if (yearLimitReached) {
+    if (activeTrip) {
+      canRun = false;
+      blockReason = `Cả công ty đang đi "${activeTrip.name}" (còn ${activeTrip.weeksLeft} tuần). Văn phòng tạm trống cho đến khi đội ngũ trở về!`;
+    } else if (yearLimitReached) {
       canRun = false;
       blockReason = `Đã tổ chức đủ ${TEAM_BUILDING_CONFIG.maxPerYear} lần Team Building trong năm ${state.clock.year} (Mở lại vào đầu năm ${state.clock.year + 1}).`;
     } else if (cooldownWeeksLeft > 0) {
@@ -1031,6 +1049,7 @@ export class SimulationEngine {
     const recommended = canRun && (stressSummary.avgStress >= 42 || stressSummary.stressedCount > 0);
     return {
       canRun,
+      activeTrip,
       blockReason,
       cooldownWeeksLeft,
       outingsThisYear,
@@ -1061,54 +1080,74 @@ export class SimulationEngine {
     state.finance.cash -= pkg.cost;
 
     const avgBefore = status.stressSummary.avgStress;
-    for (const s of state.staff) {
-      s.stress = Math.max(0, Number(((Number(s.stress) || 0) - pkg.stressReduce).toFixed(1)));
-      s.consecutiveWorkWeeks = 0;
-      s.morale = Math.min(100, (s.morale || 70) + pkg.moraleGain);
-      s.stamina = Math.min(100, (s.stamina || 70) + pkg.staminaGain);
-    }
-
-    if (pkg.anxietyReduce > 0 && (state.studio.anxiety || 0) > 0) {
-      state.studio.anxiety = Math.max(0, Number((state.studio.anxiety - pkg.anxietyReduce).toFixed(1)));
-    }
-    if (pkg.repGain > 0) {
-      state.studio.reputation = Math.min(100, (state.studio.reputation || 0) + pkg.repGain);
-    }
-
-    let delayNote = '';
-    if (state.activeProject) {
-      state.activeProject.totalWeeks += 1;
-      delayNote = ` (Dự án "${state.activeProject.title}" nghỉ xả hơi +1 tuần)`;
-    }
-
     const tb = state.studio.teamBuilding;
     const isSameYear = tb.lastYear === state.clock.year;
     tb.outingsThisYear = isSameYear ? (tb.outingsThisYear || 0) + 1 : 1;
     tb.lastYear = state.clock.year;
     tb.lastWeek = state.clock.totalWeeks;
     tb.totalOutings = (tb.totalOutings || 0) + 1;
+    tb.activeTrip = {
+      id: pkg.id,
+      name: pkg.name,
+      icon: pkg.icon,
+      cost: pkg.cost,
+      weeksLeft: pkg.weeks || 1,
+      totalWeeks: pkg.weeks || 1,
+      stressReduce: pkg.stressReduce,
+      moraleGain: pkg.moraleGain,
+      staminaGain: pkg.staminaGain,
+      anxietyReduce: pkg.anxietyReduce,
+      repGain: pkg.repGain,
+      avgBefore
+    };
+
+    const msg = `${pkg.icon} Cả công ty lên đường đi "${pkg.name}" (${tb.activeTrip.totalWeeks} tuần • -$${pkg.cost.toLocaleString()})! Văn phòng tạm nghỉ đến khi đội ngũ trở về.`;
+    this.project.addNote(msg, 'info');
+    this.bus.emit('TOAST', { text: msg, kind: 'good' });
+    this.bus.emit('STATE_CHANGED', state);
+    return { ok: true, msg, pkg, trip: tb.activeTrip };
+  }
+
+  _finishTeamBuilding() {
+    const state = this.store.getState();
+    const tb = state.studio.teamBuilding;
+    const trip = tb?.activeTrip;
+    if (!trip) return;
+
+    for (const s of state.staff) {
+      s.stress = Math.max(0, Number(((Number(s.stress) || 0) - trip.stressReduce).toFixed(1)));
+      s.consecutiveWorkWeeks = 0;
+      s.morale = Math.min(100, (s.morale || 70) + trip.moraleGain);
+      s.stamina = Math.min(100, (s.stamina || 70) + trip.staminaGain);
+    }
+
+    if (trip.anxietyReduce > 0 && (state.studio.anxiety || 0) > 0) {
+      state.studio.anxiety = Math.max(0, Number((state.studio.anxiety - trip.anxietyReduce).toFixed(1)));
+    }
+    if (trip.repGain > 0) {
+      state.studio.reputation = Math.min(100, (state.studio.reputation || 0) + trip.repGain);
+    }
 
     const avgAfter = this.getStudioStressSummary().avgStress;
     tb.history = [
       {
         time: `T${state.clock.month}/${state.clock.year}`,
-        name: pkg.name,
-        icon: pkg.icon,
-        cost: pkg.cost,
-        avgBefore,
+        name: trip.name,
+        icon: trip.icon,
+        cost: trip.cost,
+        avgBefore: trip.avgBefore,
         avgAfter
       },
       ...(tb.history || [])
     ].slice(0, 10);
+    tb.activeTrip = null;
 
-    const msg = `${pkg.icon} Tổ chức "${pkg.name}" (-$${pkg.cost.toLocaleString()}): Stress TB ${avgBefore}% → ${avgAfter}%, Hài lòng +${pkg.moraleGain}%, Thể lực +${pkg.staminaGain}%${pkg.repGain ? `, +${pkg.repGain} Uy tín` : ''}${delayNote}!`;
+    const msg = `${trip.icon} Cả công ty đã trở về sau "${trip.name}"! Stress TB ${trip.avgBefore}% → ${avgAfter}%, Hài lòng +${trip.moraleGain}%, Thể lực +${trip.staminaGain}%${trip.repGain ? `, +${trip.repGain} Uy tín` : ''}.`;
     this.project.addNote(msg, 'good');
     this.bus.emit('TOAST', { text: msg, kind: 'good' });
     this.bus.emit('CELEBRATE_OFFICE', {
-      title: `${pkg.icon} TEAM BUILDING THÀNH CÔNG! STRESS ${avgBefore}% → ${avgAfter}%`,
-      intensity: pkg.id === 'grand_retreat' ? 2 : 1
+      title: `${trip.icon} TRỞ VỀ SAU TEAM BUILDING! STRESS ${trip.avgBefore}% → ${avgAfter}%`,
+      intensity: trip.id === 'grand_retreat' ? 2 : 1
     });
-    this.bus.emit('STATE_CHANGED', state);
-    return { ok: true, msg, pkg, avgBefore, avgAfter };
   }
 }

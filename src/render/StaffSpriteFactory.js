@@ -18,11 +18,11 @@ const HAIR_PALETTES = [
 ];
 
 const DEPT_OUTFITS = {
-  engineering: { main: '#2b6cb0', shade: '#1e4e8c', hi: '#63b3ed', trim: '#bee3f8', bg1: '#dbeafe', bg2: '#bfdbfe', chair: '#e05a2b', acc: 'glasses_or_cap' },
-  art:         { main: '#d53f8c', shade: '#97266d', hi: '#f687b3', trim: '#fed7e2', bg1: '#fce7f3', bg2: '#fbcfe8', chair: '#e05a2b', acc: 'beret_or_band' },
-  design:      { main: '#2f855a', shade: '#22543d', hi: '#68d391', trim: '#fef08a', bg1: '#dcfce7', bg2: '#bbf7d0', chair: '#d97706', acc: 'tie' },
-  audio:       { main: '#6b46c1', shade: '#44337a', hi: '#b794f4', trim: '#e9d8fd', bg1: '#ede9fe', bg2: '#ddd6fe', chair: '#7c3aed', acc: 'headphones' },
-  qa:          { main: '#38a169', shade: '#276749', hi: '#9ae6b4', trim: '#f0fff4', bg1: '#d1fae5', bg2: '#a7f3d0', chair: '#dc2626', acc: 'visor' }
+  engineering: { main: '#2563eb', shade: '#1d4ed8', hi: '#60a5fa', trim: '#bfdbfe', bg1: '#dbeafe', bg2: '#bfdbfe', chair: '#2563eb', acc: 'glasses_or_cap' },
+  art:         { main: '#db2777', shade: '#9d174d', hi: '#f472b6', trim: '#fbcfe8', bg1: '#fce7f3', bg2: '#fbcfe8', chair: '#db2777', acc: 'beret_or_band' },
+  design:      { main: '#ea580c', shade: '#9a3412', hi: '#fb923c', trim: '#fef08a', bg1: '#ffedd5', bg2: '#fed7aa', chair: '#ea580c', acc: 'tie' },
+  audio:       { main: '#7c3aed', shade: '#5b21b6', hi: '#a78bfa', trim: '#ede9fe', bg1: '#ede9fe', bg2: '#ddd6fe', chair: '#7c3aed', acc: 'headphones' },
+  qa:          { main: '#16a34a', shade: '#166534', hi: '#4ade80', trim: '#dcfce7', bg1: '#dcfce7', bg2: '#bbf7d0', chair: '#16a34a', acc: 'visor' }
 };
 
 // Gốc (điểm ngồi) của sprite nhân viên 32-bit trên buffer 480x270
@@ -99,7 +99,7 @@ export class StaffSpriteFactory {
   // ================= 1. ẢNH CHÂN DUNG 32-BIT CHI TIẾT (64x64 — Y HÌNH MẪU GÓC DƯỚI PHẢI!) =================
   getPortraitDataURL(emp, mood = 'idle', isVR = false) {
     if (!emp) return '';
-    const key = `v40|${emp.id || emp.name}|${emp.department}|${emp.gender}|${emp.isLegendary ? 1 : 0}|${mood}|${isVR ? 1 : 0}`;
+    const key = `v42|${emp.id || emp.name}|${emp.department}|${emp.gender}|${emp.isLegendary ? 1 : 0}|${mood}|${isVR ? 1 : 0}`;
     if (this.portraitCache.has(key)) return this.portraitCache.get(key);
 
     const W = 64;
@@ -123,10 +123,10 @@ export class StaffSpriteFactory {
     // Ánh sáng toả nhẹ phía sau đầu
     this._r(ctx, 10, 8, 44, 38, 'rgba(255,255,255,0.35)');
 
-    // Thân áo / Áo khoác nhiều lớp 32-bit
-    const shirtMain = p.isLegendary ? '#d97706' : p.outfit.main;
-    const shirtShade = p.isLegendary ? '#92400e' : p.outfit.shade;
-    const shirtHi = p.isLegendary ? '#fbbf24' : p.outfit.hi;
+    // Thân áo / Áo khoác nhiều lớp 32-bit theo đúng màu phòng ban
+    const shirtMain = p.outfit.main;
+    const shirtShade = p.outfit.shade;
+    const shirtHi = p.outfit.hi;
 
     // Vai & thân áo
     this._r(ctx, 13, 42, 38, 22, O);
@@ -354,7 +354,7 @@ export class StaffSpriteFactory {
   }
 
   _getSeatedBase(emp, p, mood, isVR) {
-    const key = `v41|${emp.id || emp.name}|${emp.department}|${emp.gender}|${p.isLegendary ? 1 : 0}|${mood}|${isVR ? 1 : 0}`;
+    const key = `v42|${emp.id || emp.name}|${emp.department}|${emp.gender}|${p.isLegendary ? 1 : 0}|${mood}|${isVR ? 1 : 0}`;
     if (this.seatCache.has(key)) return this.seatCache.get(key);
 
     const cv = document.createElement('canvas');
@@ -365,9 +365,9 @@ export class StaffSpriteFactory {
 
     const px = SEAT_OX;
     const py = SEAT_OY;
-    const shirt = p.isLegendary ? '#d97706' : p.outfit.main;
-    const shirtLo = p.isLegendary ? '#92400e' : p.outfit.shade;
-    const shirtHi = p.isLegendary ? '#fbbf24' : p.outfit.hi;
+    const shirt = p.outfit.main;
+    const shirtLo = p.outfit.shade;
+    const shirtHi = p.outfit.hi;
     const dept = emp.department;
     const hx = px - 9;
     const hy = py - 28;
@@ -578,9 +578,9 @@ export class StaffSpriteFactory {
     const px = Math.round(x);
     const py = Math.round(y);
 
-    const shirt = p.isLegendary ? '#d97706' : p.outfit.main;
-    const shirtHi = p.isLegendary ? '#fbbf24' : p.outfit.hi;
-    const shirtLo = p.isLegendary ? '#92400e' : p.outfit.shade;
+    const shirt = p.outfit.main;
+    const shirtHi = p.outfit.hi;
+    const shirtLo = p.outfit.shade;
     const skin = p.skin.base;
 
     if (isCelebrating) {
