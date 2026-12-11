@@ -1,4 +1,4 @@
-// src/render/OfficeCanvas.js (v3.3 — Văn phòng Isometric 2.5D chuẩn Kairosoft + Chibi StaffSpriteFactory + Pháo hoa Ăn mừng)
+// src/render/OfficeCanvas.js (v3.3.1 — Văn phòng Isometric 2.5D tự co giãn tỷ lệ + 5 Thảm phân khu + Bố cục thoáng + Pháo hoa Ăn mừng)
 import { StaffSpriteFactory } from './StaffSpriteFactory.js';
 
 export const DESKS_PER_FLOOR = 15;
@@ -23,24 +23,31 @@ const FLOOR_THEMES = {
 const SPEECH_WORK = ['Tuyệt vời!', 'Đột phá!', 'Cháy quá!', 'Code mượt!', 'Sạch Bug!', 'Ý tưởng hay!'];
 const SPEECH_TIRED = ['Buồn ngủ quá...', 'Cần cà phê...', 'Mỏi tay rồi...'];
 
-// Tọa độ lưới (gx, gy) cho 15 bàn / tầng (5 cụm phòng ban × 3 bàn)
+// Tọa độ lưới (gx, gy) cho 15 bàn / tầng — xếp dọc theo gy để ghế không đè bàn kế bên
 const CLUSTER_DESK_COORDS = [
-  // Cụm 0: Lập trình (Slots 0-2)
-  { gx: 2, gy: 3 }, { gx: 2, gy: 4.5 }, { gx: 2, gy: 6 },
-  // Cụm 1: Đồ họa (Slots 3-5)
-  { gx: 4.6, gy: 3 }, { gx: 4.6, gy: 4.5 }, { gx: 4.6, gy: 6 },
-  // Cụm 2: Thiết kế (Slots 6-8)
-  { gx: 7.2, gy: 3 }, { gx: 7.2, gy: 4.5 }, { gx: 7.2, gy: 6 },
-  // Cụm 3: Âm thanh (Slots 9-11)
-  { gx: 3.3, gy: 8.6 }, { gx: 4.8, gy: 8.6 }, { gx: 6.3, gy: 8.6 },
-  // Cụm 4: Kiểm thử QA (Slots 12-14)
-  { gx: 9.2, gy: 5.5 }, { gx: 9.2, gy: 7.0 }, { gx: 9.2, gy: 8.5 }
+  // Hàng trên — 3 cụm (Lập trình, Đồ họa, Thiết kế)
+  { gx: 2.0, gy: 2.0 }, { gx: 2.0, gy: 3.5 }, { gx: 2.0, gy: 5.0 }, // Lập trình (0-2)
+  { gx: 5.0, gy: 2.0 }, { gx: 5.0, gy: 3.5 }, { gx: 5.0, gy: 5.0 }, // Đồ họa (3-5)
+  { gx: 8.0, gy: 2.0 }, { gx: 8.0, gy: 3.5 }, { gx: 8.0, gy: 5.0 }, // Thiết kế (6-8)
+
+  // Hàng dưới — 2 cụm (Âm thanh, Kiểm thử QA) cách lối đi giữa rộng rãi
+  { gx: 3.0, gy: 7.4 }, { gx: 3.0, gy: 8.9 }, { gx: 3.0, gy: 10.4 }, // Âm thanh (9-11)
+  { gx: 7.0, gy: 7.4 }, { gx: 7.0, gy: 8.9 }, { gx: 7.0, gy: 10.4 }  // Kiểm thử QA (12-14)
 ];
 
-// Tọa độ 5 bàn cho Gara (Cấp 1)
+// Tọa độ 5 bàn cho Gara (Cấp 1) — chia 2 dãy thoáng ở giữa phòng
 const GARAGE_DESK_COORDS = [
-  { gx: 3, gy: 4 }, { gx: 5.2, gy: 4 }, { gx: 7.4, gy: 4 },
-  { gx: 4.1, gy: 7.2 }, { gx: 6.5, gy: 7.2 }
+  { gx: 3.2, gy: 3.0 }, { gx: 3.2, gy: 5.0 }, { gx: 3.2, gy: 7.0 },
+  { gx: 6.8, gy: 3.8 }, { gx: 6.8, gy: 6.0 }
+];
+
+// Vùng thảm phân khu cho 5 phòng ban (hiện từ Văn phòng Cấp 2+)
+const DEPT_ZONES = [
+  { dept: 'engineering', gx: 1.2, gy: 1.4, w: 2.2, h: 4.4, color: 'rgba(56, 189, 248, 0.16)' },
+  { dept: 'art',         gx: 4.2, gy: 1.4, w: 2.2, h: 4.4, color: 'rgba(244, 114, 182, 0.16)' },
+  { dept: 'design',      gx: 7.2, gy: 1.4, w: 2.2, h: 4.4, color: 'rgba(251, 191, 36, 0.18)' },
+  { dept: 'audio',       gx: 2.2, gy: 6.8, w: 2.2, h: 4.4, color: 'rgba(167, 139, 250, 0.16)' },
+  { dept: 'qa',          gx: 6.2, gy: 6.8, w: 2.2, h: 4.4, color: 'rgba(74, 222, 128, 0.16)' }
 ];
 
 export class OfficeCanvas {
@@ -54,6 +61,7 @@ export class OfficeCanvas {
     this.sprites = new StaffSpriteFactory();
     this.currentFloor = 1;
     this.time = 0;
+    this._pendingDt = null;
 
     this.tileW = 46;
     this.tileH = 23;
@@ -132,12 +140,25 @@ export class OfficeCanvas {
     });
   }
 
+  _updateIsoMetrics() {
+    const W = this.canvas.width || 800;
+    const H = this.canvas.height || 460;
+    const maxTileWByWidth = Math.floor((W * 0.88) / this.gridCols);
+    const maxTileWByHeight = Math.floor(((H - 110) * 2) / this.gridRows);
+    const rawW = Math.max(36, Math.min(64, maxTileWByWidth, maxTileWByHeight));
+    this.tileW = rawW - (rawW % 2);
+    this.tileH = this.tileW / 2;
+  }
+
   _getOrigin() {
     const W = this.canvas.width;
     const H = this.canvas.height;
+    const diamondH = this.gridRows * this.tileH;
+    const wallH = 68;
+    const topMargin = Math.max(wallH + 14, Math.round((H - diamondH) * 0.5 + 18));
     return {
       ox: Math.round(W * 0.5),
-      oy: Math.round(H * 0.24)
+      oy: topMargin
     };
   }
 
@@ -206,7 +227,7 @@ export class OfficeCanvas {
     if (this.floaters.length > 36) this.floaters.splice(0, this.floaters.length - 36);
   }
 
-// Hỗ trợ đủ update(dt), draw(dt) và render(dt) cho GameLoop
+  // Hỗ trợ đủ update(dt), draw(dt) và render(dt) cho GameLoop
   update(dt = 0.016) {
     this._pendingDt = Math.min(0.1, Number(dt) || 0.016);
   }
@@ -229,15 +250,17 @@ export class OfficeCanvas {
     const W = this.canvas.width;
     const H = this.canvas.height;
     ctx.imageSmoothingEnabled = false;
+    this._updateIsoMetrics();
 
     const theme = FLOOR_THEMES[officeLevel] || FLOOR_THEMES[1];
 
     // 1. Nền trời xanh & mây trôi Kairosoft
     this._drawSky(ctx, W, H, theme, safeDt);
 
-    // 2. Sàn Isometric kẻ ô & 2 tường cửa sổ
+    // 2. Sàn Isometric kẻ ô, 2 tường cửa sổ & Thảm phân khu phòng ban
     this._drawWalls(ctx, theme, st, officeLevel);
     this._drawFloor(ctx, theme);
+    if (officeLevel >= 2) this._drawDeptZones(ctx);
 
     // 3. Nội thất văn phòng theo Cấp
     this._drawOfficeDecor(ctx, st, officeLevel);
@@ -250,7 +273,6 @@ export class OfficeCanvas {
     const eraIdx = st.clock.eraIndex || 0;
     const isWorking = !!st.activeProject || (st.activeContracts && st.activeContracts.length > 0);
 
-    // Tạo map slot -> nhân viên
     const empBySlot = new Map();
     st.staff.forEach((emp, idx) => {
       const slot = typeof emp.deskSlot === 'number' ? emp.deskSlot : idx;
@@ -359,6 +381,61 @@ export class OfficeCanvas {
     ctx.lineTo(pBot.x, pBot.y);
     ctx.lineTo(pRight.x, pRight.y);
     ctx.stroke();
+  }
+
+_drawDeptZones(ctx) {
+    for (const z of DEPT_ZONES) {
+      const p1 = this._isoToScreen(z.gx, z.gy);
+      const p2 = this._isoToScreen(z.gx + z.w, z.gy);
+      const p3 = this._isoToScreen(z.gx + z.w, z.gy + z.h);
+      const p4 = this._isoToScreen(z.gx, z.gy + z.h);
+
+      // Vẽ thảm phân khu
+      ctx.fillStyle = z.color;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineTo(p3.x, p3.y);
+      ctx.lineTo(p4.x, p4.y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Nhãn tên nhỏ nằm gọn ngay mép trước của thảm (không bị bàn ghế che)
+      const deptInfo = DEPT_COLORS[z.dept];
+      if (deptInfo) {
+        const lx = Math.round((p3.x + p4.x) * 0.5);
+        const ly = Math.round((p3.y + p4.y) * 0.5);
+
+        ctx.save();
+        ctx.font = 'bold 9px monospace';
+        const textW = ctx.measureText(deptInfo.label).width;
+        const boxW = Math.round(textW + 16);
+        const boxH = 14;
+        const bx = Math.round(lx - boxW / 2);
+        const by = Math.round(ly - boxH / 2);
+
+        // Nền tối viền màu phòng ban
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(bx, by, boxW, boxH);
+        ctx.strokeStyle = deptInfo.trim;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx + 0.5, by + 0.5, boxW - 1, boxH - 1);
+
+        // Chấm màu nhận diện bên trái chữ
+        ctx.fillStyle = deptInfo.trim;
+        ctx.fillRect(bx + 4, by + 5, 4, 4);
+
+        // Tên phòng ban
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'left';
+        ctx.fillText(deptInfo.label, bx + 11, by + 10);
+        ctx.restore();
+      }
+    }
   }
 
   _drawWalls(ctx, theme, st, officeLevel) {
@@ -490,9 +567,9 @@ export class OfficeCanvas {
       ctx.strokeRect(tx, ty, 4, 5);
     }
 
-    // 5. Khu tiếp khách Sofa (Cấp 3+)
+    // 5. Khu tiếp khách Sofa ở góc phải thoáng (Cấp 3+)
     if (officeLevel >= 3) {
-      const sf = this._isoToScreen(8.8, 1.8);
+      const sf = this._isoToScreen(9.8, 3.2);
       this._isoBox(ctx, sf.x, sf.y, 16, 8, 9, '#92400e', '#78350f', '#451a03');
       this._isoBox(ctx, sf.x + 12, sf.y + 10, 12, 6, 6, '#e2e8f0', '#cbd5e1', '#94a3b8');
     }
