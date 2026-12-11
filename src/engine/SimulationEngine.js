@@ -1,4 +1,4 @@
-// src/engine/SimulationEngine.js (v3.2 — Phân tầng Kỹ năng 1/2/3 ô + Phân bàn theo phòng ban + Thông báo ứng viên mới + Ghi chú toàn diện)
+// src/engine/SimulationEngine.js (v3.2.3 — Thăng chuẩn từng bậc +10 Giới hạn + Tuyển dụng có trọng số C/B theo Uy tín & Kỷ nguyên)
 const LAST_NAMES = [
   'Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ',
   'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý', 'Tạ', 'Trương'
@@ -269,21 +269,25 @@ export class SimulationEngine {
     const genres = this.data.combosConfig.genres.filter(g => g.unlock_year === year);
     const techs = this.data.techTree.filter(t => t.unlock_year === year);
     const legends = (this.data.legendaryStaff || []).filter(l => l.unlock_year === year);
+    const marketing = (this.data.marketingCampaigns || []).filter(m => m.unlock_year === year);
     const totalSalaries = state.staff.reduce((sum, s) => sum + this.getStaffSalary(s), 0);
 
     if (platforms.length) {
       state.news = `NĂM ${year}: Ra mắt hệ máy mới ${platforms.map(p => p.name).join(', ')}!`;
-    } else if (mechanics.length || playModes.length || techs.length) {
+    } else if (mechanics.length || playModes.length || genres.length || techs.length || marketing.length) {
       const highlights = [
         ...playModes.map(pm => pm.name),
+        ...genres.map(g => g.name),
         ...mechanics.map(m => m.name),
+        ...marketing.map(m => m.name),
         ...techs.map(t => t.name)
       ].slice(0, 3);
       state.news = `NĂM ${year}: Mở khóa mới ${highlights.join(', ')}!`;
     }
 
+    const totalNewItems = mechanics.length + playModes.length + genres.length + techs.length + marketing.length;
     this.project.addNote(
-      `Bước sang Năm ${year}: ${platforms.length} hệ máy mới, ${mechanics.length + playModes.length + genres.length + techs.length} công nghệ/cơ chế mới, quỹ lương $${totalSalaries.toLocaleString()}/tháng.`,
+      `Bước sang Năm ${year}: ${platforms.length} hệ máy mới, ${totalNewItems} nội dung/công nghệ mới, quỹ lương $${totalSalaries.toLocaleString()}/tháng.`,
       'info'
     );
 
@@ -297,6 +301,7 @@ export class SimulationEngine {
       genres,
       techs,
       legends,
+      marketing,
       inflationPct,
       staffCount: state.staff.length,
       totalSalaries
@@ -370,25 +375,17 @@ export class SimulationEngine {
     }
   }
 
+  // Thăng chuẩn từng bậc (chặn nhảy cóc nhiều bậc cùng lúc)
   _checkPromotion(staff) {
-    let promotedTo = null;
-    while (true) {
-      const next = this.getNextRankInfo(staff);
-      if (!next) break;
-      if (staff.cap >= next.reqCap) {
-        staff.rank = next.nextRank;
-        promotedTo = next.nextRank;
-      } else {
-        break;
-      }
-    }
-    if (promotedTo) {
-      const newSal = this.getStaffSalary(staff);
-      const maxSlots = this.getMaxTraitsForStaff(staff);
-      const msg = `🎉 ${staff.name} thăng lên Bậc ${promotedTo} (Tối đa ${maxSlots} ô kỹ năng • Lương mới: $${newSal.toLocaleString()}/tháng).`;
-      this.project.addNote(msg, 'good');
-      this.bus.emit('TOAST', { text: msg, kind: 'good' });
-    }
+    const next = this.getNextRankInfo(staff);
+    if (!next || staff.cap < next.reqCap) return;
+
+    staff.rank = next.nextRank;
+    const newSal = this.getStaffSalary(staff);
+    const maxSlots = this.getMaxTraitsForStaff(staff);
+    const msg = `🎉 ${staff.name} thăng lên Bậc ${next.nextRank} (Tối đa ${maxSlots} ô kỹ năng • Lương mới: $${newSal.toLocaleString()}/tháng).`;
+    this.project.addNote(msg, 'good');
+    this.bus.emit('TOAST', { text: msg, kind: 'good' });
   }
 
   _finishTraining(staff) {
@@ -417,8 +414,8 @@ export class SimulationEngine {
       this.project.addNote(msg, 'good');
       this.bus.emit('TOAST', { text: msg, kind: 'good' });
     } else if (t.type === 'masterclass') {
-      staff.cap = Math.min(100, staff.cap + 12);
-      const msg = `${staff.name} tốt nghiệp Khóa nâng cao (Giới hạn mới: ${staff.cap}).`;
+      staff.cap = Math.min(100, staff.cap + 10);
+      const msg = `${staff.name} tốt nghiệp Khóa nâng cao (+10 Giới hạn → ${staff.cap}).`;
       this.project.addNote(msg, 'good');
       this.bus.emit('TOAST', { text: msg, kind: 'good' });
       this._checkPromotion(staff);
@@ -517,12 +514,43 @@ export class SimulationEngine {
     return { name: fallback, gender: 'male' };
   }
 
+  _rollCandidateRank(eraIndex, reputation, officeLevel) {
+    let weights;
+    if (eraIndex === 0) {
+      // GĐ 1 (1977–1984): Có sẵn tỷ lệ nhỏ ra C; đạt Uy tín >= 25 hoặc VP Cấp 2+ sẽ mở thêm B
+      const highRep = reputation >= 25 || officeLevel >= 2;
+      weights = highRep
+        ? { F: 15, E: 25, D: 25, C: 25, B: 10 }
+        : { F: 28, E: 35, D: 25, C: 12 };
+    } else if (eraIndex <= 2) {
+      // GĐ 2–3 (1985–2005): C và B chiếm đa số (60–70%) khi Uy tín / Văn phòng tăng
+      const highRep = reputation >= 45 || officeLevel >= 3;
+      weights = highRep
+        ? { E: 5, D: 15, C: 38, B: 32, A: 10 }
+        : { E: 15, D: 25, C: 35, B: 25 };
+    } else {
+      // GĐ 4–7 (2006+): Ưu tiên C, B, A, S
+      const highRep = reputation >= 65 || officeLevel >= 4;
+      weights = highRep
+        ? { D: 5, C: 20, B: 35, A: 28, S: 12 }
+        : { D: 12, C: 28, B: 32, A: 20, S: 8 };
+    }
+
+    const entries = Object.entries(weights);
+    const total = entries.reduce((sum, [, w]) => sum + w, 0);
+    let r = Math.random() * total;
+    for (const [rank, w] of entries) {
+      r -= w;
+      if (r <= 0) return rank;
+    }
+    return entries[0][0];
+  }
+
   refreshCandidates() {
     const state = this.store.getState();
     const year = state.clock.year;
     const era = this.reviewSales.getCurrentEra();
     const depts = ['engineering', 'art', 'design', 'audio', 'qa'];
-    const ranksByEra = era.index === 0 ? ['F', 'E', 'D'] : era.index <= 2 ? ['E', 'D', 'C', 'B'] : ['D', 'C', 'B', 'A', 'S'];
 
     const usedNames = new Set(state.staff.map(s => s.name));
     const hiredLegendIds = new Set(state.staff.map(s => s.legendaryId).filter(Boolean));
@@ -555,7 +583,7 @@ export class SimulationEngine {
 
     for (let i = 0; i < 5; i++) {
       const dept = depts[i];
-      const rank = ranksByEra[Math.floor(Math.random() * ranksByEra.length)];
+      const rank = this._rollCandidateRank(era.index, state.studio.reputation || 0, state.studio.officeLevel || 1);
       const cfg = this.data.rankConfig[rank];
       const baseStat = Math.round(cfg.cap * (0.62 + Math.random() * 0.25));
 

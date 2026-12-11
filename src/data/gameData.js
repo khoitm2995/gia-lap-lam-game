@@ -1,4 +1,4 @@
-// src/data/gameData.js (v3.0 — Tròn 40 Chủ đề, 20 Thể loại, 20 Cơ chế + 5 Chiến dịch Marketing)
+// src/data/gameData.js (v3.2.3 — Mốc Giới hạn 40→100 (+10/bậc) • 50 Chủ đề • 20 Thể loại • 22 Cơ chế • 6 Marketing)
 export const DATA_PACK = {
   erasConfig: {
     starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 },
@@ -14,12 +14,12 @@ export const DATA_PACK = {
   },
 
   rankConfig: {
-    F: { cap: 35, baseSalary: 600, signingBonus: 300 },
-    E: { cap: 50, baseSalary: 950, signingBonus: 800 },
-    D: { cap: 65, baseSalary: 1500, signingBonus: 2000 },
-    C: { cap: 80, baseSalary: 2400, signingBonus: 5500 },
-    B: { cap: 90, baseSalary: 3800, signingBonus: 14000 },
-    A: { cap: 97, baseSalary: 6000, signingBonus: 35000 },
+    F: { cap: 40,  baseSalary: 600,   signingBonus: 300 },
+    E: { cap: 50,  baseSalary: 950,   signingBonus: 800 },
+    D: { cap: 60,  baseSalary: 1500,  signingBonus: 2000 },
+    C: { cap: 70,  baseSalary: 2400,  signingBonus: 5500 },
+    B: { cap: 80,  baseSalary: 3800,  signingBonus: 14000 },
+    A: { cap: 90,  baseSalary: 6000,  signingBonus: 35000 },
     S: { cap: 100, baseSalary: 10000, signingBonus: 90000 }
   },
 
@@ -52,7 +52,7 @@ export const DATA_PACK = {
       name: '★ Kiến trúc sư 8-bit Minh Quân',
       department: 'engineering',
       rank: 'A',
-      cap: 97,
+      cap: 90,
       unlock_year: 1979,
       stats: { code: 84, opt: 88, art: 25, design: 55, audio: 30, qa: 62 },
       traits: ['clean_coder', 'iron_stamina'],
@@ -100,9 +100,9 @@ export const DATA_PACK = {
       name: '★ Giám đốc Mỹ thuật Hạ Linh',
       department: 'art',
       rank: 'A',
-      cap: 97,
+      cap: 90,
       unlock_year: 1996,
-      stats: { code: 28, opt: 25, art: 91, design: 74, audio: 45, qa: 40 },
+      stats: { code: 28, opt: 25, art: 88, design: 74, audio: 45, qa: 40 },
       traits: ['creative', 'pixel_artisan'],
       certifiedTechs: ['gfx_16bit_parallax', 'gfx_lowpoly_3d'],
       salaryMult: 1.25
@@ -124,9 +124,9 @@ export const DATA_PACK = {
       name: '★ Thợ săn Bug Huyền thoại Quốc Tuấn',
       department: 'qa',
       rank: 'A',
-      cap: 97,
+      cap: 90,
       unlock_year: 2005,
-      stats: { code: 60, opt: 70, art: 30, design: 52, audio: 25, qa: 94 },
+      stats: { code: 60, opt: 70, art: 30, design: 52, audio: 25, qa: 88 },
       traits: ['bug_slayer', 'qa_perfectionist'],
       certifiedTechs: ['qa_manual_testing', 'qa_automated_script'],
       salaryMult: 1.20
@@ -194,7 +194,7 @@ export const DATA_PACK = {
 
   techTree: [
     { id: 'code_asm_6502', branch: 'code', name: 'Assembly 6502/6507', unlock_year: 1977, prerequisites: [], base_cost: 4500, weeks: 3, difficulty_mult: 1.0, department: 'engineering' },
-    { id: 'code_basic', branch: 'code', name: 'BASIC & Machine Code', unlock_year: 1977, prerequisites: [], base_cost: 4000, weeks: 3, difficulty_mult: 0.9, department: 'engineering' },
+    { id: 'code_basic', branch: 'code', name: 'BASIC & Machine Code', unlock_year: 1978, prerequisites: [], base_cost: 4000, weeks: 3, difficulty_mult: 0.9, department: 'engineering' },
     { id: 'code_z80_68k', branch: 'code', name: 'Z80 & Motorola 68000', unlock_year: 1988, prerequisites: ['code_asm_6502'], base_cost: 6000, weeks: 4, difficulty_mult: 1.1, department: 'engineering' },
     { id: 'code_c_16bit', branch: 'code', name: '16-bit C & ARM C', unlock_year: 1989, prerequisites: ['code_asm_6502'], base_cost: 6500, weeks: 4, difficulty_mult: 1.0, department: 'engineering' },
     { id: 'code_dual_sh2', branch: 'code', name: 'Dual-SH2 / Custom RISC', unlock_year: 1994, prerequisites: ['code_z80_68k'], base_cost: 11500, weeks: 6, difficulty_mult: 1.8, department: 'engineering' },
@@ -225,20 +225,22 @@ export const DATA_PACK = {
     { id: 'audio_16bit_midi', branch: 'audio', name: 'MIDI & FM Synth 16-bit', unlock_year: 1988, prerequisites: ['audio_8bit_chiptune'], base_cost: 5200, weeks: 3, difficulty_mult: 1.1, department: 'audio', outputBonus: 0.15 },
     { id: 'audio_cd_3d', branch: 'audio', name: 'Âm thanh CD & 3D Surround', unlock_year: 1995, prerequisites: ['audio_16bit_midi'], base_cost: 7500, weeks: 4, difficulty_mult: 1.2, department: 'audio', outputBonus: 0.18 },
     { id: 'audio_dolby_spatial', branch: 'audio', name: 'Dolby Atmos & Spatial Audio', unlock_year: 2008, prerequisites: ['audio_cd_3d'], base_cost: 9800, weeks: 5, difficulty_mult: 1.3, department: 'audio', outputBonus: 0.22 },
+    { id: 'audio_adaptive_ai', branch: 'audio', name: 'Âm thanh Tương tác Động (Adaptive AI)', unlock_year: 2018, prerequisites: ['audio_dolby_spatial'], base_cost: 12000, weeks: 5, difficulty_mult: 1.35, department: 'audio', outputBonus: 0.26 },
 
     { id: 'design_arcade_loop', branch: 'design', name: 'Vòng lặp Arcade & Cân bằng', unlock_year: 1977, prerequisites: [], base_cost: 3400, weeks: 2, difficulty_mult: 1.0, department: 'design', outputBonus: 0.12 },
-    { id: 'design_level_narrative', branch: 'design', name: 'Thiết kế Màn chơi & Cốt truyện', unlock_year: 1985, prerequisites: ['design_arcade_loop'], base_cost: 5400, weeks: 3, difficulty_mult: 1.1, department: 'design', outputBonus: 0.15 },
-    { id: 'design_3d_camera_ux', branch: 'design', name: 'Camera 3D & Trải nghiệm UX', unlock_year: 1995, prerequisites: ['design_level_narrative'], base_cost: 7800, weeks: 4, difficulty_mult: 1.2, department: 'design', outputBonus: 0.18 },
+    { id: 'design_level_narrative', branch: 'design', name: 'Thiết kế Màn chơi & Cốt truyện', unlock_year: 1986, prerequisites: ['design_arcade_loop'], base_cost: 5400, weeks: 3, difficulty_mult: 1.1, department: 'design', outputBonus: 0.15 },
+    { id: 'design_3d_camera_ux', branch: 'design', name: 'Camera 3D & Trải nghiệm UX', unlock_year: 1999, prerequisites: ['design_level_narrative'], base_cost: 7800, weeks: 4, difficulty_mult: 1.2, department: 'design', outputBonus: 0.18 },
     { id: 'design_liveops_systems', branch: 'design', name: 'Hệ thống Thế giới Mở & LiveOps', unlock_year: 2012, prerequisites: ['design_3d_camera_ux'], base_cost: 10200, weeks: 5, difficulty_mult: 1.3, department: 'design', outputBonus: 0.22 },
 
     { id: 'qa_manual_testing', branch: 'qa', name: 'Quy trình Kiểm thử Thủ công', unlock_year: 1977, prerequisites: [], base_cost: 3000, weeks: 2, difficulty_mult: 1.0, department: 'qa', outputBonus: 0.15 },
     { id: 'qa_automated_script', branch: 'qa', name: 'Kiểm thử Tự động (Automated QA)', unlock_year: 1992, prerequisites: ['qa_manual_testing'], base_cost: 6200, weeks: 3, difficulty_mult: 1.15, department: 'qa', outputBonus: 0.20 },
-    { id: 'qa_telemetry_stress', branch: 'qa', name: 'Đo đạc Telemetry & Stress Test', unlock_year: 2006, prerequisites: ['qa_automated_script'], base_cost: 8800, weeks: 4, difficulty_mult: 1.25, department: 'qa', outputBonus: 0.25 }
+    { id: 'qa_telemetry_stress', branch: 'qa', name: 'Đo đạc Telemetry & Stress Test', unlock_year: 2006, prerequisites: ['qa_automated_script'], base_cost: 8800, weeks: 4, difficulty_mult: 1.25, department: 'qa', outputBonus: 0.25 },
+    { id: 'qa_cloud_anticheat', branch: 'qa', name: 'Kiểm thử Đám mây & Chống Gian lận', unlock_year: 2021, prerequisites: ['qa_telemetry_stress'], base_cost: 11500, weeks: 5, difficulty_mult: 1.3, department: 'qa', outputBonus: 0.28 }
   ],
 
   platforms: [
     { id: 'atari_2600', name: 'Atari 2600', category: 'console', release_year: 1977, peak_year: 1982, discontinued_year: 1986, successor_id: 'nes', peak_market_share: 0.68, dev_kit_cost: 4000, net_margin: 0.25, dev_difficulty: 1.0, strict_qa: false, is_vr: false, req_code_tech: 'code_asm_6502', req_gfx_tech: 'gfx_2bit_vector', req_vr_tech: null },
-    { id: 'apple_ii', name: 'Apple II', category: 'pc', release_year: 1977, peak_year: 1984, discontinued_year: 1991, successor_id: 'pc_win95', peak_market_share: 0.22, dev_kit_cost: 3000, net_margin: 0.55, dev_difficulty: 0.9, strict_qa: false, is_vr: false, req_code_tech: 'code_basic', req_gfx_tech: 'gfx_2bit_vector', req_vr_tech: null },
+    { id: 'apple_ii', name: 'Apple II', category: 'pc', release_year: 1978, peak_year: 1984, discontinued_year: 1991, successor_id: 'pc_win95', peak_market_share: 0.22, dev_kit_cost: 3000, net_margin: 0.55, dev_difficulty: 0.9, strict_qa: false, is_vr: false, req_code_tech: 'code_basic', req_gfx_tech: 'gfx_2bit_vector', req_vr_tech: null },
     { id: 'commodore_64', name: 'Commodore 64', category: 'pc', release_year: 1982, peak_year: 1986, discontinued_year: 1993, successor_id: 'pc_win95', peak_market_share: 0.24, dev_kit_cost: 5500, net_margin: 0.55, dev_difficulty: 0.95, strict_qa: false, is_vr: false, req_code_tech: 'code_basic', req_gfx_tech: 'gfx_8bit_tile', req_vr_tech: null },
     { id: 'nes', name: 'Nintendo NES', category: 'console', release_year: 1983, peak_year: 1989, discontinued_year: 1994, successor_id: 'snes', peak_market_share: 0.62, dev_kit_cost: 12000, net_margin: 0.28, dev_difficulty: 1.0, strict_qa: true, is_vr: false, req_code_tech: 'code_asm_6502', req_gfx_tech: 'gfx_8bit_tile', req_vr_tech: null },
     { id: 'sega_genesis', name: 'Sega Genesis', category: 'console', release_year: 1988, peak_year: 1993, discontinued_year: 1997, successor_id: 'sega_saturn', peak_market_share: 0.26, dev_kit_cost: 22000, net_margin: 0.28, dev_difficulty: 1.1, strict_qa: false, is_vr: false, req_code_tech: 'code_z80_68k', req_gfx_tech: 'gfx_16bit_parallax', req_vr_tech: null },
@@ -287,6 +289,7 @@ export const DATA_PACK = {
   ],
 
   combosConfig: {
+    // Tròn 50 chủ đề
     themes: [
       'Cyberpunk', 'Hậu tận thế', 'Giả tưởng Trung cổ', 'Thần thoại Cổ đại',
       'Nông trại & Làng quê', 'Trạm Vũ trụ', 'Âm nhạc Neon', 'Võ hiệp & Tam Quốc',
@@ -297,32 +300,37 @@ export const DATA_PACK = {
       'Thể thao Điện tử (Esports)', 'Ma cà rồng Gothic', 'Công viên Khủng long', 'Thế chiến',
       'Kinh doanh Đô thị', 'Trộm cướp Ngân hàng', 'Điệp viên Bí mật', 'Robot Mecha',
       'Cao bồi Miền Tây', 'Du hành Thời gian', 'Đấu vật Giải trí', 'Sở thú & Động vật hoang dã',
-      'Công viên Giải trí', 'Thú cưng & Động vật', 'Khối hình & Mê cung', 'Kẹo ngọt & Kim cương'
+      'Công viên Giải trí', 'Thú cưng & Động vật', 'Khối hình & Mê cung', 'Kẹo ngọt & Kim cương',
+      'Cuộc sống & Gia đình', 'Kiến trúc & Trang trí Nội thất', 'Thế giới Tương lai & AI',
+      'Khám phá Thiên hà & Ngoài hành tinh', 'Thể thao Tổng hợp & Olympic', 'Thể thao Mạo hiểm',
+      'Thời trang & Làm đẹp', 'Tình cảm & Hẹn hò', 'Giao thông & Hàng không', 'Khảo cổ & Săn kho báu'
     ],
 
+    // Tròn 20 thể loại (dàn trải theo lịch sử ngành game)
     genres: [
       { id: 'rpg', name: 'Nhập vai (RPG)', weights: { code: 0.25, art: 0.25, design: 0.35, audio: 0.15 }, idealModes: ['offline', 'online', 'hybrid'] },
       { id: 'action', name: 'Hành động', weights: { code: 0.30, art: 0.30, design: 0.25, audio: 0.15 }, idealModes: ['offline', 'hybrid'] },
-      { id: 'fps', name: 'Bắn súng (FPS/TPS)', weights: { code: 0.35, art: 0.25, design: 0.25, audio: 0.15 }, idealModes: ['lan', 'online', 'hybrid'] },
+      { id: 'fps', name: 'Bắn súng (FPS/TPS)', weights: { code: 0.35, art: 0.25, design: 0.25, audio: 0.15 }, idealModes: ['lan', 'online', 'hybrid'], unlock_year: 1992 },
       { id: 'adventure', name: 'Phiêu lưu', weights: { code: 0.15, art: 0.35, design: 0.30, audio: 0.20 }, idealModes: ['offline'] },
       { id: 'simulation', name: 'Mô phỏng', weights: { code: 0.35, art: 0.15, design: 0.40, audio: 0.10 }, idealModes: ['offline', 'hybrid'] },
       { id: 'strategy', name: 'Chiến thuật (RTS/TBS)', weights: { code: 0.35, art: 0.15, design: 0.40, audio: 0.10 }, idealModes: ['offline', 'lan', 'online', 'hybrid'] },
-      { id: 'horror', name: 'Kinh dị', weights: { code: 0.20, art: 0.30, design: 0.25, audio: 0.25 }, idealModes: ['offline', 'hybrid'] },
-      { id: 'roguelike', name: 'Roguelike / Hầm ngục', weights: { code: 0.30, art: 0.20, design: 0.40, audio: 0.10 }, idealModes: ['offline', 'hybrid'] },
-      { id: 'rhythm', name: 'Âm nhạc (Rhythm)', weights: { code: 0.25, art: 0.20, design: 0.20, audio: 0.35 }, idealModes: ['offline', 'online', 'hybrid'] },
+      { id: 'horror', name: 'Kinh dị', weights: { code: 0.20, art: 0.30, design: 0.25, audio: 0.25 }, idealModes: ['offline', 'hybrid'], unlock_year: 1981 },
+      { id: 'roguelike', name: 'Roguelike / Hầm ngục', weights: { code: 0.30, art: 0.20, design: 0.40, audio: 0.10 }, idealModes: ['offline', 'hybrid'], unlock_year: 1980 },
+      { id: 'rhythm', name: 'Âm nhạc (Rhythm)', weights: { code: 0.25, art: 0.20, design: 0.20, audio: 0.35 }, idealModes: ['offline', 'online', 'hybrid'], unlock_year: 1997 },
       { id: 'sports', name: 'Thể thao', weights: { code: 0.30, art: 0.25, design: 0.30, audio: 0.15 }, idealModes: ['lan', 'online', 'hybrid'] },
       { id: 'racing', name: 'Đua xe', weights: { code: 0.35, art: 0.30, design: 0.20, audio: 0.15 }, idealModes: ['offline', 'lan', 'online', 'hybrid'] },
-      { id: 'fighting', name: 'Đối kháng', weights: { code: 0.35, art: 0.25, design: 0.25, audio: 0.15 }, idealModes: ['offline', 'lan', 'online', 'hybrid'] },
+      { id: 'fighting', name: 'Đối kháng', weights: { code: 0.35, art: 0.25, design: 0.25, audio: 0.15 }, idealModes: ['offline', 'lan', 'online', 'hybrid'], unlock_year: 1984 },
       { id: 'platformer', name: 'Đi cảnh (Platformer)', weights: { code: 0.25, art: 0.30, design: 0.30, audio: 0.15 }, idealModes: ['offline'] },
       { id: 'puzzle', name: 'Giải đố (Puzzle)', weights: { code: 0.25, art: 0.20, design: 0.45, audio: 0.10 }, idealModes: ['offline', 'online'] },
-      { id: 'survival', name: 'Sinh tồn (Survival)', weights: { code: 0.30, art: 0.25, design: 0.35, audio: 0.10 }, idealModes: ['offline', 'online', 'hybrid'] },
+      { id: 'survival', name: 'Sinh tồn (Survival)', weights: { code: 0.30, art: 0.25, design: 0.35, audio: 0.10 }, idealModes: ['offline', 'online', 'hybrid'], unlock_year: 2009 },
       { id: 'card_board', name: 'Thẻ bài & Board Game', weights: { code: 0.25, art: 0.25, design: 0.40, audio: 0.10 }, idealModes: ['offline', 'online', 'hybrid'] },
       { id: 'moba', name: 'Đấu trường MOBA', weights: { code: 0.35, art: 0.25, design: 0.30, audio: 0.10 }, idealModes: ['lan', 'online'], unlock_year: 2003 },
-      { id: 'stealth', name: 'Hành động Lén lút', weights: { code: 0.25, art: 0.25, design: 0.35, audio: 0.15 }, idealModes: ['offline', 'hybrid'] },
+      { id: 'stealth', name: 'Hành động Lén lút', weights: { code: 0.25, art: 0.25, design: 0.35, audio: 0.15 }, idealModes: ['offline', 'hybrid'], unlock_year: 1987 },
       { id: 'arcade', name: 'Arcade / Phản xạ nhanh', weights: { code: 0.35, art: 0.15, design: 0.35, audio: 0.15 }, idealModes: ['offline', 'online'] },
       { id: 'casual', name: 'Giải trí Phổ thông (Casual)', weights: { code: 0.20, art: 0.25, design: 0.40, audio: 0.15 }, idealModes: ['offline', 'online', 'hybrid'] }
     ],
 
+    // 22 cơ chế gameplay (1977–2027)
     mechanics: [
       { id: 'mech_highscore', name: 'Điểm số Arcade', unlock_year: 1977, min_scale: 'indie', req_tech: null, cost_mult: 1.00, time_mult: 0.95, desc: 'Vòng lặp tính điểm kinh điển (1977+).' },
       { id: 'mech_puzzle_hidden', name: 'Giải đố ẩn', unlock_year: 1977, min_scale: 'indie', req_tech: null, cost_mult: 1.00, time_mult: 1.00, desc: 'Tìm manh mối & giải đố màn chơi (1977+).' },
@@ -341,9 +349,11 @@ export const DATA_PACK = {
       { id: 'mech_crafting_survival', name: 'Chế tạo & Sinh tồn (Crafting)', unlock_year: 2002, min_scale: 'indie', req_tech: null, cost_mult: 1.14, time_mult: 1.12, desc: 'Thu thập nguyên liệu, chế đồ & chống đói/lạnh (2002+).' },
       { id: 'mech_motion_sensor', name: 'Cảm biến chuyển động', unlock_year: 2006, min_scale: 'indie', req_tech: null, cost_mult: 1.12, time_mult: 1.08, desc: 'Điều khiển bằng chuyển động cơ thể (2006+).' },
       { id: 'mech_physics_sandbox', name: 'Vật lý Sandbox Tương tác', unlock_year: 2007, min_scale: 'aa', req_tech: 'gfx_hd_shader', cost_mult: 1.25, time_mult: 1.18, desc: 'Phá hủy môi trường & mô phỏng vật lý thực (2007+, AA+).' },
+      { id: 'mech_live_service', name: 'Live Service & Mùa giải', unlock_year: 2015, min_scale: 'aa', req_tech: 'code_modern_x86', cost_mult: 1.28, time_mult: 1.15, desc: 'Cập nhật nội dung theo mùa, giữ chân cực lâu (2015+, Online/Hybrid).' },
       { id: 'mech_battle_royale', name: 'Sinh tồn 100 người (Battle Royale)', unlock_year: 2016, min_scale: 'aa', req_tech: 'code_modern_x86', cost_mult: 1.32, time_mult: 1.20, desc: 'Vòng bo thu hẹp quy mô lớn (2016+, AA+, ưu thế Online).' },
-      { id: 'mech_live_service', name: 'Live Service & Mùa giải', unlock_year: 2016, min_scale: 'aa', req_tech: 'code_modern_x86', cost_mult: 1.28, time_mult: 1.15, desc: 'Cập nhật nội dung theo mùa, giữ chân cực lâu (2016+, Online/Hybrid).' },
-      { id: 'mech_mixed_reality', name: 'Mixed Reality (Xuyên thấu thực tế)', unlock_year: 2023, min_scale: 'indie', req_tech: 'vr_spatial_mr', cost_mult: 1.35, time_mult: 1.20, desc: 'Tương tác không gian thật cho kính XR (2023+).' }
+      { id: 'mech_soulslike', name: 'Hành động Thử thách (Soulslike)', unlock_year: 2019, min_scale: 'aa', req_tech: 'code_modern_x86', cost_mult: 1.26, time_mult: 1.18, desc: 'Chiến đấu đòi hỏi kỹ năng cao, bản đồ liên kết (2019+, AA+).' },
+      { id: 'mech_mixed_reality', name: 'Mixed Reality (Xuyên thấu thực tế)', unlock_year: 2023, min_scale: 'indie', req_tech: 'vr_spatial_mr', cost_mult: 1.35, time_mult: 1.20, desc: 'Tương tác không gian thật cho kính XR (2023+).' },
+      { id: 'mech_ai_npc', name: 'NPC Trí tuệ Nhân tạo (AI Sandbox)', unlock_year: 2027, min_scale: 'aa', req_tech: 'code_lowlevel_api', cost_mult: 1.40, time_mult: 1.24, desc: 'Nhân vật NPC tự suy nghĩ & hội thoại động theo thời gian thực (2027+, AA+).' }
     ],
 
     synergy_multipliers: { gold: 1.14, good: 1.06, neutral: 1.00, clash: 0.85, cult_classic: 1.20 },
@@ -405,6 +415,35 @@ export const DATA_PACK = {
       { theme: 'Kẹo ngọt & Kim cương', genre: 'casual', mechanic: 'Live Service & Mùa giải', tier: 'gold', preferredModes: ['online', 'hybrid'] },
       { theme: 'Thú cưng & Động vật', genre: 'arcade', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
       { theme: 'Ẩm thực & Nhà hàng', genre: 'casual', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
+      // 22 Combo GOLD cho 10 Chủ đề mở rộng
+      { theme: 'Cuộc sống & Gia đình', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Cuộc sống & Gia đình', genre: 'simulation', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Cuộc sống & Gia đình', genre: 'casual', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
+      { theme: 'Kiến trúc & Trang trí Nội thất', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Kiến trúc & Trang trí Nội thất', genre: 'casual', mechanic: 'Vật lý Sandbox Tương tác', tier: 'gold', preferredModes: ['offline'], vr_bonus: 0.12 },
+      { theme: 'Kiến trúc & Trang trí Nội thất', genre: 'simulation', mechanic: 'Mixed Reality (Xuyên thấu thực tế)', tier: 'gold', preferredModes: ['offline'], vr_bonus: 0.18 },
+      { theme: 'Thế giới Tương lai & AI', genre: 'adventure', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Thế giới Tương lai & AI', genre: 'rpg', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Khám phá Thiên hà & Ngoài hành tinh', genre: 'rpg', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Khám phá Thiên hà & Ngoài hành tinh', genre: 'fps', mechanic: 'Góc nhìn thứ nhất (3D FPS)', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
+      { theme: 'Khám phá Thiên hà & Ngoài hành tinh', genre: 'survival', mechanic: 'Chế tạo & Sinh tồn (Crafting)', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
+      { theme: 'Thể thao Tổng hợp & Olympic', genre: 'sports', mechanic: 'Cảm biến chuyển động', tier: 'gold', preferredModes: ['offline', 'lan'], vr_bonus: 0.14 },
+      { theme: 'Thể thao Tổng hợp & Olympic', genre: 'sports', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'lan', 'online'] },
+      { theme: 'Thể thao Mạo hiểm', genre: 'sports', mechanic: 'Chuỗi Combo Kỹ năng', tier: 'gold', preferredModes: ['offline', 'online'] },
+      { theme: 'Thể thao Mạo hiểm', genre: 'racing', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
+      { theme: 'Thời trang & Làm đẹp', genre: 'casual', mechanic: 'Live Service & Mùa giải', tier: 'gold', preferredModes: ['online', 'hybrid'] },
+      { theme: 'Thời trang & Làm đẹp', genre: 'simulation', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
+      { theme: 'Tình cảm & Hẹn hò', genre: 'adventure', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Giao thông & Hàng không', genre: 'simulation', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline', 'online'], vr_bonus: 0.15 },
+      { theme: 'Giao thông & Hàng không', genre: 'strategy', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Khảo cổ & Săn kho báu', genre: 'adventure', mechanic: 'Giải đố ẩn', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Khảo cổ & Săn kho báu', genre: 'action', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline'] },
+      // 4 Combo GOLD cho 2 Cơ chế hiện đại (Soulslike 2019 & AI Sandbox 2027)
+      { theme: 'Giả tưởng Trung cổ', genre: 'action', mechanic: 'Hành động Thử thách (Soulslike)', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Ninja & Samurai', genre: 'action', mechanic: 'Hành động Thử thách (Soulslike)', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Thế giới Tương lai & AI', genre: 'simulation', mechanic: 'NPC Trí tuệ Nhân tạo (AI Sandbox)', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Cuộc sống & Gia đình', genre: 'simulation', mechanic: 'NPC Trí tuệ Nhân tạo (AI Sandbox)', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      // Cult Classic
       { theme: 'Nông trại & Làng quê', genre: 'horror', mechanic: 'Thu thập thẻ bài / Quái thú', tier: 'clash', cult_classic_eligible: true },
       { theme: 'Học đường', genre: 'roguelike', mechanic: 'Thu thập thẻ bài / Quái thú', tier: 'clash', cult_classic_eligible: true }
     ]
@@ -661,7 +700,7 @@ export const DATA_PACK = {
     {
       id: 'mkt_demo',
       name: 'Phát hành Bản chơi thử (Demo)',
-      unlock_year: 1985,
+      unlock_year: 1986,
       baseCost: 4500,
       hypeGain: 20,
       audienceBonus: 0.10,
@@ -671,7 +710,7 @@ export const DATA_PACK = {
     {
       id: 'mkt_tv',
       name: 'Trailer Quảng cáo Truyền hình (TV Spot)',
-      unlock_year: 1992,
+      unlock_year: 1993,
       baseCost: 10000,
       hypeGain: 30,
       audienceBonus: 0.15,
@@ -692,12 +731,22 @@ export const DATA_PACK = {
     {
       id: 'mkt_influencer',
       name: 'Tài trợ Streamer & Mạng xã hội',
-      unlock_year: 2012,
+      unlock_year: 2014,
       baseCost: 25000,
       hypeGain: 48,
       audienceBonus: 0.30,
       minProgressPct: 0,
       desc: 'Phủ sóng dày đặc trên YouTube/Twitch (+10 Thu hút nếu có Chuyên Gia Truyền Thông).'
+    },
+    {
+      id: 'mkt_esports',
+      name: 'Giải đấu Esports & Sự kiện Toàn cầu',
+      unlock_year: 2018,
+      baseCost: 38000,
+      hypeGain: 55,
+      audienceBonus: 0.38,
+      minProgressPct: 50,
+      desc: 'Tổ chức giải đấu biểu diễn quy mô toàn cầu (Yêu cầu tiến độ ≥ 50%).'
     }
   ]
 };

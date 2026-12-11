@@ -1,8 +1,8 @@
-// src/engine/ReviewSalesEngine.js (v3.2 — Ghi chú chi tiết điểm đánh giá, tổng kết doanh thu bán hàng & giải thưởng GOTY)
+// src/engine/ReviewSalesEngine.js (v3.2.3 — Siết trần điểm Review theo Bậc 6.8→10.0 + Loại bản Port khỏi GOTY + Ghi chú toàn diện)
 import { HEADCOUNT_RULES } from './ProjectEngine.js';
 
 const RANK_SCORE_MAP = { F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, S: 7 };
-const RANK_CAP_CURVE = { 1: 7.8, 2: 8.2, 3: 8.6, 4: 9.2, 5: 9.6, 6: 10.0, 7: 10.0 };
+const RANK_CAP_CURVE = { 1: 6.8, 2: 7.4, 3: 8.0, 4: 8.6, 5: 9.2, 6: 9.7, 7: 10.0 };
 
 const COMBO_SCORE_CAP = {
   clash: 7.0,
@@ -48,7 +48,7 @@ export class ReviewSalesEngine {
   }
 
   _getTeamRankCap(staff) {
-    if (!staff || !staff.length) return 7.8;
+    if (!staff || !staff.length) return 6.8;
     const avgRank = staff.reduce((sum, s) => sum + (RANK_SCORE_MAP[s.rank] || 2), 0) / staff.length;
     const low = Math.max(1, Math.min(7, Math.floor(avgRank)));
     const high = Math.max(1, Math.min(7, Math.ceil(avgRank)));
@@ -291,7 +291,13 @@ export class ReviewSalesEngine {
     const state = this.store.getState();
     const year = state.clock.year;
     const era = this.getCurrentEra();
-    const yearGames = state.releasedGames.filter(g => g.year === year);
+
+    // Chỉ xét đề cử cho game phát hành mới (bản gốc & Sequel) trong năm; loại hoàn toàn bản Chuyển hệ (Port) dù cùng năm hay khác năm
+    const yearGames = state.releasedGames.filter(g =>
+      g.year === year &&
+      !g.isPortFrom &&
+      (!g.rootGameId || g.rootGameId === g.id)
+    );
 
     const categories = [
       { name: 'Game of the Year', key: 'meta', prize: Math.round(18000 * era.I_era) },

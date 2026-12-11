@@ -1,4 +1,4 @@
-// src/main.js (v3.2 — Phân tầng Kỹ năng theo Bậc 1/2/3 ô + Quân số phòng ban ở Ứng viên + Nút Nhân sự phát sáng)
+// src/main.js (v3.3 — Nối PlatformArtFactory 36 hệ máy Isometric + Kích hoạt Pháo hoa Ăn mừng + Full v3.2.3)
 import { DATA_PACK } from './data/gameData.js';
 import { EventBus, Store, GameLoop, createInitialState, formatMoney } from './core/Core.js';
 import { MarketEngine } from './engine/MarketEngine.js';
@@ -7,6 +7,7 @@ import { ReviewSalesEngine } from './engine/ReviewSalesEngine.js';
 import { SimulationEngine } from './engine/SimulationEngine.js';
 import { OfficeCanvas, DESKS_PER_FLOOR } from './render/OfficeCanvas.js';
 import { BoxArtFactory } from './render/BoxArtFactory.js';
+import { PlatformArtFactory } from './render/PlatformArtFactory.js';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { resolvePitchDialogue } from './services/PitchDialogueService.js';
 
@@ -24,6 +25,7 @@ const reviewSales = new ReviewSalesEngine(store, DATA_PACK, market, bus);
 const sim = new SimulationEngine(store, DATA_PACK, market, project, reviewSales, bus);
 const canvas = new OfficeCanvas(document.getElementById('office-canvas'), store, bus, DATA_PACK);
 const boxArt = new BoxArtFactory();
+const platformArt = new PlatformArtFactory();
 const loop = new GameLoop(store, sim, canvas);
 
 // ================= BẢNG DỊCH TIẾNG VIỆT =================
@@ -73,6 +75,10 @@ function getPlayModeLabel(modeId) {
 }
 function getGenderLabel(gender) { return gender === 'female' ? 'Nữ' : 'Nam'; }
 
+function getPlatformArtDataURL(plat) {
+  return platformArt.getPlatformArtDataURL(plat);
+}
+
 function formatTechOptionLabel(t, fee, wks) {
   if (t.outputBonus) {
     return `${t.name} — ${formatMoney(fee)} (${wks} tuần) [+${Math.round(t.outputBonus * 100)}% hiệu suất]`;
@@ -110,169 +116,6 @@ function buildTraitOptionsHtml(staff, availTraits, era, fastMult) {
     pickedFirstUnlocked = true;
     return `<option value="${tr.id}" ${selAttr}>[${tierTag}] ★ ${tr.name} — ${formatMoney(fee)} (${wks} tuần)${stackNote}</option>`;
   }).join('');
-}
-
-// ================= BỘ VẼ HỆ MÁY PIXEL CHI TIẾT =================
-const platformArtCache = new Map();
-
-function getPlatformArtDataURL(plat) {
-  if (!plat) return '';
-  const key = `${plat.id}|${plat.category}|${plat.is_vr ? 'vr' : 'std'}`;
-  if (platformArtCache.has(key)) return platformArtCache.get(key);
-
-  const W = 64;
-  const H = 64;
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
-
-  const O = '#151724';
-  ctx.fillStyle = '#1b2238';
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#232c47';
-  ctx.fillRect(0, 46, W, 18);
-
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-  ctx.fillRect(10, 50, 46, 8);
-
-  if (plat.category === 'handheld' || plat.category === 'hybrid') {
-    const isDeck = plat.id.includes('deck');
-    const bodyHi = isDeck ? '#334155' : '#e2e8f0';
-    const bodyMid = isDeck ? '#1e293b' : '#94a3b8';
-    const bodySh = isDeck ? '#0f172a' : '#64748b';
-
-    ctx.fillStyle = O;
-    ctx.fillRect(14, 8, 30, 44);
-    ctx.fillStyle = bodyMid;
-    ctx.fillRect(15, 9, 25, 42);
-    ctx.fillStyle = bodyHi;
-    ctx.fillRect(16, 10, 22, 3);
-    ctx.fillRect(16, 10, 3, 39);
-    ctx.fillStyle = bodySh;
-    ctx.fillRect(40, 10, 3, 41);
-
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(19, 14, 18, 15);
-    const scrBg = plat.id === 'game_boy' ? '#8bac0f' : plat.id.includes('switch') ? '#1d4ed8' : '#0ea5e9';
-    const scrDark = plat.id === 'game_boy' ? '#306230' : '#0f172a';
-    ctx.fillStyle = scrBg;
-    ctx.fillRect(21, 16, 14, 11);
-    ctx.fillStyle = scrDark;
-    ctx.fillRect(24, 19, 8, 5);
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(17, 19, 1, 2);
-
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(20, 34, 7, 3);
-    ctx.fillRect(22, 32, 3, 7);
-
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(32, 33, 3, 3);
-    ctx.fillRect(35, 36, 3, 3);
-
-    const carts = [['#facc15', '#ca8a04'], ['#38bdf8', '#0284c7']];
-    carts.forEach(([cHi, cSh], idx) => {
-      const cx = 6 + idx * 4;
-      const cy = 36 + idx * 6;
-      ctx.fillStyle = O;
-      ctx.fillRect(cx, cy, 14, 13);
-      ctx.fillStyle = cHi;
-      ctx.fillRect(cx + 1, cy + 1, 10, 10);
-      ctx.fillStyle = cSh;
-      ctx.fillRect(cx + 11, cy + 1, 2, 11);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(cx + 3, cy + 3, 6, 4);
-    });
-  } else if (plat.is_vr || plat.category === 'vr') {
-    const visorCol = plat.id === 'virtual_boy' ? '#ef4444' : '#22d3ee';
-    const shellCol = plat.id === 'apple_vision_pro' ? '#e2e8f0' : '#334155';
-
-    ctx.fillStyle = O;
-    ctx.fillRect(10, 22, 44, 16);
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(11, 23, 8, 14);
-    ctx.fillRect(45, 23, 8, 14);
-
-    ctx.fillStyle = shellCol;
-    ctx.fillRect(17, 19, 30, 22);
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(18, 20, 28, 2);
-
-    ctx.fillStyle = '#090d16';
-    ctx.fillRect(20, 24, 24, 12);
-    ctx.fillStyle = visorCol;
-    ctx.fillRect(22, 26, 20, 8);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(24, 27, 4, 2);
-    ctx.fillRect(35, 27, 4, 2);
-  } else if (plat.category === 'pc') {
-    ctx.fillStyle = O;
-    ctx.fillRect(12, 13, 30, 24);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(13, 14, 28, 20);
-    ctx.fillStyle = '#1e3a8a';
-    ctx.fillRect(15, 16, 24, 15);
-    ctx.fillStyle = '#4ade80';
-    ctx.fillRect(17, 18, 10, 2);
-    ctx.fillRect(17, 22, 16, 2);
-
-    ctx.fillStyle = '#64748b';
-    ctx.fillRect(23, 37, 8, 4);
-    ctx.fillRect(18, 41, 18, 3);
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(11, 45, 24, 4);
-
-    ctx.fillStyle = O;
-    ctx.fillRect(45, 17, 12, 28);
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(46, 18, 10, 26);
-    ctx.fillStyle = '#22c55e';
-    ctx.fillRect(48, 21, 3, 2);
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(48, 26, 6, 2);
-  } else {
-    const id = plat.id;
-    const isBlack = id.includes('ps2') || id.includes('ps3') || id.includes('ps5') || id.includes('xbox');
-    const isGray = id.includes('nes') || id.includes('snes') || id.includes('ps1') || id.includes('n64');
-    const topCol = isBlack ? '#334155' : isGray ? '#cbd5e1' : '#92400e';
-    const sideCol = isBlack ? '#0f172a' : isGray ? '#64748b' : '#451a03';
-    const accent = id.includes('ps') ? '#3b82f6' : id.includes('xbox') ? '#22c55e' : '#ef4444';
-
-    ctx.fillStyle = O;
-    ctx.fillRect(14, 24, 38, 24);
-    ctx.fillStyle = topCol;
-    ctx.fillRect(15, 25, 36, 11);
-    ctx.fillStyle = sideCol;
-    ctx.fillRect(15, 36, 36, 11);
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(16, 26, 34, 2);
-
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(19, 39, 16, 4);
-    ctx.fillStyle = accent;
-    ctx.fillRect(43, 39, 4, 3);
-
-    ctx.fillStyle = O;
-    ctx.fillRect(7, 13, 18, 22);
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(8, 14, 14, 19);
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(22, 14, 2, 20);
-    ctx.fillStyle = accent;
-    ctx.fillRect(10, 17, 10, 8);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(12, 19, 6, 3);
-  }
-
-  ctx.strokeStyle = '#3b4973';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
-
-  const url = c.toDataURL();
-  platformArtCache.set(key, url);
-  return url;
 }
 
 function renderTraitsHtml(traits = []) {
@@ -450,7 +293,7 @@ function showStaffDetailModal(empId) {
           : s.training.type === 'workshop'
             ? 'Luyện kỹ năng +5'
             : s.training.type === 'masterclass'
-              ? 'Khóa nâng cao +12 Giới hạn'
+              ? 'Khóa nâng cao +10 Giới hạn'
               : s.training.type)
     : '';
 
@@ -546,7 +389,7 @@ function showStaffDetailModal(empId) {
 
             <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
               <button class="px-btn" id="detail-btn-workshop">📈 Luyện kỹ năng +5 (${formatMoney(1200 * era.I_era)} • ${Math.max(1, Math.round(2 * fastMult))} tuần)</button>
-              <button class="px-btn" id="detail-btn-master" ${mc.maxed ? 'disabled' : ''}>${mc.maxed ? '🏅 Đã đạt Giới hạn tối đa (100)' : `🏅 Khóa nâng cao +12 Giới hạn (${formatMoney(mc.cost)} • ${mc.weeks} tuần)`}</button>
+              <button class="px-btn" id="detail-btn-master" ${mc.maxed ? 'disabled' : ''}>${mc.maxed ? '🏅 Đã đạt Giới hạn tối đa (100)' : `🏅 Khóa nâng cao +10 Giới hạn (${formatMoney(mc.cost)} • ${mc.weeks} tuần)`}</button>
               ${st.staff.length > 1
                 ? `<button class="px-btn danger" id="detail-btn-fire" style="margin-top:6px;">🚪 Sa thải nhân viên</button>`
                 : `<small style="color:var(--muted);text-align:center;">Không thể sa thải nhân viên cuối cùng của studio.</small>`}
@@ -1345,7 +1188,6 @@ function getTrainableTraitsForStaff(staff) {
 function showStaffModal(activeTab = 'team') {
   const st = store.getState();
 
-  // Mở tab Tuyển dụng sẽ tắt trạng thái phát sáng ứng viên mới
   if (activeTab === 'hire' && st.meta.hasUnreadCandidates) {
     st.meta.hasUnreadCandidates = false;
     renderHUD();
@@ -1415,7 +1257,7 @@ function showStaffModal(activeTab = 'team') {
               : s.training.type === 'workshop'
                 ? 'Luyện kỹ năng +5'
                 : s.training.type === 'masterclass'
-                  ? 'Khóa nâng cao +12 Giới hạn'
+                  ? 'Khóa nâng cao +10 Giới hạn'
                   : s.training.type)
         : '';
 
@@ -1469,7 +1311,7 @@ function showStaffModal(activeTab = 'team') {
 
               <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
                 <button class="px-btn btn-workshop" data-id="${s.id}">Luyện kỹ năng +5 (${formatMoney(1200 * era.I_era)} • ${Math.max(1, Math.round(2 * fastMult))} tuần)</button>
-                <button class="px-btn btn-master" data-id="${s.id}" ${mc.maxed ? 'disabled' : ''}>${mc.maxed ? 'Đã đạt Giới hạn tối đa (100)' : `Khóa nâng cao +12 Giới hạn (${formatMoney(mc.cost)} • ${mc.weeks} tuần)`}</button>
+                <button class="px-btn btn-master" data-id="${s.id}" ${mc.maxed ? 'disabled' : ''}>${mc.maxed ? 'Đã đạt Giới hạn tối đa (100)' : `Khóa nâng cao +10 Giới hạn (${formatMoney(mc.cost)} • ${mc.weeks} tuần)`}</button>
                 ${st.staff.length > 1
                   ? `<button class="px-btn danger btn-fire" data-id="${s.id}" style="margin-top:2px;">🚪 Sa thải nhân viên</button>`
                   : ''}
@@ -1737,7 +1579,7 @@ function showHistoryModal() {
 // ================= POPUP SỰ KIỆN TỰ ĐỘNG =================
 
 bus.on('NEW_YEAR_SUMMARY', ({
-  year, era, newEraObj, platforms, mechanics, playModes, genres, techs, legends, inflationPct, staffCount, totalSalaries
+  year, era, newEraObj, platforms, mechanics, playModes, genres, techs, legends, marketing = [], inflationPct, staffCount, totalSalaries
 }) => {
   sfx.playPitchAlert();
   const st = store.getState();
@@ -1781,7 +1623,7 @@ bus.on('NEW_YEAR_SUMMARY', ({
     }).join('')}
   ` : '';
 
-  const hasUnlocks = mechanics.length || playModes.length || genres.length || techs.length;
+  const hasUnlocks = mechanics.length || playModes.length || genres.length || techs.length || marketing.length;
   const unlocksHtml = hasUnlocks ? `
     <div class="card" style="margin-top:10px;">
       <h4>🎮 Nội dung & Công nghệ Mới mở khóa năm ${year}</h4>
@@ -1789,6 +1631,7 @@ bus.on('NEW_YEAR_SUMMARY', ({
       ${genres.length ? `<div style="margin-top:6px;"><b>Thể loại mới:</b> ${genres.map(g => `<span class="tag ok">${g.name}</span>`).join(' ')}</div>` : ''}
       ${mechanics.length ? `<div style="margin-top:6px;"><b>Cơ chế Gameplay mới:</b><ul style="margin-left:18px;margin-top:3px;">${mechanics.map(m => `<li><b>${m.name}</b> — <small style="color:var(--muted)">${m.desc}</small></li>`).join('')}</ul></div>` : ''}
       ${techs.length ? `<div style="margin-top:6px;"><b>Chứng chỉ Công nghệ mới:</b> ${techs.map(t => `<span class="tag">${t.name}</span>`).join(' ')}</div>` : ''}
+      ${marketing.length ? `<div style="margin-top:6px;"><b>Chiến dịch Marketing mới:</b> ${marketing.map(m => `<span class="tag ok">📣 ${m.name}</span>`).join(' ')}</div>` : ''}
     </div>
   ` : '';
 
@@ -1992,6 +1835,12 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
     $('btn-done-review').addEventListener('click', () => {
       sfx.playCash();
       closeModal();
+      if (rec.reviews.meta >= 8.0) {
+        bus.emit('CELEBRATE_OFFICE', {
+          title: `🎉 SIÊU PHẨM "${rec.title}" ĐẠT ${rec.reviews.meta}/10!`,
+          intensity: rec.reviews.meta >= 9.0 ? 2 : 1
+        });
+      }
     });
   });
 });
@@ -2050,6 +1899,12 @@ bus.on('GOTY_CEREMONY', ({ year, results }) => {
   $('btn-close-goty').addEventListener('click', () => {
     sfx.playClickUI();
     closeModal();
+    if (wonAny) {
+      bus.emit('CELEBRATE_OFFICE', {
+        title: `🏆 VINH DANH GIẢI THƯỞNG NĂM ${year}!`,
+        intensity: 2
+      });
+    }
   });
 });
 
