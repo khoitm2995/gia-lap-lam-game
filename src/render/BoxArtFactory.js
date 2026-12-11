@@ -1,4 +1,5 @@
-// src/render/BoxArtFactory.js
+// src/render/BoxArtFactory.js (v4.0 — Bìa hộp Game 32-bit Pixel Art 64x84 với dither, ánh bóng vỏ hộp & đồ họa chủ đề chi tiết)
+const O = '#1b1926';
 
 const PLATFORM_THEMES = {
   nintendo: { bar: '#dc2626', accent: '#fef08a', label: 'NINTENDO' },
@@ -42,18 +43,23 @@ export class BoxArtFactory {
     this.cache = new Map();
   }
 
-  /**
-   * Trả về DataURL ảnh bìa game Pixel Art 64x84
-   */
   getBoxArtDataURL(game, primaryPlatform) {
     const score = game.reviews?.meta ?? '';
     const hasGoty = (game.awardsWon?.length || 0) > 0;
-    const key = `${game.id || game.title}|${game.theme}|${primaryPlatform?.id}|${score}|${hasGoty}`;
+    const key = `v40|${game.id || game.title}|${game.theme}|${primaryPlatform?.id}|${score}|${hasGoty}`;
     if (this.cache.has(key)) return this.cache.get(key);
 
     const url = this._renderCover(game, primaryPlatform, score, hasGoty);
     this.cache.set(key, url);
     return url;
+  }
+
+  _ditherBand(ctx, y, w, col) {
+    ctx.fillStyle = col;
+    for (let x = 0; x < w; x += 2) {
+      ctx.fillRect(x, y, 1, 1);
+      ctx.fillRect(x + 1, y + 1, 1, 1);
+    }
   }
 
   _renderCover(game, plat, score, hasGoty) {
@@ -68,28 +74,32 @@ export class BoxArtFactory {
     const pTheme = getPlatformTheme(plat);
     const seed = hashStr(`${game.title}|${game.theme}|${game.genre}`);
 
-    // 1. Nền tranh theo Chủ đề (Theme)
+    // 1. Nền tranh Pixel Art 32-bit theo Chủ đề
     this._drawThemeBackdrop(ctx, game.theme, seed, W, H);
 
-    // 2. Dải thương hiệu Hệ máy phía trên (Top Banner)
+    // 2. Dải thương hiệu Hệ máy phía trên
     ctx.fillStyle = pTheme.bar;
-    ctx.fillRect(0, 0, W, 11);
+    ctx.fillRect(2, 2, W - 4, 10);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(2, 2, W - 4, 3);
     ctx.fillStyle = pTheme.accent;
-    ctx.fillRect(0, 11, W, 2);
+    ctx.fillRect(2, 12, W - 4, 2);
+    ctx.fillStyle = O;
+    ctx.fillRect(2, 14, W - 4, 1);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 6px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(pTheme.label, W / 2, 8);
+    ctx.fillText(pTheme.label, W / 2, 9);
 
-    // 3. Khung tên Game phía dưới
-    ctx.fillStyle = 'rgba(9, 11, 20, 0.86)';
-    ctx.fillRect(3, 55, W - 6, 25);
-    ctx.strokeStyle = pTheme.accent;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(3.5, 55.5, W - 7, 24);
+    // 3. Khung tên Game 32-bit phía dưới
+    ctx.fillStyle = O;
+    ctx.fillRect(3, 54, W - 6, 26);
+    ctx.fillStyle = pTheme.accent;
+    ctx.fillRect(4, 55, W - 8, 24);
+    ctx.fillStyle = '#101528';
+    ctx.fillRect(5, 56, W - 10, 22);
 
-    // Tự động xuống 2 dòng cho tên game
     const words = (game.title || 'UNTITLED').toUpperCase().split(/\s+/);
     let line1 = '';
     let line2 = '';
@@ -99,41 +109,57 @@ export class BoxArtFactory {
     }
     if (!line1) line1 = (game.title || 'GAME').slice(0, 10).toUpperCase();
 
-    ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 7px monospace';
     ctx.textAlign = 'center';
     if (line2) {
+      ctx.fillStyle = '#f8fafc';
       ctx.fillText(line1, W / 2, 65);
-      ctx.fillStyle = '#f4c639';
+      ctx.fillStyle = '#facc15';
       ctx.fillText(line2, W / 2, 74);
     } else {
+      ctx.fillStyle = '#ffffff';
       ctx.fillText(line1, W / 2, 70);
     }
 
-    // 4. Huy hiệu điểm Review (góc phải) & Nhãn GOTY (góc trái)
+    // 4. Huy hiệu điểm Review & Nhãn GOTY
     if (score !== '') {
-      const badgeColor = score >= 8.5 ? '#22c55e' : score >= 6.5 ? '#eab308' : '#ef4444';
-      ctx.fillStyle = '#090b12';
-      ctx.fillRect(W - 19, 15, 17, 11);
+      const badgeColor = score >= 8.5 ? '#22c55e' : score >= 6.5 ? '#facc15' : '#ef4444';
+      ctx.fillStyle = O;
+      ctx.fillRect(W - 20, 16, 17, 11);
       ctx.fillStyle = badgeColor;
-      ctx.fillRect(W - 18, 16, 15, 9);
+      ctx.fillRect(W - 19, 17, 15, 9);
       ctx.fillStyle = '#090b12';
       ctx.font = 'bold 6px monospace';
-      ctx.fillText(String(score), W - 10.5, 23);
+      ctx.fillText(String(score), W - 11.5, 24);
     }
 
     if (hasGoty) {
-      ctx.fillStyle = '#f4c639';
-      ctx.fillRect(3, 15, 22, 9);
-      ctx.fillStyle = '#111';
+      ctx.fillStyle = O;
+      ctx.fillRect(3, 16, 23, 10);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(4, 17, 21, 8);
+      ctx.fillStyle = '#1b1926';
       ctx.font = 'bold 6px monospace';
-      ctx.fillText('GOTY', 14, 22);
+      ctx.fillText('GOTY', 14.5, 23);
     }
 
-    // 5. Viền hộp đĩa/băng Pixel
-    ctx.strokeStyle = '#090b14';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, W - 2, H - 2);
+    // 5. Vệt ánh sáng bóng nhựa hộp đĩa + Viền hộp pixel 32-bit
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    for (let i = 0; i < 36; i++) {
+      ctx.fillRect(3 + i, 15 + Math.floor(i * 0.4), 3, 1);
+    }
+    // Gáy hộp bên trái
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(3, 2, 2, H - 4);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillRect(5, 2, 1, H - 4);
+
+    // Viền ngoài 2px sắc nét
+    ctx.fillStyle = O;
+    ctx.fillRect(0, 0, W, 2);
+    ctx.fillRect(0, H - 2, W, 2);
+    ctx.fillRect(0, 0, 2, H);
+    ctx.fillRect(W - 2, 0, 2, H);
 
     return c.toDataURL();
   }
@@ -142,100 +168,135 @@ export class BoxArtFactory {
     const t = (theme || '').toLowerCase();
 
     if (t.includes('cyberpunk') || t.includes('neon')) {
-      // Bầu trời tím-cyan + dãy cao ốc neon
-      ctx.fillStyle = '#1e1038';
+      ctx.fillStyle = '#1b0f36';
       ctx.fillRect(0, 0, W, H);
+      this._ditherBand(ctx, 28, W, '#3b155e');
+      ctx.fillStyle = '#3b155e';
+      ctx.fillRect(0, 30, W, 26);
+      // Mặt trời Synthwave kẻ sọc
       ctx.fillStyle = '#f43f5e';
-      ctx.fillRect(20, 20, 24, 24);
+      ctx.fillRect(20, 18, 24, 22);
       ctx.fillStyle = '#fb923c';
-      ctx.fillRect(22, 22, 20, 12);
-      // Cao ốc
-      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(22, 20, 20, 10);
+      ctx.fillStyle = '#1b0f36';
+      ctx.fillRect(20, 32, 24, 2);
+      ctx.fillRect(20, 36, 24, 2);
+      // Cao ốc neon
       [4, 14, 26, 38, 50].forEach((bx, i) => {
-        const bh = 22 + ((seed + i * 7) % 18);
-        ctx.fillRect(bx, 58 - bh, 10, bh);
-        ctx.fillStyle = i % 2 === 0 ? '#22d3ee' : '#f472b6';
-        ctx.fillRect(bx + 2, 60 - bh, 2, 3);
-        ctx.fillRect(bx + 6, 65 - bh, 2, 3);
+        const bh = 20 + ((seed + i * 7) % 18);
         ctx.fillStyle = '#0f172a';
+        ctx.fillRect(bx, 56 - bh, 10, bh);
+        ctx.fillStyle = i % 2 === 0 ? '#22d3ee' : '#f472b6';
+        ctx.fillRect(bx + 2, 58 - bh, 2, 3);
+        ctx.fillRect(bx + 6, 62 - bh, 2, 3);
       });
     } else if (t.includes('giả tưởng') || t.includes('đế chế') || t.includes('thần thoại')) {
-      // Bầu trời đêm + lâu đài & thanh kiếm sáng
       ctx.fillStyle = '#172554';
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(44, 18, 10, 10);
+      this._ditherBand(ctx, 32, W, '#1e3a8a');
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(0, 34, W, 24);
+      // Trăng vàng
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(45, 18, 10, 10);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(47, 20, 6, 6);
+      // Lâu đài đá có đổ bóng
       ctx.fillStyle = '#334155';
-      ctx.fillRect(14, 34, 36, 24);
-      ctx.fillRect(14, 28, 8, 8);
-      ctx.fillRect(28, 24, 8, 12);
-      ctx.fillRect(42, 28, 8, 8);
+      ctx.fillRect(14, 34, 36, 22);
+      ctx.fillRect(14, 27, 8, 8);
+      ctx.fillRect(28, 22, 8, 14);
+      ctx.fillRect(42, 27, 8, 8);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(14, 27, 2, 28);
+      ctx.fillRect(28, 22, 2, 30);
       // Kiếm ánh sáng trung tâm
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(31, 18, 2, 26);
-      ctx.fillStyle = '#f4c639';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(31, 17, 2, 26);
+      ctx.fillStyle = '#facc15';
       ctx.fillRect(26, 38, 12, 3);
     } else if (t.includes('vũ trụ')) {
-      // Không gian sao + hành tinh có vành đai
       ctx.fillStyle = '#090d1f';
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#ffffff';
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 22; i++) {
+        ctx.fillStyle = i % 3 === 0 ? '#7dd3fc' : '#ffffff';
         ctx.fillRect((seed * (i + 3) * 13) % W, 14 + ((seed * (i + 1) * 7) % 42), 1, 1);
       }
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(22, 22, 20, 20);
       ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(22, 24, 20, 20);
+      ctx.fillRect(24, 24, 14, 14);
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(26, 26, 6, 6);
       ctx.fillStyle = '#f472b6';
-      ctx.fillRect(14, 33, 36, 3);
+      ctx.fillRect(12, 32, 40, 3);
+      ctx.fillStyle = '#fbcfe8';
+      ctx.fillRect(16, 32, 32, 1);
     } else if (t.includes('nông trại') || t.includes('học đường')) {
-      // Trời xanh + đồi cỏ + nhà mái đỏ
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#fde047';
+      this._ditherBand(ctx, 28, W, '#7dd3fc');
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillRect(0, 30, W, 14);
+      ctx.fillStyle = '#fef08a';
       ctx.fillRect(46, 17, 10, 10);
       ctx.fillStyle = '#22c55e';
-      ctx.fillRect(0, 42, W, 42);
+      ctx.fillRect(0, 40, W, 44);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(0, 40, W, 4);
+      // Nhà mái đỏ 32-bit
+      ctx.fillStyle = O;
+      ctx.fillRect(17, 29, 24, 18);
       ctx.fillStyle = '#dc2626';
-      ctx.fillRect(18, 30, 22, 16);
+      ctx.fillRect(18, 30, 22, 6);
       ctx.fillStyle = '#fef3c7';
-      ctx.fillRect(26, 36, 6, 10);
+      ctx.fillRect(19, 36, 20, 10);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(26, 39, 6, 7);
     } else if (t.includes('thủy cung')) {
-      // Đại dương sâu + cá pixel & bong bóng
       ctx.fillStyle = '#0c4a6e';
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#0284c7';
-      ctx.fillRect(0, 13, W, 24);
+      ctx.fillRect(0, 13, W, 22);
+      this._ditherBand(ctx, 35, W, '#0c4a6e');
       ctx.fillStyle = '#fb923c';
-      ctx.fillRect(24, 30, 14, 8);
-      ctx.fillRect(38, 28, 5, 12);
-      ctx.fillStyle = '#fff';
+      ctx.fillRect(24, 29, 14, 9);
+      ctx.fillStyle = '#fdba74';
+      ctx.fillRect(26, 30, 10, 3);
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(38, 27, 5, 13);
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(27, 32, 2, 2);
       ctx.fillStyle = '#bae6fd';
       ctx.fillRect(18, 24, 2, 2);
       ctx.fillRect(16, 18, 3, 3);
     } else if (t.includes('hậu tận thế') || t.includes('võ hiệp') || t.includes('trinh thám')) {
-      // Hoàng hôn đỏ rực + bóng núi & mặt trăng máu
       ctx.fillStyle = '#450a0a';
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(18, 18, 28, 28);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(18, 17, 28, 28);
+      ctx.fillStyle = '#f87171';
+      ctx.fillRect(22, 20, 20, 10);
       ctx.fillStyle = '#18181b';
       ctx.fillRect(0, 44, W, 40);
-      ctx.fillRect(10, 32, 10, 14);
-      ctx.fillRect(46, 28, 8, 18);
+      ctx.fillRect(10, 31, 10, 15);
+      ctx.fillRect(46, 27, 8, 19);
     } else {
-      // Mặc định: Nền hình học Retro đa sắc theo seed
-      const hues = ['#1e3a8a', '#312e81', '#064e3b', '#701a75', '#7c2d12'];
+      const hues = ['#1d4ed8', '#4338ca', '#047857', '#a21caf', '#b45309'];
       ctx.fillStyle = hues[seed % hues.length];
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
       for (let i = 0; i < 6; i++) {
-        ctx.fillRect(i * 12, 14 + ((seed + i * 5) % 28), 8, 24);
+        ctx.fillRect(i * 11, 14 + ((seed + i * 5) % 24), 8, 26);
       }
-      ctx.fillStyle = '#f4c639';
-      ctx.fillRect(24, 24, 16, 16);
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(28, 28, 8, 8);
+      ctx.fillStyle = O;
+      ctx.fillRect(22, 23, 20, 20);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(24, 25, 16, 16);
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillRect(25, 26, 6, 6);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(28, 29, 8, 8);
     }
   }
 }

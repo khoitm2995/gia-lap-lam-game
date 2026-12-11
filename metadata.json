@@ -1,0 +1,8 @@
+{
+  "name": "Giả Lập Làm Game — Lịch Sử Ngành Game",
+  "description": "Trò chơi mô phỏng quản lý studio làm game xuyên suốt lịch sử ngành game từ năm 1977.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
