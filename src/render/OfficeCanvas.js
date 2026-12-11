@@ -206,13 +206,18 @@ export class OfficeCanvas {
     if (this.floaters.length > 36) this.floaters.splice(0, this.floaters.length - 36);
   }
 
-  // Hỗ trợ cả render(dt) và draw(dt) cho GameLoop
-  draw(dt = 0.016) {
+// Hỗ trợ đủ update(dt), draw(dt) và render(dt) cho GameLoop
+  update(dt = 0.016) {
+    this._pendingDt = Math.min(0.1, Number(dt) || 0.016);
+  }
+
+  draw(dt) {
     this.render(dt);
   }
 
-  render(dt = 0.016) {
-    const safeDt = Math.min(0.1, Number(dt) || 0.016);
+  render(dt) {
+    const safeDt = Math.min(0.1, Number(dt ?? this._pendingDt) || 0.016);
+    this._pendingDt = null;
     this.time += safeDt;
 
     const st = this.store.getState();
