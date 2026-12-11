@@ -1,5 +1,5 @@
-// src/render/StaffSpriteFactory.js (v3.3 — Nhân sự Chibi Pixel Art chuẩn Kairosoft + Dáng giơ tay Ăn mừng + Đồng bộ Portrait & Văn phòng)
-const OUTLINE = '#141622';
+// src/render/StaffSpriteFactory.js (v3.4 — Chibi Pixel Art thuần điểm ảnh cho Pixel Buffer 384x216 + Chân dung 48x48 đồng bộ)
+const O = '#181825'; // Viền tối pixel chuẩn Kairosoft
 
 const SKIN_TONES = [
   { base: '#fde68a', shade: '#f5cb78' },
@@ -9,20 +9,20 @@ const SKIN_TONES = [
 ];
 
 const HAIR_PALETTES = [
-  { base: '#1e293b', hi: '#334155' }, // Đen than
-  { base: '#5c3317', hi: '#7c4722' }, // Nâu hạt dẻ
-  { base: '#7c2d12', hi: '#9a3412' }, // Nâu đỏ
-  { base: '#b45309', hi: '#d97706' }, // Vàng nâu
-  { base: '#312e81', hi: '#4338ca' }, // Xanh đen anime
-  { base: '#be185d', hi: '#ec4899' }  // Hồng nổi (hay gặp ở Đồ họa)
+  { base: '#1e293b', hi: '#475569' }, // Đen than
+  { base: '#5c3317', hi: '#854d27' }, // Nâu hạt dẻ
+  { base: '#7c2d12', hi: '#b45309' }, // Nâu đỏ
+  { base: '#b45309', hi: '#f59e0b' }, // Vàng nâu
+  { base: '#312e81', hi: '#4f46e5' }, // Xanh đen anime
+  { base: '#be185d', hi: '#f472b6' }  // Hồng nổi (hay gặp ở Đồ họa)
 ];
 
 const DEPT_OUTFITS = {
-  engineering: { main: '#2563eb', shade: '#1d4ed8', trim: '#93c5fd', bg: '#dbeafe', acc: 'glasses_or_cap' },
-  art:         { main: '#db2777', shade: '#be185d', trim: '#fbcfe8', bg: '#fce7f3', acc: 'beret_or_band' },
-  design:      { main: '#d97706', shade: '#b45309', trim: '#fef08a', bg: '#fef3c7', acc: 'tie' },
-  audio:       { main: '#7c3aed', shade: '#6d28d9', trim: '#ddd6fe', bg: '#ede9fe', acc: 'headphones' },
-  qa:          { main: '#16a34a', shade: '#15803d', trim: '#bbf7d0', bg: '#dcfce7', acc: 'visor' }
+  engineering: { main: '#2563eb', shade: '#1d4ed8', trim: '#93c5fd', bg: '#dbeafe', chair: '#1d4ed8', acc: 'glasses_or_cap' },
+  art:         { main: '#db2777', shade: '#be185d', trim: '#fbcfe8', bg: '#fce7f3', chair: '#be185d', acc: 'beret_or_band' },
+  design:      { main: '#d97706', shade: '#b45309', trim: '#fef08a', bg: '#fef3c7', chair: '#b45309', acc: 'tie' },
+  audio:       { main: '#7c3aed', shade: '#6d28d9', trim: '#ddd6fe', bg: '#ede9fe', chair: '#6d28d9', acc: 'headphones' },
+  qa:          { main: '#16a34a', shade: '#15803d', trim: '#bbf7d0', bg: '#dcfce7', chair: '#15803d', acc: 'visor' }
 };
 
 export class StaffSpriteFactory {
@@ -54,10 +54,20 @@ export class StaffSpriteFactory {
     return { seed, skin, hair, outfit, altAcc, isFemale, isLegendary };
   }
 
+  // Vẽ hình chữ nhật có viền 1px thuần pixel (không bị mờ răng cưa)
+  _pxBox(ctx, x, y, w, h, fill, border = O) {
+    ctx.fillStyle = border;
+    ctx.fillRect(x, y, w, h);
+    if (w > 2 && h > 2) {
+      ctx.fillStyle = fill;
+      ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+    }
+  }
+
   // ================= 1. ẢNH CHÂN DUNG (PORTRAIT 48x48) =================
   getPortraitDataURL(emp, mood = 'idle', isVR = false) {
     if (!emp) return '';
-    const key = `${emp.id || emp.name}|${emp.department}|${emp.gender}|${emp.isLegendary ? 1 : 0}|${mood}|${isVR ? 1 : 0}`;
+    const key = `v34|${emp.id || emp.name}|${emp.department}|${emp.gender}|${emp.isLegendary ? 1 : 0}|${mood}|${isVR ? 1 : 0}`;
     if (this.portraitCache.has(key)) return this.portraitCache.get(key);
 
     const W = 48;
@@ -70,29 +80,26 @@ export class StaffSpriteFactory {
 
     const p = this._getProfile(emp);
 
-    // Nền chân dung theo phòng ban (Huyền thoại có nền vàng kim)
+    // Nền chân dung theo phòng ban (Huyền thoại nền vàng kim)
     ctx.fillStyle = p.isLegendary ? '#fef3c7' : p.outfit.bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Họa tiết sọc chéo nhẹ phía sau
-    ctx.fillStyle = p.isLegendary ? 'rgba(245, 158, 11, 0.16)' : 'rgba(15, 23, 42, 0.05)';
+    // Sọc chéo nhẹ kiểu Kairosoft
+    ctx.fillStyle = p.isLegendary ? 'rgba(245, 158, 11, 0.18)' : 'rgba(15, 23, 42, 0.05)';
     for (let i = -H; i < W; i += 8) {
       ctx.fillRect(i, 0, 3, H);
     }
 
-    // Thân áo & vai (y: 30..47)
+    // Thân áo & vai
     const shirtMain = p.isLegendary ? '#f59e0b' : p.outfit.main;
     const shirtShade = p.isLegendary ? '#b45309' : p.outfit.shade;
 
-    ctx.fillStyle = OUTLINE;
-    ctx.fillRect(11, 31, 26, 17);
-    ctx.fillStyle = shirtMain;
-    ctx.fillRect(12, 32, 24, 16);
+    this._pxBox(ctx, 11, 31, 26, 17, shirtMain);
     ctx.fillStyle = shirtShade;
-    ctx.fillRect(12, 32, 4, 16);
-    ctx.fillRect(32, 32, 4, 16);
+    ctx.fillRect(12, 32, 4, 15);
+    ctx.fillRect(32, 32, 4, 15);
 
-    // Cổ áo sơ mi / cà vạt / dây hoodie
+    // Cổ áo / cà vạt / dây hoodie
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(20, 32, 8, 5);
     if (p.outfit.acc === 'tie') {
@@ -108,57 +115,41 @@ export class StaffSpriteFactory {
       ctx.fillRect(22, 36, 4, 4);
     }
 
-    // Tóc dài phía sau cho nhân viên Nữ
+    // Tóc dài phía sau cho Nữ
     if (p.isFemale) {
-      ctx.fillStyle = OUTLINE;
-      ctx.fillRect(10, 14, 28, 22);
-      ctx.fillStyle = p.hair.base;
-      ctx.fillRect(11, 15, 26, 20);
+      this._pxBox(ctx, 10, 14, 28, 22, p.hair.base);
     }
 
     // Cổ
     ctx.fillStyle = p.skin.shade;
     ctx.fillRect(21, 29, 6, 4);
 
-    // Đầu Chibi (x: 13..35, y: 10..30)
-    ctx.fillStyle = OUTLINE;
-    ctx.fillRect(13, 10, 22, 20);
-    ctx.fillStyle = p.skin.base;
-    ctx.fillRect(14, 11, 20, 18);
-    // Đổ bóng cằm & má
+    // Đầu Chibi
+    this._pxBox(ctx, 13, 10, 22, 20, p.skin.base);
     ctx.fillStyle = p.skin.shade;
     ctx.fillRect(14, 26, 20, 3);
-    // Má hồng nhẹ
+    // Má hồng
     ctx.fillStyle = 'rgba(244, 114, 182, 0.45)';
     ctx.fillRect(15, 22, 3, 2);
     ctx.fillRect(30, 22, 3, 2);
 
-    // Mái tóc phía trên
-    ctx.fillStyle = OUTLINE;
-    ctx.fillRect(12, 7, 24, 9);
-    ctx.fillStyle = p.hair.base;
-    ctx.fillRect(13, 8, 22, 7);
+    // Mái tóc
+    this._pxBox(ctx, 12, 7, 24, 9, p.hair.base);
     ctx.fillStyle = p.hair.hi;
     ctx.fillRect(15, 9, 14, 3);
-    // Tóc mai hai bên
     ctx.fillStyle = p.hair.base;
     ctx.fillRect(13, 14, 3, p.isFemale ? 12 : 6);
     ctx.fillRect(32, 14, 3, p.isFemale ? 12 : 6);
 
     // Mắt & Biểu cảm
     if (isVR) {
-      // Kính VR ôm ngang mắt
-      ctx.fillStyle = OUTLINE;
-      ctx.fillRect(13, 17, 22, 8);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(14, 18, 20, 6);
+      this._pxBox(ctx, 13, 17, 22, 8, '#334155');
       ctx.fillStyle = '#22d3ee';
       ctx.fillRect(16, 19, 16, 4);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(18, 20, 4, 2);
     } else if (mood === 'tired') {
-      // Mắt nhắm mệt mỏi + giọt mồ hôi xanh
-      ctx.fillStyle = OUTLINE;
+      ctx.fillStyle = O;
       ctx.fillRect(17, 20, 4, 2);
       ctx.fillRect(27, 20, 4, 2);
       ctx.fillRect(22, 25, 4, 1);
@@ -167,35 +158,33 @@ export class StaffSpriteFactory {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(33, 16, 1, 1);
     } else {
-      // Mắt 2 điểm sáng chuẩn Kairosoft
-      ctx.fillStyle = OUTLINE;
+      ctx.fillStyle = O;
       ctx.fillRect(18, 19, 3, 4);
       ctx.fillRect(27, 19, 3, 4);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(18, 19, 1, 1);
       ctx.fillRect(27, 19, 1, 1);
-      // Miệng cười nhẹ
       ctx.fillStyle = '#b45309';
       ctx.fillRect(22, 25, 4, 1);
     }
 
-    // Phụ kiện đặc trưng theo phòng ban
+    // Phụ kiện theo phòng ban
     this._drawPortraitAccessory(ctx, p, isVR);
 
-    // Ngôi sao Huyền thoại góc trên phải
+    // Ngôi sao Huyền thoại
     if (p.isLegendary) {
-      ctx.fillStyle = OUTLINE;
-      ctx.fillRect(37, 3, 8, 8);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(38, 4, 6, 6);
+      this._pxBox(ctx, 37, 3, 8, 8, '#facc15');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(39, 5, 2, 2);
     }
 
-    // Khung viền chân dung
-    ctx.strokeStyle = p.isLegendary ? '#f59e0b' : '#475569';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, W - 2, H - 2);
+    // Khung viền chân dung 2px thuần pixel
+    const borderCol = p.isLegendary ? '#f59e0b' : '#475569';
+    ctx.fillStyle = borderCol;
+    ctx.fillRect(0, 0, W, 2);
+    ctx.fillRect(0, H - 2, W, 2);
+    ctx.fillRect(0, 0, 2, H);
+    ctx.fillRect(W - 2, 0, 2, H);
 
     const url = c.toDataURL();
     this.portraitCache.set(key, url);
@@ -206,61 +195,43 @@ export class StaffSpriteFactory {
     const acc = p.outfit.acc;
     if (acc === 'glasses_or_cap') {
       if (p.altAcc && !isVR) {
-        // Kính cận
-        ctx.strokeStyle = OUTLINE;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(16.5, 18.5, 6, 5);
-        ctx.strokeRect(25.5, 18.5, 6, 5);
-        ctx.fillStyle = OUTLINE;
+        ctx.fillStyle = O;
+        ctx.fillRect(16, 18, 7, 1); ctx.fillRect(16, 23, 7, 1);
+        ctx.fillRect(16, 18, 1, 6); ctx.fillRect(22, 18, 1, 6);
+        ctx.fillRect(25, 18, 7, 1); ctx.fillRect(25, 23, 7, 1);
+        ctx.fillRect(25, 18, 1, 6); ctx.fillRect(31, 18, 1, 6);
         ctx.fillRect(23, 20, 2, 1);
       } else {
-        // Mũ lưỡi trai xanh
-        ctx.fillStyle = OUTLINE;
-        ctx.fillRect(11, 5, 26, 7);
-        ctx.fillStyle = '#0284c7';
-        ctx.fillRect(12, 6, 22, 5);
+        this._pxBox(ctx, 11, 5, 26, 7, '#0284c7');
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(12, 10, 26, 2);
       }
     } else if (acc === 'beret_or_band') {
       if (p.altAcc) {
-        // Mũ họa sĩ Beret
-        ctx.fillStyle = OUTLINE;
-        ctx.fillRect(11, 4, 25, 7);
-        ctx.fillStyle = '#ec4899';
-        ctx.fillRect(12, 5, 23, 5);
+        this._pxBox(ctx, 11, 4, 25, 7, '#ec4899');
         ctx.fillStyle = '#fbcfe8';
         ctx.fillRect(22, 3, 3, 2);
       } else {
-        // Băng đô thời trang
         ctx.fillStyle = '#f43f5e';
         ctx.fillRect(13, 10, 22, 3);
         ctx.fillStyle = '#fef08a';
         ctx.fillRect(29, 9, 4, 4);
       }
     } else if (acc === 'headphones') {
-      // Tai nghe chụp tai lớn
-      ctx.fillStyle = OUTLINE;
-      ctx.fillRect(10, 16, 4, 10);
-      ctx.fillRect(34, 16, 4, 10);
+      this._pxBox(ctx, 10, 16, 4, 10, '#a855f7');
+      this._pxBox(ctx, 34, 16, 4, 10, '#a855f7');
+      ctx.fillStyle = O;
       ctx.fillRect(12, 5, 24, 3);
-      ctx.fillStyle = '#a855f7';
-      ctx.fillRect(11, 17, 2, 8);
-      ctx.fillRect(35, 17, 2, 8);
       ctx.fillStyle = '#e9d5ff';
       ctx.fillRect(14, 6, 20, 1);
     } else if (acc === 'visor') {
-      // Mũ kết QA xanh lá
-      ctx.fillStyle = OUTLINE;
-      ctx.fillRect(11, 6, 26, 6);
-      ctx.fillStyle = '#16a34a';
-      ctx.fillRect(12, 7, 22, 4);
+      this._pxBox(ctx, 11, 6, 26, 6, '#16a34a');
       ctx.fillStyle = '#86efac';
       ctx.fillRect(10, 10, 24, 2);
     }
   }
 
-  // ================= 2. NHÂN VIÊN NGỒI LÀM VIỆC TRÊN CANVAS =================
+  // ================= 2. NHÂN VIÊN CHIBI NGỒI LÀM VIỆC (PIXEL BUFFER 384x216) =================
   drawSeatedStaff(ctx, emp, x, y, opts = {}) {
     const { isWorking = false, isVR = false, isCelebrating = false, time = 0 } = opts;
     const p = this._getProfile(emp);
@@ -268,103 +239,91 @@ export class StaffSpriteFactory {
     const shirtMain = p.isLegendary ? '#f59e0b' : p.outfit.main;
     const shirtShade = p.isLegendary ? '#b45309' : p.outfit.shade;
 
-    // 1. Tựa ghế xoay phía sau
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(x - 4, y - 5, 11, 11);
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x - 4.5, y - 5.5, 12, 12);
+    const px = Math.round(x);
+    const py = Math.round(y);
 
-    // 2. Chân & Thân áo Chibi
+    // 1. Ghế xoay có bánh xe phía sau lưng
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+    ctx.fillRect(px - 4, py + 4, 10, 2);
+    ctx.fillStyle = O;
+    ctx.fillRect(px, py + 1, 2, 4);
+    ctx.fillRect(px - 3, py + 4, 8, 2);
+    // Tựa lưng ghế màu theo phòng ban
+    this._pxBox(ctx, px + 1, py - 9, 6, 11, p.outfit.chair);
+
+    // 2. Chân & Thân áo Chibi gọn (10x9)
     ctx.fillStyle = '#1e293b';
-    ctx.fillRect(x - 7, y + 2, 8, 4);
-    ctx.fillStyle = shirtMain;
-    ctx.fillRect(x - 6, y - 10, 12, 12);
+    ctx.fillRect(px - 6, py, 7, 3);
+    this._pxBox(ctx, px - 5, py - 9, 10, 10, shirtMain);
     ctx.fillStyle = shirtShade;
-    ctx.fillRect(x + 2, y - 10, 4, 12);
-    ctx.strokeRect(x - 6.5, y - 10.5, 13, 13);
+    ctx.fillRect(px + 1, py - 8, 3, 8);
 
-    // Cà vạt / chi tiết áo
+    // Cổ áo / cà vạt
     if (p.outfit.acc === 'tie') {
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x - 5, y - 10, 4, 4);
+      ctx.fillRect(px - 4, py - 8, 3, 3);
       ctx.fillStyle = '#dc2626';
-      ctx.fillRect(x - 4, y - 8, 2, 5);
+      ctx.fillRect(px - 3, py - 7, 1, 5);
     }
 
-    // 3. Tay: Giơ hai tay ăn mừng khi thắng giải/điểm cao, hoặc gõ phím nhấp nhô
+    // 3. Tay: Giơ 2 tay ăn mừng hoặc gõ phím nhấp nhô
     if (isCelebrating) {
-      const wave = Math.round(Math.sin(time * 16 + p.seed) * 1.5);
-      ctx.fillStyle = p.skin.base;
-      ctx.fillRect(x - 10, y - 19 + wave, 4, 9);
-      ctx.strokeRect(x - 10.5, y - 19.5 + wave, 5, 10);
-      ctx.fillRect(x + 6, y - 19 - wave, 4, 9);
-      ctx.strokeRect(x + 5.5, y - 19.5 - wave, 5, 10);
+      const wave = Math.round(Math.sin(time * 16 + p.seed));
+      this._pxBox(ctx, px - 8, py - 16 + wave, 4, 8, p.skin.base);
+      this._pxBox(ctx, px + 4, py - 16 - wave, 4, 8, p.skin.base);
     } else {
       const armShift = isWorking && !emp.training && !isTired
         ? (Math.floor(time * 12 + p.seed) % 2)
         : 0;
-      ctx.fillStyle = p.skin.base;
-      ctx.fillRect(x - 10, y - 6 + armShift, 5, 3);
-      ctx.strokeRect(x - 10.5, y - 6.5 + armShift, 6, 4);
+      this._pxBox(ctx, px - 9, py - 6 + armShift, 5, 3, p.skin.base);
     }
 
-    // 4. Đầu Chibi
-    ctx.fillStyle = p.skin.base;
-    ctx.fillRect(x - 6, y - 22, 12, 12);
+    // 4. Đầu Chibi tròn trịa (11x10)
+    this._pxBox(ctx, px - 5, py - 19, 11, 11, p.skin.base);
     ctx.fillStyle = p.skin.shade;
-    ctx.fillRect(x - 6, y - 12, 12, 2);
-    ctx.strokeRect(x - 6.5, y - 22.5, 13, 13);
+    ctx.fillRect(px - 4, py - 10, 9, 1);
 
-    // 5. Tóc (Nữ có tóc dài sau gáy)
-    ctx.fillStyle = p.hair.base;
-    ctx.fillRect(x - 7, y - 24, 14, 5);
+    // 5. Tóc 2 tông màu (Nữ có đuôi tóc dài sau gáy)
+    this._pxBox(ctx, px - 6, py - 21, 13, 5, p.hair.base);
     ctx.fillStyle = p.hair.hi;
-    ctx.fillRect(x - 5, y - 23, 8, 2);
+    ctx.fillRect(px - 4, py - 20, 7, 2);
     if (p.isFemale) {
-      ctx.fillStyle = p.hair.base;
-      ctx.fillRect(x + 4, y - 20, 4, 11);
-      ctx.strokeRect(x + 3.5, y - 20.5, 5, 12);
+      this._pxBox(ctx, px + 3, py - 17, 4, 9, p.hair.base);
     }
-    ctx.strokeRect(x - 7.5, y - 24.5, 15, 6);
 
-    // 6. Mắt / Kính VR
+    // 6. Mắt / Kính VR / Giọt mồ hôi
     if (isVR) {
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(x - 7, y - 18, 9, 5);
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillRect(x - 6, y - 17, 6, 3);
+      this._pxBox(ctx, px - 6, py - 16, 8, 4, '#22d3ee');
     } else if (isTired && !isCelebrating) {
-      ctx.fillStyle = OUTLINE;
-      ctx.fillRect(x - 5, y - 16, 3, 1);
-      ctx.fillRect(x - 1, y - 16, 2, 1);
+      ctx.fillStyle = O;
+      ctx.fillRect(px - 4, py - 14, 2, 1);
+      ctx.fillRect(px - 1, py - 14, 2, 1);
       ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(x + 4, y - 20, 2, 3);
+      ctx.fillRect(px + 3, py - 17, 2, 3);
     } else {
-      ctx.fillStyle = OUTLINE;
-      ctx.fillRect(x - 4, y - 17, 2, 3);
-      ctx.fillRect(x - 1, y - 17, 2, 3);
+      ctx.fillStyle = O;
+      ctx.fillRect(px - 4, py - 15, 2, 2);
+      ctx.fillRect(px - 1, py - 15, 2, 2);
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.55)';
+      ctx.fillRect(px - 4, py - 12, 1, 1);
+      ctx.fillRect(px + 1, py - 12, 1, 1);
     }
 
-    // 7. Phụ kiện nhỏ trên đầu/tai theo phòng ban
+    // 7. Phụ kiện đặc trưng trên đầu/tai
     if (p.outfit.acc === 'headphones') {
-      ctx.fillStyle = '#a855f7';
-      ctx.fillRect(x + 1, y - 20, 4, 6);
-      ctx.strokeRect(x + 0.5, y - 20.5, 5, 7);
+      this._pxBox(ctx, px + 1, py - 17, 4, 5, '#a855f7');
     } else if (p.outfit.acc === 'beret_or_band' && p.altAcc) {
-      ctx.fillStyle = '#ec4899';
-      ctx.fillRect(x - 7, y - 26, 13, 3);
-      ctx.strokeRect(x - 7.5, y - 26.5, 14, 4);
+      this._pxBox(ctx, px - 6, py - 23, 12, 3, '#ec4899');
     } else if (p.outfit.acc === 'visor' || (p.outfit.acc === 'glasses_or_cap' && !p.altAcc)) {
+      ctx.fillStyle = O;
+      ctx.fillRect(px - 8, py - 21, 13, 3);
       ctx.fillStyle = p.outfit.main;
-      ctx.fillRect(x - 9, y - 24, 14, 3);
+      ctx.fillRect(px - 7, py - 20, 11, 2);
     }
 
-    // 8. Chấm sao vàng cho Huyền thoại
+    // 8. Chấm sao vàng trên đầu cho Nhân sự Huyền thoại
     if (p.isLegendary) {
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(x - 2, y - 28, 4, 4);
-      ctx.strokeRect(x - 2.5, y - 28.5, 5, 5);
+      this._pxBox(ctx, px - 2, py - 25, 4, 4, '#facc15');
     }
   }
 }
