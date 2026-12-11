@@ -557,7 +557,7 @@ export class StaffSpriteFactory {
   drawSeatedStaff(ctx, emp, x, y, opts = {}) {
     const { isVR = false, isCelebrating = false, skipArms = false } = opts;
     const p = this._getProfile(emp);
-    const isTired = (emp.stamina || 100) < 30;
+    const isTired = (emp.stamina || 100) < 30 || (Number(emp.stress) || 0) >= 65;
     const mood = isCelebrating ? 'happy' : (isTired ? 'tired' : 'normal');
     const base = this._getSeatedBase(emp, p, mood, isVR);
 
@@ -574,7 +574,7 @@ export class StaffSpriteFactory {
   drawStaffArms(ctx, emp, x, y, opts = {}) {
     const { isWorking = false, isCelebrating = false, time = 0 } = opts;
     const p = this._getProfile(emp);
-    const isTired = (emp.stamina || 100) < 30;
+    const isTired = (emp.stamina || 100) < 30 || (Number(emp.stress) || 0) >= 85;
     const px = Math.round(x);
     const py = Math.round(y);
 

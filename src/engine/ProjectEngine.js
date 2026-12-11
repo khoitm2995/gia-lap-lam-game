@@ -938,6 +938,12 @@ export class ProjectEngine {
     const kAnxiety = Math.max(0.55, 1 - anx * 0.0045);
     const bugAnxietyMult = 1 + anx * 0.008;
 
+    const activeAll = state.staff.filter(s => !s.training);
+    const avgStress = activeAll.length
+      ? activeAll.reduce((sum, s) => sum + (Number(s.stress) || 0), 0) / activeAll.length
+      : 0;
+    const bugStressMult = avgStress >= 85 ? 1.45 : avgStress >= 65 ? 1.25 : avgStress >= 35 ? 1.10 : 1.0;
+
     let weeklyCode = 0;
     let optSum = 0;
     let engCount = 0;
@@ -948,8 +954,11 @@ export class ProjectEngine {
       const traits = emp.traits || [];
       const has = (id) => traits.includes(id);
 
+      const empStress = Math.max(0, Math.min(100, Number(emp.stress) || 0));
+      const kStress = empStress < 35 ? 1.0 : empStress < 65 ? (1 - (empStress - 35) * 0.005) : empStress < 85 ? (0.85 - (empStress - 65) * 0.01) : 0.55;
       const kMorale = 0.60 + 0.006 * emp.morale;
       const kStamina = emp.stamina >= 30 ? 1.0 : 0.55;
+      const kWorkHealth = kStamina * kStress;
       const qualified = this._isStaffQualified(emp, primaryPlat);
       const staminaDrainMult = has('iron_stamina') ? 0.5 : 1.0;
       const specCertMult = this._getSpecialtyCertMult(emp);
@@ -966,25 +975,25 @@ export class ProjectEngine {
 
       if (proj.isPolishMode) {
         if (emp.department === 'qa') {
-          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 4.5) * kStamina * qaFixMult * kAnxiety));
+          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 4.5) * kWorkHealth * qaFixMult * kAnxiety));
           if (proj.bugs > 0) {
             proj.bugs = Math.max(0, proj.bugs - fixed);
             this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
           }
         } else if (emp.department === 'engineering') {
-          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.opt) / 6) * kStamina * qaFixMult * kAnxiety));
+          const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.opt) / 6) * kWorkHealth * qaFixMult * kAnxiety));
           if (proj.bugs > 0) {
             proj.bugs = Math.max(0, proj.bugs - fixed);
             this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
           } else {
-            const polishCode = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats.code) * 0.35 * kMorale * codeMult * kAnxiety));
+            const polishCode = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats.code) * 0.35 * kMorale * kStress * codeMult * kAnxiety));
             proj.points.code += polishCode;
             this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'code', amount: polishCode });
           }
         } else {
           const pillar = emp.department;
           const pMult = pillar === 'art' ? artMult : pillar === 'design' ? designMult : pillar === 'audio' ? audioMult : fastLearnBoost;
-          const bonus = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats[pillar]) * 0.4 * kMorale * kStamina * pMult * kAnxiety));
+          const bonus = Math.max(1, Math.round(this._getSkillOutput(emp, emp.stats[pillar]) * 0.4 * kMorale * kWorkHealth * pMult * kAnxiety));
           proj.points[pillar] += bonus;
           this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: pillar, amount: bonus });
         }
@@ -998,21 +1007,21 @@ export class ProjectEngine {
 
       if (emp.department === 'engineering') {
         pillar = 'code';
-        delta = this._getSkillOutput(emp, emp.stats.code) * kMorale * kStamina * kTech * codeMult * kAnxiety;
+        delta = this._getSkillOutput(emp, emp.stats.code) * kMorale * kWorkHealth * kTech * codeMult * kAnxiety;
         weeklyCode += delta;
         optSum += emp.stats.opt;
         engCount++;
       } else if (emp.department === 'art') {
         pillar = 'art';
-        delta = this._getSkillOutput(emp, emp.stats.art) * kMorale * kStamina * kTech * artMult * kAnxiety;
+        delta = this._getSkillOutput(emp, emp.stats.art) * kMorale * kWorkHealth * kTech * artMult * kAnxiety;
       } else if (emp.department === 'design') {
         pillar = 'design';
-        delta = this._getSkillOutput(emp, emp.stats.design) * kMorale * kStamina * designMult * kAnxiety;
+        delta = this._getSkillOutput(emp, emp.stats.design) * kMorale * kWorkHealth * designMult * kAnxiety;
       } else if (emp.department === 'audio') {
         pillar = 'audio';
-        delta = this._getSkillOutput(emp, emp.stats.audio) * kMorale * kStamina * audioMult * kAnxiety;
+        delta = this._getSkillOutput(emp, emp.stats.audio) * kMorale * kWorkHealth * audioMult * kAnxiety;
       } else if (emp.department === 'qa') {
-        const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 6) * kStamina * qaFixMult * kAnxiety));
+        const fixed = Math.max(1, Math.round((this._getSkillOutput(emp, emp.stats.qa) / 6) * kWorkHealth * qaFixMult * kAnxiety));
         if (proj.bugs > 0) {
           proj.bugs = Math.max(0, proj.bugs - fixed);
           this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: 'bug_fix', amount: fixed });
@@ -1026,10 +1035,10 @@ export class ProjectEngine {
         proj.points[pillar] += val;
 
         if (emp.stats.design > 24 && pillar !== 'design') {
-          proj.points.design += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.design) * 0.14 * kMorale * designMult * kAnxiety));
+          proj.points.design += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.design) * 0.14 * kMorale * kStress * designMult * kAnxiety));
         }
         if (emp.stats.audio > 18 && pillar !== 'audio') {
-          proj.points.audio += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.audio) * 0.12 * kMorale * audioMult * kAnxiety));
+          proj.points.audio += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.audio) * 0.12 * kMorale * kStress * audioMult * kAnxiety));
         }
         emp.stamina = Math.max(10, emp.stamina - Math.max(1, Math.round(3 * staminaDrainMult)));
         this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: pillar, amount: val });
@@ -1041,7 +1050,7 @@ export class ProjectEngine {
       const avgOpt = engCount > 0 ? optSum / engCount : 25;
       const cleanCoderBonus = this._getCleanCoderMult(activeWorkers);
       const optMasterBonus = (primaryPlat.dev_difficulty >= 1.3 && activeWorkers.some(s => (s.traits || []).includes('opt_master'))) ? 0.80 : 1.0;
-      const rawBugs = (weeklyCode / 8.5 + 0.35) * (1.35 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus * optMasterBonus * (modeObj.bug_mult || 1.0) * bugAnxietyMult;
+      const rawBugs = (weeklyCode / 8.5 + 0.35) * (1.35 - avgOpt / 120) * primaryPlat.dev_difficulty * cleanCoderBonus * optMasterBonus * (modeObj.bug_mult || 1.0) * bugAnxietyMult * bugStressMult;
       proj.bugAccumulator = (proj.bugAccumulator || 0) + Math.max(0, rawBugs);
       const newBugs = Math.floor(proj.bugAccumulator);
       if (newBugs > 0) {

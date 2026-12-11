@@ -1,7 +1,7 @@
 // src/core/Core.js (v2.9.5 — Lưu ngầm silent + Tự động Migrate Save cũ + 1x = 7s/tuần)
 const SAVE_KEY = 'game_dev_sim_vn_save_v2';
 export const WEEK_DURATION_MS = 7000; // 7 giây ngoài đời = 1 tuần ở tốc độ 1x
-export const SCHEMA_VERSION = 295;
+export const SCHEMA_VERSION = 300;
 
 export class EventBus {
   constructor() {
@@ -80,6 +80,8 @@ export class Store {
       },
       morale: s.morale ?? 80,
       stamina: s.stamina ?? 100,
+      stress: Math.max(0, Math.min(100, Number(s.stress) || 0)),
+      consecutiveWorkWeeks: Math.max(0, Number(s.consecutiveWorkWeeks) || 0),
       traits: Array.isArray(s.traits) ? s.traits : [],
       certifiedTechs: Array.isArray(s.certifiedTechs) ? s.certifiedTechs : [],
       yearsAtCompany: s.yearsAtCompany || 0,
@@ -108,7 +110,14 @@ export class Store {
         ownedDevKits: Array.isArray(saved.studio?.ownedDevKits) ? saved.studio.ownedDevKits : base.studio.ownedDevKits,
         discoveredCombos: { ...(saved.studio?.discoveredCombos || {}) },
         anxiety: Number(saved.studio?.anxiety) || 0,
-        recentPitchIds: Array.isArray(saved.studio?.recentPitchIds) ? saved.studio.recentPitchIds : []
+        recentPitchIds: Array.isArray(saved.studio?.recentPitchIds) ? saved.studio.recentPitchIds : [],
+        teamBuilding: {
+          lastWeek: typeof saved.studio?.teamBuilding?.lastWeek === 'number' ? saved.studio.teamBuilding.lastWeek : -999,
+          lastYear: Number(saved.studio?.teamBuilding?.lastYear) || 0,
+          outingsThisYear: Number(saved.studio?.teamBuilding?.outingsThisYear) || 0,
+          totalOutings: Number(saved.studio?.teamBuilding?.totalOutings) || 0,
+          history: Array.isArray(saved.studio?.teamBuilding?.history) ? saved.studio.teamBuilding.history : []
+        }
       },
       finance: {
         ...base.finance,
@@ -213,7 +222,14 @@ export function createInitialState(difficulty = 'normal', dataPack) {
       ownedDevKits: ['atari_2600'],
       discoveredCombos: {},
       anxiety: 0,
-      recentPitchIds: []
+      recentPitchIds: [],
+      teamBuilding: {
+        lastWeek: -999,
+        lastYear: 0,
+        outingsThisYear: 0,
+        totalOutings: 0,
+        history: []
+      }
     },
     finance: {
       cash: startCash,
@@ -234,6 +250,8 @@ export function createInitialState(difficulty = 'normal', dataPack) {
         stats: { code: 36, opt: 34, art: 14, design: 22, audio: 12, qa: 18 },
         morale: 88,
         stamina: 100,
+        stress: 0,
+        consecutiveWorkWeeks: 0,
         traits: [],
         certifiedTechs: ['code_asm_6502'],
         yearsAtCompany: 0,
@@ -254,6 +272,8 @@ export function createInitialState(difficulty = 'normal', dataPack) {
         stats: { code: 12, opt: 12, art: 36, design: 24, audio: 16, qa: 14 },
         morale: 88,
         stamina: 100,
+        stress: 0,
+        consecutiveWorkWeeks: 0,
         traits: [],
         certifiedTechs: ['gfx_2bit_vector'],
         yearsAtCompany: 0,

@@ -56,6 +56,7 @@ const FLOOR_THEMES = {
 
 const SPEECH_WORK = ['Tuyệt vời!', 'Đột phá!', 'Cháy quá!', 'Code mượt!', 'Sạch Bug!', 'Ý tưởng hay!'];
 const SPEECH_TIRED = ['Buồn ngủ...', 'Cần cà phê!', 'Mỏi tay quá'];
+const SPEECH_STRESSED = ['Căng não quá sếp ơi!', 'Ước gì được đi biển...', 'Làm liên tục mệt quá!', 'Cho team đi xả stress đi sếp!'];
 
 // Tọa độ lưới (gx, gy) trên sàn 11x10 cho 15 bàn / tầng (5 cụm × 3 bàn ấm cúng chuẩn Kairosoft)
 const CLUSTER_DESK_COORDS = [
@@ -632,8 +633,9 @@ export class OfficeCanvas {
       return;
     }
 
-    // 1. Hiệu ứng Bốc lửa Pixel 4 khung hình bao quanh ghế & nhân viên
-    const isOnFire = isWorking && !emp.training && ((emp.morale || 0) >= 85 || emp.isLegendary);
+    // 1. Hiệu ứng Bốc lửa Pixel 4 khung hình bao quanh ghế & nhân viên (không bốc lửa khi đang quá stress)
+    const empStress = Number(emp.stress) || 0;
+    const isOnFire = isWorking && !emp.training && empStress < 65 && ((emp.morale || 0) >= 85 || emp.isLegendary);
     if (isOnFire) {
       const fireFrame = Math.floor(this.time * 11 + coord.gx);
       const fireSprite = this.furniture.getFireSprite(fireFrame);
@@ -660,9 +662,13 @@ export class OfficeCanvas {
     // 5. Vẽ Màn hình ở góc dưới-phải mặt bàn (quay mặt về phía nhân viên)
     ctx.drawImage(monitorSprite, Math.round(p.x - 28), Math.round(p.y - 28));
 
-    // 6. Lưu nhãn HỌC / MỆT để vẽ siêu rõ ở lớp Hi-Res 960x540
+    // 6. Lưu nhãn HỌC / KIỆT SỨC / STRESS / MỆT để vẽ siêu rõ ở lớp Hi-Res 960x540
     if (emp.training) {
       statusTags.push({ x: chairX * SCALE, y: (chairY - 38) * SCALE, text: 'HỌC', bg: '#0284c7' });
+    } else if (empStress >= 85) {
+      statusTags.push({ x: chairX * SCALE, y: (chairY - 38) * SCALE, text: 'KIỆT SỨC', bg: '#b91c1c' });
+    } else if (empStress >= 65) {
+      statusTags.push({ x: chairX * SCALE, y: (chairY - 38) * SCALE, text: 'STRESS', bg: '#ea580c' });
     } else if ((emp.stamina || 100) < 30) {
       statusTags.push({ x: chairX * SCALE, y: (chairY - 38) * SCALE, text: 'MỆT', bg: '#dc2626' });
     }
@@ -787,7 +793,9 @@ export class OfficeCanvas {
       });
       if (floorStaff.length) {
         const emp = floorStaff[Math.floor(Math.random() * floorStaff.length)];
-        const pool = (emp.stamina || 100) < 30 ? SPEECH_TIRED : SPEECH_WORK;
+        const pool = (Number(emp.stress) || 0) >= 65
+          ? SPEECH_STRESSED
+          : ((emp.stamina || 100) < 30 ? SPEECH_TIRED : SPEECH_WORK);
         this.bubbles.set(emp.id, {
           text: pool[Math.floor(Math.random() * pool.length)],
           life: 2.5

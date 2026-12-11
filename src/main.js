@@ -329,10 +329,18 @@ function showStaffDetailModal(empId) {
           </div>
         </div>
 
-        <div style="display:flex;gap:12px;margin:8px 0;padding:8px 10px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
-          <div>⚡ Thể lực: <b style="color:${s.stamina < 30 ? 'var(--red)' : 'var(--green)'}">${s.stamina}%</b></div>
-          <div>😊 Hài lòng: <b style="color:${s.morale < 40 ? 'var(--red)' : 'var(--blue)'}">${s.morale}%</b></div>
-        </div>
+        ${(() => {
+          const si = sim.getStaffStressInfo(s);
+          return `
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;background:#f8fafc;border:2px solid #cbd5e1;">
+              <div>⚡ Thể lực: <b style="color:${s.stamina < 30 ? 'var(--red)' : 'var(--green)'}">${s.stamina}%</b></div>
+              <div>😊 Hài lòng: <b style="color:${s.morale < 40 ? 'var(--red)' : 'var(--blue)'}">${s.morale}%</b></div>
+              <div>🔥 Stress: <b style="color:${si.color}">${si.stress}% (${si.label})</b></div>
+              <div>⏱ Làm liên tục: <b>${si.weeks} tuần</b></div>
+              ${si.penaltyPct > 0 ? `<div style="width:100%;font-size:12px;color:${si.color};font-weight:700;">⚠ Áp lực làm việc liên tục làm giảm -${si.penaltyPct}% hiệu suất! Hãy cho cả đội đi Team Building xả Stress.</div>` : ''}
+            </div>
+          `;
+        })()}
 
         <div style="margin:8px 0;">
           ${statRow('💻 Lập trình', s.stats.code, '#0284c7')}
@@ -668,6 +676,23 @@ function ensureAnxietyBadge() {
   return badge;
 }
 
+function ensureStressBadge() {
+  if ($('hud-stress')) return $('hud-stress');
+  const anxEl = ensureAnxietyBadge() || $('hud-rep');
+  if (!anxEl || !anxEl.parentElement) return null;
+  const badge = document.createElement('button');
+  badge.type = 'button';
+  badge.id = 'hud-stress';
+  badge.className = 'hud-pill';
+  badge.style.cssText = 'cursor:pointer;font-weight:700;';
+  badge.addEventListener('click', () => {
+    sfx.playClickUI();
+    showStaffModal('teambuilding');
+  });
+  anxEl.parentElement.insertBefore(badge, anxEl.nextSibling);
+  return badge;
+}
+
 function ensureNoteButton() {
   if ($('btn-studio-note')) return $('btn-studio-note');
   const host = $('btn-history')?.parentElement || $('active-project-panel')?.parentElement || document.body;
@@ -759,14 +784,31 @@ function renderHUD() {
       : 'Nội bộ ổn định, không bị ảnh hưởng tâm lý.';
   }
 
-  // Phát sáng nút Nhân sự khi có đợt ứng viên mới chưa xem
+  const stressSum = sim.getStudioStressSummary();
+  const tbStatus = sim.getTeamBuildingStatus();
+  const stressBadge = ensureStressBadge();
+  if (stressBadge) {
+    stressBadge.textContent = `Stress TB: ${stressSum.avgStress}%`;
+    stressBadge.style.color = stressSum.avgStress >= 65 ? '#dc2626' : stressSum.avgStress >= 35 ? '#d97706' : '#16a34a';
+    stressBadge.classList.toggle('pulse-ready', tbStatus.recommended);
+    stressBadge.title = stressSum.avgPenaltyPct > 0
+      ? `Hiệu suất giảm -${stressSum.avgPenaltyPct}% • Dễ sinh lỗi +${stressSum.bugStressPct}% • Bấm để mở Team Building xả Stress!`
+      : 'Nhân viên đang thoải mái. Bấm để xem lịch Team Building (1–2 lần/năm).';
+  }
+
+  // Phát sáng nút Nhân sự khi có đợt ứng viên mới chưa xem hoặc cần Team Building xả Stress
   const staffBtn = $('btn-staff');
   if (staffBtn) {
     const hasNew = !!st.meta.hasUnreadCandidates && st.candidates.length > 0;
-    staffBtn.classList.toggle('pulse-ready', hasNew);
-    staffBtn.textContent = hasNew
-      ? `👥 Nhân sự (+${st.candidates.length} mới)`
-      : '👥 Nhân sự';
+    const needTB = tbStatus.recommended;
+    staffBtn.classList.toggle('pulse-ready', hasNew || needTB);
+    if (hasNew) {
+      staffBtn.textContent = `👥 Nhân sự (+${st.candidates.length} mới)`;
+    } else if (needTB) {
+      staffBtn.textContent = `👥 Nhân sự (🏕️ Stress!)`;
+    } else {
+      staffBtn.textContent = '👥 Nhân sự';
+    }
   }
 
   const curSpeed = st.meta.speed;
@@ -806,6 +848,7 @@ function renderHUD() {
       </div>
       <div style="margin-top:5px;font-weight:600;color:${p.bugs > 15 ? 'var(--red)' : 'var(--green)'}">Lỗi tồn đọng: ${p.bugs}</div>
       ${anx > 0 ? `<div style="margin-top:4px;font-size:11.5px;color:#dc2626;">⚠ Hoang mang ${anx}%: Điểm -${Math.round(anx * 0.45)}% • Lỗi +${Math.round(anx * 0.8)}%</div>` : ''}
+      ${stressSum.avgStress >= 35 ? `<div style="margin-top:4px;font-size:11.5px;color:${stressSum.avgStress >= 65 ? '#dc2626' : '#d97706'};">🔥 Stress TB ${stressSum.avgStress}%: Điểm -${stressSum.avgPenaltyPct}% • Lỗi +${stressSum.bugStressPct}%</div>` : ''}
       <button type="button" class="px-btn accent bs-launch-btn ${readyGlow}" id="btn-open-brainstorm">
         🧠 Đào não • Tầng ${bs.floor}/${bs.maxFloors} (${bs.ap} AP)
       </button>
@@ -1211,10 +1254,14 @@ function showStaffModal(activeTab = 'team') {
     </div>
   `;
 
+  const tbStatus = sim.getTeamBuildingStatus();
+  const stressSum = tbStatus.stressSummary;
+
   let content = `
     <div class="tabs">
       <button class="px-btn ${activeTab === 'team' ? 'active' : ''}" id="tab-team">Đội ngũ (${st.staff.length}/${office.maxStaff})</button>
       <button class="px-btn ${activeTab === 'hire' ? 'active' : ''}" id="tab-hire">Tuyển dụng (${st.candidates.length})</button>
+      <button class="px-btn ${activeTab === 'teambuilding' ? 'active' : ''} ${tbStatus.recommended && activeTab !== 'teambuilding' ? 'pulse-ready' : ''}" id="tab-teambuilding">🏕️ Team Building (${tbStatus.outingsThisYear}/${tbStatus.maxPerYear} năm)</button>
       ${nextOffice ? `<button class="px-btn accent" id="btn-up-office">⬆ Nâng cấp ${nextOffice.name} (${formatMoney(nextOffice.upgradeCost)})</button>` : ''}
     </div>
     ${deptBarHtml}
@@ -1222,6 +1269,13 @@ function showStaffModal(activeTab = 'team') {
       🏢 <b>${office.name} (Cấp ${office.level}):</b> ${office.buffDesc || 'Không gian tiêu chuẩn.'}
       ${nextOffice ? `<br/>⬆ <b>Lên ${nextOffice.name} (Tối đa ${nextOffice.maxStaff} người — ${formatMoney(nextOffice.upgradeCost)}):</b> ${nextOffice.buffDesc}` : '<br/>★ Đã đạt cấp văn phòng tối đa (4 tầng • 60 nhân sự)!'}
     </div>
+    ${stressSum.avgStress >= 35 ? `
+      <div class="alert-box" style="margin-bottom:10px;${stressSum.avgStress >= 65 ? '' : 'background:#fffbeb;border-color:#f59e0b;color:#92400e;'}">
+        🔥 <b>Stress Trung bình Toàn đội: ${stressSum.avgStress}%</b> (${stressSum.stressedCount} người áp lực cao${stressSum.burnoutCount ? `, ${stressSum.burnoutCount} người kiệt sức` : ''}) —
+        Hiệu suất <b>-${stressSum.avgPenaltyPct}%</b> • Rủi ro Lỗi <b>+${stressSum.bugStressPct}%</b>.
+        ${tbStatus.canRun ? `<br/><small>💡 Hãy chuyển sang tab <b>🏕️ Team Building</b> để cho nhân viên đi xả Stress sau dự án dài hơi!</small>` : ''}
+      </div>
+    ` : ''}
     ${anx > 0 ? `
       <div class="alert-box" style="margin-bottom:10px;">
         ⚠ <b>Chỉ số Hoang mang Nội bộ: ${anx}%</b> (Giảm dần theo tuần) — Ảnh hưởng hiện tại:
@@ -1276,7 +1330,16 @@ function showStaffModal(activeTab = 'team') {
           </div>
           <div style="margin:4px 0 6px;">${renderTraitsHtml(s.traits)}</div>
           <div>Chỉ số: Lập trình <b>${s.stats.code}</b> • Đồ họa <b>${s.stats.art}</b> • Thiết kế <b>${s.stats.design}</b> • Âm thanh <b>${s.stats.audio}</b> • Kiểm thử <b>${s.stats.qa}</b></div>
-          <div>Thể lực: <b>${s.stamina}%</b> • Hài lòng: <b>${s.morale}%</b></div>
+          ${(() => {
+            const si = sim.getStaffStressInfo(s);
+            return `
+              <div>Thể lực: <b>${s.stamina}%</b> • Hài lòng: <b>${s.morale}%</b> • Stress: <b style="color:${si.color}">${si.stress}% (${si.label})</b></div>
+              <div class="stat-bar-row" style="margin:4px 0 6px;">
+                <div class="stat-bar-head"><span>🔥 Mức Stress • Làm liên tục ${si.weeks} tuần</span><b style="color:${si.color}">${si.penaltyPct > 0 ? `-${si.penaltyPct}% năng suất` : 'Ổn định'}</b></div>
+                <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${si.stress}%;background:${si.color};"></div></div>
+              </div>
+            `;
+          })()}
           <div style="margin:5px 0;">Chứng chỉ hiện có: ${certNames.length ? certNames.map(n => `<span class="tag ok">${n}</span>`).join('') : '<span class="tag">Chưa có</span>'}</div>
           ${s.training
             ? `<div class="alert-box info">🎓 Đang đi học <b>${trainingLabel}</b> (Còn ${s.training.weeksLeft} tuần)</div>`
@@ -1320,6 +1383,70 @@ function showStaffModal(activeTab = 'team') {
         </div>
       `;
     }).join('') + `</div>`;
+  } else if (activeTab === 'teambuilding') {
+    const histHtml = tbStatus.history.length
+      ? `<div class="card" style="margin-top:12px;">
+          <h4>📜 Lịch sử Team Building gần đây (Tổng: ${tbStatus.totalOutings} chuyến)</h4>
+          <table class="px-table">
+            <thead><tr><th>Thời gian</th><th>Hoạt động</th><th>Stress TB</th><th>Chi phí</th></tr></thead>
+            <tbody>
+              ${tbStatus.history.map(h => `
+                <tr>
+                  <td><b>${h.time}</b></td>
+                  <td>${h.icon || '🏕️'} ${h.name}</td>
+                  <td><b style="color:#d97706">${h.avgBefore}%</b> → <b style="color:var(--green)">${h.avgAfter}%</b></td>
+                  <td>${formatMoney(h.cost)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>`
+      : `<div class="alert-box info" style="margin-top:12px;">Chưa có chuyến Team Building nào. Hãy tổ chức sau dự án dài hơi đầu tiên để giữ phong độ đội ngũ!</div>`;
+
+    content += `
+      <div class="card" style="margin-bottom:12px;">
+        <h4>🏕️ Lịch trình Team Building & Xả Stress (${st.clock.year})</h4>
+        <p style="margin:4px 0 8px;">
+          Nhân viên làm việc liên tục nhiều tuần sẽ tích lũy <b>Hệ số Stress</b>, làm giảm năng suất (tới -45%), tăng lỗi kỹ thuật (+45%) và tụt Hài lòng.
+          Nên tổ chức <b>Team Building khoảng 1 lần sau mỗi dự án dài hơi (trung bình 1–2 lần/năm)</b> để xả sạch áp lực và gắn kết cả công ty!
+        </p>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;padding:8px 10px;background:#f8fafc;border:2px solid #cbd5e1;">
+          <div>🔥 Stress TB: <b style="color:${stressSum.avgStress >= 65 ? '#dc2626' : stressSum.avgStress >= 35 ? '#d97706' : '#16a34a'}">${stressSum.avgStress}%</b> (Cao nhất: <b>${stressSum.maxStress}%</b>)</div>
+          <div>📅 Số chuyến năm ${st.clock.year}: <b>${tbStatus.outingsThisYear} / ${tbStatus.maxPerYear} lần</b></div>
+          <div>⏳ Giãn cách tiếp theo: <b>${tbStatus.cooldownWeeksLeft > 0 ? `Còn ${tbStatus.cooldownWeeksLeft} tuần` : 'Sẵn sàng!'}</b></div>
+        </div>
+        ${!tbStatus.canRun ? `<div class="alert-box" style="margin-top:8px;">⏳ ${tbStatus.blockReason}</div>` : ''}
+        ${tbStatus.canRun && tbStatus.hasActiveProject ? `<div class="alert-box" style="margin-top:8px;background:#fffbeb;border-color:#f59e0b;color:#92400e;">⚠ Đang trong thời gian phát triển dự án: nếu đi Team Building ngay bây giờ, tiến độ dự án sẽ cộng thêm <b>+1 tuần</b> nghỉ dưỡng. Đi ngay sau khi phát hành game sẽ không bị trễ lịch!</div>` : ''}
+      </div>
+
+      <div class="card-grid">
+        ${tbStatus.packages.map(pkg => {
+          const canAfford = st.finance.cash >= pkg.cost;
+          const disabled = !tbStatus.canRun || !canAfford;
+          return `
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <h4 style="margin:0;">${pkg.icon} ${pkg.name}</h4>
+                <span class="tag ok">${formatMoney(pkg.cost)}</span>
+              </div>
+              <div style="margin:5px 0;"><span class="tag">${pkg.badge}</span></div>
+              <p style="font-size:12.5px;color:var(--muted);margin:6px 0;">${pkg.desc}</p>
+              <div style="font-size:12.5px;line-height:1.65;padding:7px 9px;background:#f8fafc;border:2px solid #cbd5e1;margin-bottom:10px;">
+                <div>🔥 Giảm Stress: <b style="color:var(--green)">-${pkg.stressReduce}%</b> (Đặt chuỗi làm liên tục về 0)</div>
+                <div>😊 Hài lòng toàn đội: <b style="color:var(--blue)">+${pkg.moraleGain}%</b></div>
+                <div>⚡ Hồi Thể lực: <b style="color:var(--green)">+${pkg.staminaGain}%</b></div>
+                ${pkg.anxietyReduce ? `<div>🧘 Giảm Hoang mang: <b style="color:var(--purple)">-${pkg.anxietyReduce}%</b></div>` : ''}
+                ${pkg.repGain ? `<div>⭐ Uy tín Studio: <b style="color:var(--gold)">+${pkg.repGain}</b></div>` : ''}
+              </div>
+              <button class="px-btn ${pkg.id === 'beach_resort' ? 'primary' : 'accent'} btn-run-tb" data-pkg="${pkg.id}" style="width:100%;" ${disabled ? 'disabled' : ''}>
+                ${!tbStatus.canRun ? '⏳ Chưa tới kỳ Team Building' : !canAfford ? `Thiếu tiền (${formatMoney(pkg.cost)})` : `${pkg.icon} Tổ chức ngay (${formatMoney(pkg.cost)})`}
+              </button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      ${histHtml}
+    `;
   } else {
     content += `<div class="card-grid">` + st.candidates.map(c => {
       const portrait = canvas.sprites.getPortraitDataURL(c, 'idle', false);
@@ -1345,10 +1472,21 @@ function showStaffModal(activeTab = 'team') {
     }).join('') + `</div>`;
   }
 
-  openModal('Quản trị Nhân sự, Đào tạo Chứng chỉ & Tuyển dụng', content);
+  openModal('Quản trị Nhân sự, Đào tạo & Team Building', content);
 
   $('tab-team').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('team'); });
   $('tab-hire').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('hire'); });
+  $('tab-teambuilding').addEventListener('click', () => { sfx.playClickUI(); showStaffModal('teambuilding'); });
+
+  modalBody.querySelectorAll('.btn-run-tb').forEach(btn => btn.addEventListener('click', () => {
+    const r = sim.runTeamBuilding(btn.dataset.pkg);
+    if (r.ok) {
+      sfx.playGOTYFanfare(true);
+      showStaffModal('teambuilding');
+    } else {
+      bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+    }
+  }));
 
   const upBtn = $('btn-up-office');
   if (upBtn) upBtn.addEventListener('click', () => {
@@ -1556,6 +1694,7 @@ function showHistoryModal() {
       ${h.results.map(r => `
         <div style="padding:3px 0;border-bottom:1px solid #e2e8f0;">
           <b>${r.category}:</b> <span style="color:${r.playerWon ? 'var(--gold)' : '#1e293b'}">${r.winnerTitle}</span> <i>(${r.winnerStudio})</i>
+          ${r.playerWon && r.fansGained ? `<span class="tag ok">+${Math.round((r.fanBoostPct || 0.1) * 100)}% (+${r.fansGained.toLocaleString()} fan)</span>` : ''}
         </div>
       `).join('')}
     </div>
@@ -1808,6 +1947,10 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
     const finalCover = boxArt.getBoxArtDataURL(rec, primaryPlat);
     sfx.playReviewScore(rec.reviews.meta);
 
+    const tbAfter = sim.getTeamBuildingStatus();
+    const isLongProject = (rec.devWeeks || 0) >= 18;
+    const suggestTB = tbAfter.canRun && (isLongProject || tbAfter.stressSummary.avgStress >= 42);
+
     openModal(`Kết quả Đánh giá: ${rec.title}`, `
       <div class="release-flex" style="margin-bottom:10px;">
         <img class="box-art-img" src="${finalCover}" alt="${rec.title}" />
@@ -1829,8 +1972,25 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
         <div class="card"><h4>Cốt truyện & Âm thanh</h4><b style="font-size:18px">${rec.reviews.SC}/10</b></div>
         <div class="card"><h4>Thị hiếu Người chơi</h4><b style="font-size:18px">${rec.reviews.GP}/10</b></div>
       </div>
-      <button class="px-btn accent" id="btn-done-review" style="width:100%;margin-top:12px;">Bắt đầu bán ra thị trường!</button>
+      ${suggestTB ? `
+        <div class="alert-box" style="margin-top:10px;background:#fffbeb;border-color:#f59e0b;color:#92400e;">
+          🏕️ <b>Gợi ý sau dự án dài hơi (${rec.devWeeks} tuần):</b> Stress trung bình toàn đội đang ở mức <b>${tbAfter.stressSummary.avgStress}%</b>. Đây là thời điểm lý tưởng để tổ chức <b>Team Building xả Stress</b> trước khi bước vào dự án mới!
+        </div>
+      ` : ''}
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+        ${suggestTB ? `<button class="px-btn primary" id="btn-tb-after-release" style="flex:1;">🏕️ Tổ chức Team Building xả Stress</button>` : ''}
+        <button class="px-btn accent" id="btn-done-review" style="flex:1;">Bắt đầu bán ra thị trường!</button>
+      </div>
     `, true);
+
+    const btnTbAfter = $('btn-tb-after-release');
+    if (btnTbAfter) {
+      btnTbAfter.addEventListener('click', () => {
+        sfx.playClickUI();
+        closeModal();
+        showStaffModal('teambuilding');
+      });
+    }
 
     $('btn-done-review').addEventListener('click', () => {
       sfx.playCash();
@@ -1850,11 +2010,11 @@ bus.on('GOTY_NOMINATIONS', ({ year, nominations }) => {
 
   const html = `
     <div class="alert-box info">
-      📢 Ban tổ chức công bố danh sách các tựa game được đề cử cho giải thưởng năm <b>${year}</b>! Lễ trao giải chính thức sẽ diễn ra vào cuối <b>Tháng 12/${year}</b>.
+      📢 Ban tổ chức công bố danh sách các tựa game được đề cử cho giải thưởng năm <b>${year}</b>! Lễ trao giải chính thức sẽ diễn ra vào cuối <b>Tháng 12/${year}</b>. Đoạt giải sẽ tăng mạnh <b>% Người hâm mộ</b> theo từng hạng mục!
     </div>
     ${nominations.map(nom => `
       <div class="card" style="margin-bottom:10px;">
-        <h4>${nom.category} <span class="tag">Thưởng ${formatMoney(nom.prize)}</span></h4>
+        <h4>${nom.category} <span class="tag">Thưởng ${formatMoney(nom.prize)}</span> <span class="tag ok">+${Math.round((nom.fanBoostPct || 0.1) * 100)}% Người hâm mộ</span></h4>
         <ul style="margin-left:18px;margin-top:4px;">
           ${nom.contenders.map(c => `
             <li style="margin:3px 0;color:${c.isPlayer ? 'var(--gold)' : '#1e293b'}">
@@ -1876,19 +2036,27 @@ bus.on('GOTY_NOMINATIONS', ({ year, nominations }) => {
 
 bus.on('GOTY_CEREMONY', ({ year, results }) => {
   const wonAny = results.some(r => r.playerWon);
+  const totalFansWon = results.reduce((sum, r) => sum + (r.playerWon ? (r.fansGained || 0) : 0), 0);
+  const totalPrizeWon = results.reduce((sum, r) => sum + (r.playerWon ? (r.prize || 0) : 0), 0);
   sfx.playGOTYFanfare(wonAny);
 
   openModal(`🏆 LỄ TRAO GIẢI GAME OF THE YEAR ${year}`, `
+    ${wonAny ? `
+      <div class="alert-box info" style="margin-bottom:10px;">
+        🎉 Chúc mừng công ty thắng giải năm ${year}! Tổng nhận thêm <b>${formatMoney(totalPrizeWon)}</b> và <b>+${totalFansWon.toLocaleString()} Người hâm mộ</b> nhờ hiệu ứng truyền thông các hạng mục!
+      </div>
+    ` : ''}
     <table class="px-table">
-      <thead><tr><th>Hạng mục</th><th>Game Thắng giải</th><th>Hãng phát triển</th><th>Các đề cử khác</th><th>Tiền thưởng</th></tr></thead>
+      <thead><tr><th>Hạng mục</th><th>Game Thắng giải</th><th>Hãng phát triển</th><th>Các đề cử khác</th><th>Tiền thưởng</th><th>Người hâm mộ</th></tr></thead>
       <tbody>
         ${results.map(r => `
           <tr style="${r.playerWon ? 'background:rgba(251,191,36,0.18);' : ''}">
-            <td><b>${r.category}</b></td>
+            <td><b>${r.category}</b><br/><small style="color:var(--muted)">Hiệu ứng: +${Math.round((r.fanBoostPct || 0.1) * 100)}% fan</small></td>
             <td style="color:${r.playerWon ? 'var(--gold)' : '#0f172a'};font-weight:700;">${r.winnerTitle}</td>
             <td style="color:${r.playerWon ? 'var(--gold)' : 'var(--muted)'}">${r.winnerStudio}</td>
             <td><small style="color:var(--muted)">${r.runnerUps.join(' • ') || '—'}</small></td>
             <td style="color:var(--green)"><b>${r.prize ? formatMoney(r.prize) : '—'}</b></td>
+            <td style="color:var(--blue)"><b>${r.playerWon && r.fansGained ? `+${Math.round((r.fanBoostPct || 0.1) * 100)}% (+${r.fansGained.toLocaleString()})` : '—'}</b></td>
           </tr>
         `).join('')}
       </tbody>
@@ -1901,7 +2069,7 @@ bus.on('GOTY_CEREMONY', ({ year, results }) => {
     closeModal();
     if (wonAny) {
       bus.emit('CELEBRATE_OFFICE', {
-        title: `🏆 VINH DANH GIẢI THƯỞNG NĂM ${year}!`,
+        title: `🏆 VINH DANH GIẢI THƯỞNG NĂM ${year}! (+${totalFansWon.toLocaleString()} FAN)`,
         intensity: 2
       });
     }

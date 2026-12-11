@@ -217,6 +217,7 @@ export class ReviewSalesEngine {
       rankCap,
       comboCap,
       capReason,
+      devWeeks: proj.weeksElapsed || proj.totalWeeks || 0,
       totalPotentialUnits,
       unitsSold: 0,
       fansGained: 0,
@@ -300,10 +301,10 @@ export class ReviewSalesEngine {
     );
 
     const categories = [
-      { name: 'Game of the Year', key: 'meta', prize: Math.round(18000 * era.I_era) },
-      { name: 'Lối chơi Xuất sắc nhất', key: 'PW', prize: Math.round(8500 * era.I_era) },
-      { name: 'Đồ họa & Kỹ thuật Xuất sắc', key: 'TB', prize: Math.round(8500 * era.I_era) },
-      { name: 'Âm thanh & Cốt truyện Xuất sắc', key: 'SC', prize: Math.round(8500 * era.I_era) }
+      { name: 'Game of the Year', key: 'meta', prize: Math.round(18000 * era.I_era), fanBoostPct: 0.25, minFans: Math.round(1500 * era.I_era) },
+      { name: 'Lối chơi Xuất sắc nhất', key: 'PW', prize: Math.round(8500 * era.I_era), fanBoostPct: 0.15, minFans: Math.round(800 * era.I_era) },
+      { name: 'Đồ họa & Kỹ thuật Xuất sắc', key: 'TB', prize: Math.round(8500 * era.I_era), fanBoostPct: 0.12, minFans: Math.round(650 * era.I_era) },
+      { name: 'Âm thanh & Cốt truyện Xuất sắc', key: 'SC', prize: Math.round(8500 * era.I_era), fanBoostPct: 0.10, minFans: Math.round(550 * era.I_era) }
     ];
 
     const rivals = this.data.rivalStudios || ['NintenCore', 'PolySoft', 'ValveWave', 'RockForge'];
@@ -339,6 +340,8 @@ export class ReviewSalesEngine {
       return {
         category: cat.name,
         prize: cat.prize,
+        fanBoostPct: cat.fanBoostPct,
+        minFans: cat.minFans,
         contenders: contenders.slice(0, 4)
       };
     });
@@ -358,16 +361,28 @@ export class ReviewSalesEngine {
       const sorted = [...nom.contenders].sort((a, b) => (b.score + Math.random() * 0.3) - (a.score + Math.random() * 0.3));
       const winner = sorted[0];
       const runnerUps = sorted.slice(1).map(c => `${c.name} (${c.score})`);
+      const fanBoostPct = nom.fanBoostPct || 0.10;
+      let fansGained = 0;
 
       if (winner.isPlayer) {
         state.finance.cash += nom.prize;
         state.studio.gotyTrophies++;
         state.studio.reputation = this._clamp(state.studio.reputation + 6, 0, 100);
+
+        const fansBefore = state.studio.fans || 0;
+        const pctGain = Math.round(fansBefore * fanBoostPct);
+        fansGained = Math.max(Math.round(nom.minFans || 0), pctGain);
+        state.studio.fans += fansGained;
+
         const game = state.releasedGames.find(g => g.id === winner.gameId);
         if (game && !game.awardsWon.includes(nom.category)) {
           game.awardsWon.push(nom.category);
         }
-        this._addNote(`🏆 Thắng giải "${nom.category}" năm ${year} với "${winner.name}" (+$${nom.prize.toLocaleString()})!`, 'good');
+        const pctLabel = Math.round(fanBoostPct * 100);
+        this._addNote(
+          `🏆 Thắng giải "${nom.category}" năm ${year} với "${winner.name}" (+$${nom.prize.toLocaleString()} • +${pctLabel}% Người hâm mộ: +${fansGained.toLocaleString()} fan)!`,
+          'good'
+        );
       }
 
       return {
@@ -376,7 +391,9 @@ export class ReviewSalesEngine {
         winnerStudio: winner.studio,
         playerWon: winner.isPlayer,
         runnerUps,
-        prize: winner.isPlayer ? nom.prize : 0
+        prize: winner.isPlayer ? nom.prize : 0,
+        fanBoostPct,
+        fansGained
       };
     });
 
