@@ -126,20 +126,18 @@ export class PixelFurnitureFactory {
     }
   }
 
-  // ================= 1. BÀN LÀM VIỆC + MÁY TÍNH + BÀN PHÍM (kiểu Game Dev Story) =================
+  // ================= 1. BÀN LÀM VIỆC (nhân viên ngồi mép Tây-Bắc, màn hình quay lưng về phía người xem) =================
   getDeskSprite(eraIdx = 0, deptColor = '#38bdf8', screenOn = true, blink = false) {
     const isRetro = eraIdx <= 2;
-    const key = `desk3_${isRetro ? 'crt' : 'lcd'}_${deptColor}_${screenOn ? 1 : 0}_${blink ? 1 : 0}`;
+    const key = `desk4_${isRetro ? 'crt' : 'lcd'}_${deptColor}_${screenOn ? 1 : 0}_${blink ? 1 : 0}`;
     return this._make(key, 44, 38, (ctx) => {
       const cx = 22;
       const cy = 19;
       const rx = 16;
       const ry = 8;
 
-      // Bóng đổ
       this._pxDiamond(ctx, cx, 29, 18, 8, 'rgba(15, 23, 42, 0.20)');
 
-      // Chân bàn kim loại (trái, trước, phải)
       const leg = (x, y0, y1) => {
         this._r(ctx, x, y0, 3, y1 - y0, O);
         this._r(ctx, x + 1, y0, 1, y1 - y0 - 1, '#cbd5e1');
@@ -152,85 +150,66 @@ export class PixelFurnitureFactory {
       // Mặt bàn
       this._isoSlab(ctx, cx, cy, rx, ry, 3, '#f1f5f9', '#cbd5e1', '#94a3b8');
 
-      // Dải màu phòng ban trên mép phải của tấm bàn
+      // Dải màu phòng ban dọc mép Đông-Nam của tấm bàn
       for (let dx = 2; dx <= rx - 3; dx++) {
         const e = Math.round(ry * (1 - dx / rx));
         this._r(ctx, cx + dx, cy + e + 2, 1, 1, deptColor);
       }
 
-      // Bàn phím (dải phẳng) + chuột, đặt phía trước màn hình
-      this._pxStrip(ctx, 19, 27, 10, 3, '#cbd5e1', '#64748b');
-      this._r(ctx, 31, 22, 3, 2, O);
-      this._r(ctx, 32, 22, 1, 1, '#e2e8f0');
+      // Bàn phím ngay trước mặt nhân viên + giấy tờ + chuột
+      this._pxStrip(ctx, 12, 20, 9, 3, '#cbd5e1', '#64748b');
+      this._r(ctx, 22, 15, 2, 2, O);
+      this._r(ctx, 22, 15, 1, 1, '#e2e8f0');
+      this._r(ctx, 20, 22, 3, 4, O);       // cốc cà phê
+      this._r(ctx, 21, 23, 1, 2, '#fb923c');
+      this._r(ctx, 23, 23, 1, 2, O);
 
-      // Cốc cà phê góc sau-phải
-      this._r(ctx, 28, 12, 3, 4, O);
-      this._r(ctx, 29, 13, 1, 2, '#fb923c');
-      this._r(ctx, 31, 13, 1, 2, O);
-
-      const scr = screenOn ? (blink ? '#a5f3fc' : '#38bdf8') : '#1e293b';
-      const scrLo = screenOn ? '#0ea5e9' : '#0f172a';
-
+      // Màn hình: ta chỉ thấy MẶT SAU (màn hình hướng về phía nhân viên)
+      const glow = screenOn ? (blink ? '#a5f3fc' : '#38bdf8') : '#334155';
       if (isRetro) {
-        // CRT: bầu sau → vỏ trước nghiêng → kính + ánh sáng (đáy vỏ nằm sát mặt bàn)
-        this._pxPanel(ctx, 8, 15, 7, 7, '#94a3b8');                  // bầu sau (tối)
-        this._pxPanel(ctx, 11, 13, 12, 10, '#e5e7eb');               // vỏ trước
-        for (let i = 2; i < 10; i++) {
-          const top = 13 - Math.floor(i / 2) + 2;
-          ctx.fillStyle = scr;
-          ctx.fillRect(11 + i, top, 1, 6);
-          ctx.fillStyle = scrLo;
-          ctx.fillRect(11 + i, top + 5, 1, 1);
-        }
-        if (screenOn) {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(14, 15, 3, 1);
-          ctx.fillRect(15, 17, 4, 1);
-          ctx.fillRect(19, 14, 1, 1);
-        }
-        this._r(ctx, 20, 20, 2, 1, screenOn ? '#4ade80' : '#475569');
+        // CRT dày: vỏ chính + bầu phình lồi về phía người xem
+        this._pxPanel(ctx, 19, 13, 11, 10, '#6b7280');
+        this._r(ctx, 19, 14, 1, 7, glow);
+        this._pxPanel(ctx, 22, 17, 6, 7, '#4b5563');
+        this._r(ctx, 23, 20, 3, 1, '#374151');
+        this._r(ctx, 23, 22, 3, 1, '#374151');
+        this._r(ctx, 26, 12, 3, 1, '#9ca3af');
       } else {
-        // LCD mỏng + chân đế
-        this._r(ctx, 14, 21, 7, 2, O);
-        this._r(ctx, 15, 21, 5, 1, '#94a3b8');
-        this._pxPanel(ctx, 11, 14, 12, 9, '#334155');
-        for (let i = 2; i < 10; i++) {
-          const top = 14 - Math.floor(i / 2) + 2;
-          ctx.fillStyle = scr;
-          ctx.fillRect(11 + i, top, 1, 5);
-        }
-        if (screenOn) {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(14, 16, 3, 1);
-          ctx.fillRect(15, 18, 4, 1);
-        }
-        this._r(ctx, 21, 20, 1, 1, screenOn ? '#4ade80' : '#475569');
+        // LCD mỏng: chân đế + tấm lưng xám đậm + viền sáng bên trái
+        this._r(ctx, 22, 21, 8, 2, O);
+        this._r(ctx, 23, 21, 6, 1, '#94a3b8');
+        this._pxPanel(ctx, 19, 14, 12, 9, '#4b5563');
+        this._r(ctx, 19, 15, 1, 6, glow);
+        this._r(ctx, 24, 17, 2, 2, '#9ca3af');
+        this._r(ctx, 25, 17, 1, 1, '#e5e7eb');
+        this._r(ctx, 27, 13, 3, 1, '#6b7280');
       }
     });
   }
 
-  // ================= 2. GHẾ XOAY VĂN PHÒNG CÓ BÁNH XE (khớp ghế trong StaffSpriteFactory) =================
+  // ================= 2. GHẾ XOAY (tựa lưng phía sau-trái, đệm ngồi, trụ, chân sao) =================
+  // Sprite 22x22, điểm ngồi (px,py) = (12,12).
   getChairSprite(color = '#dc2626') {
-    return this._make(`chair2_${color}`, 18, 22, (ctx) => {
-      const px = 9;
+    return this._make(`chair3_${color}`, 22, 22, (ctx) => {
+      const px = 12;
       const py = 12;
       const hi = this._shade(color, 0.3);
       const lo = this._shade(color, -0.3);
-      this._r(ctx, px - 5, py + 7, 13, 2, 'rgba(15,23,42,0.22)');
-      this._r(ctx, px, py + 3, 2, 3, O);
-      this._r(ctx, px - 5, py + 6, 11, 2, O);
-      this._r(ctx, px - 4, py + 6, 9, 1, '#64748b');
-      this._r(ctx, px - 5, py + 8, 2, 1, '#334155');
-      this._r(ctx, px + 4, py + 8, 2, 1, '#334155');
-      this._r(ctx, px + 3, py - 12, 7, 12, O);
-      this._r(ctx, px + 4, py - 11, 5, 10, color);
-      this._r(ctx, px + 4, py - 11, 1, 10, hi);
-      this._r(ctx, px + 8, py - 11, 1, 10, lo);
-      this._r(ctx, px + 4, py - 11, 5, 1, hi);
-      this._r(ctx, px - 7, py - 1, 15, 5, O);
-      this._r(ctx, px - 6, py, 13, 3, color);
-      this._r(ctx, px - 6, py, 13, 1, hi);
-      this._r(ctx, px - 6, py + 2, 13, 1, lo);
+      this._r(ctx, px - 6, py + 7, 14, 2, 'rgba(15,23,42,0.22)');
+      this._r(ctx, px - 1, py + 3, 2, 3, O);
+      this._r(ctx, px - 6, py + 6, 11, 2, O);
+      this._r(ctx, px - 5, py + 6, 9, 1, '#64748b');
+      this._r(ctx, px - 6, py + 8, 2, 1, '#334155');
+      this._r(ctx, px + 3, py + 8, 2, 1, '#334155');
+      this._r(ctx, px - 11, py - 13, 9, 14, O);
+      this._r(ctx, px - 10, py - 12, 7, 12, color);
+      this._r(ctx, px - 10, py - 12, 1, 12, hi);
+      this._r(ctx, px - 4, py - 12, 1, 12, lo);
+      this._r(ctx, px - 10, py - 12, 7, 1, hi);
+      this._r(ctx, px - 8, py - 1, 15, 5, O);
+      this._r(ctx, px - 7, py, 13, 3, color);
+      this._r(ctx, px - 7, py, 13, 1, hi);
+      this._r(ctx, px - 7, py + 2, 13, 1, lo);
     });
   }
 

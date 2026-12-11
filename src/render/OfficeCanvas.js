@@ -522,69 +522,73 @@ export class OfficeCanvas {
     const screenOn = !!emp && !emp.training;
     const blink = isWorking && (Math.floor(this.time * 4 + coord.gx) % 2 === 0);
 
-    // 1. Vẽ Bàn làm việc Pixel (có chân bàn, hộc tủ, bàn phím, màn hình)
+    // Điểm ngồi: nhân viên ngồi phía Tây-Bắc (sau-trái) của bàn, mặt hướng Đông-Nam về phía người xem
+    const seatX = p.x - 13;
+    const seatY = p.y - 6;
     const deskSprite = this.furniture.getDeskSprite(eraIdx, deptCol.trim, screenOn, blink);
-    ctx.drawImage(deskSprite, Math.round(p.x - 22), Math.round(p.y - 24));
-
-    const chairX = p.x + 9;
-    const chairY = p.y + 4;
+    const deskX = Math.round(p.x - 22);
+    const deskY = Math.round(p.y - 24);
 
     if (!emp) {
-      // Ghế xoay trống
+      // Ghế trống phía sau, rồi tới bàn
       const chairSprite = this.furniture.getChairSprite(deptCol.chair);
-      ctx.drawImage(chairSprite, Math.round(chairX - 9), Math.round(chairY - 15));
+      ctx.drawImage(chairSprite, Math.round(seatX - 12), Math.round(seatY - 12));
+      ctx.drawImage(deskSprite, deskX, deskY);
       return;
     }
 
-    // 2. Hiệu ứng Bốc lửa Pixel 3 khung hình (On Fire)
+    // 1. Hiệu ứng Bốc lửa Pixel 3 khung hình (nằm sau nhân viên)
     const isOnFire = isWorking && !emp.training && ((emp.morale || 0) >= 85 || emp.isLegendary);
     if (isOnFire) {
       const fireFrame = Math.floor(this.time * 10 + coord.gx);
       const fireSprite = this.furniture.getFireSprite(fireFrame);
-      ctx.drawImage(fireSprite, Math.round(chairX - 17), Math.round(chairY - 42));
+      ctx.drawImage(fireSprite, Math.round(seatX - 17), Math.round(seatY - 35));
     }
 
-    // 3. Nhân viên Chibi ngồi làm việc (có độ nảy khi gõ phím hoặc nhảy ăn mừng)
+    // 2. Nhân viên + ghế (vẽ trước bàn để bàn che phần chân)
     const isCelebrating = this.celebrationTimer > 0 && !emp.training;
     const bob = isCelebrating
       ? -Math.abs(Math.round(Math.sin(this.time * 14 + coord.gx * 2) * 3))
       : (isWorking && !emp.training ? Math.round(Math.sin(this.time * 10 + coord.gx * 3) * 1) : 0);
     const activeProj = this.store.getState().activeProject;
     const isVR = !!(activeProj && activeProj.platformIds?.some(pid => this.data?.platformsMap?.get(pid)?.is_vr));
+    const staffOpts = { isWorking, isVR, isCelebrating, time: this.time };
 
-    this.sprites.drawSeatedStaff(ctx, emp, chairX, chairY - 3 + bob, {
-      isWorking,
-      isVR,
-      isCelebrating,
-      time: this.time
-    });
+    this.sprites.drawSeatedStaff(ctx, emp, seatX, seatY + bob, staffOpts);
 
-    // 4. Nhãn nhỏ HỌC / MỆT
+    // 3. Bàn + màn hình
+    ctx.drawImage(deskSprite, deskX, deskY);
+
+    // 4. Tay gõ phím / giơ tay (vẽ sau bàn để nằm trên mặt bàn)
+    this.sprites.drawStaffArms(ctx, emp, seatX, seatY + bob, staffOpts);
+
+    // 5. Nhãn nhỏ HỌC / MỆT
+    const labelY = seatY - 38;
     if (emp.training) {
       ctx.fillStyle = '#0284c7';
-      ctx.fillRect(chairX - 9, chairY - 31, 18, 7);
+      ctx.fillRect(seatX - 9, labelY, 18, 7);
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 6px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('HỌC', chairX, chairY - 25);
+      ctx.fillText('HỌC', seatX, labelY + 6);
       ctx.textAlign = 'left';
     } else if ((emp.stamina || 100) < 30) {
       ctx.fillStyle = '#dc2626';
-      ctx.fillRect(chairX - 8, chairY - 31, 16, 7);
+      ctx.fillRect(seatX - 8, labelY, 16, 7);
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 6px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('MỆT', chairX, chairY - 25);
+      ctx.fillText('MỆT', seatX, labelY + 6);
       ctx.textAlign = 'left';
     }
 
-    // 5. Lưu vùng click mở Hồ sơ chi tiết (tọa độ trên buffer 384x216)
+    // 6. Lưu vùng click mở Hồ sơ chi tiết (tọa độ trên buffer 384x216)
     this.staffHitboxes.push({
       empId: emp.id,
-      x: chairX - 12,
-      y: chairY - 28,
+      x: seatX - 12,
+      y: seatY - 28,
       w: 24,
-      h: 32
+      h: 34
     });
   }
 
@@ -620,8 +624,8 @@ export class OfficeCanvas {
 
       const coord = this._getDeskCoord(slot, officeLevel);
       const pos = this._isoToBuf(coord.gx, coord.gy);
-      const bx = pos.x + 9;
-      const by = pos.y - 30;
+      const bx = pos.x - 13;
+      const by = pos.y - 36;
 
       ctx.font = 'bold 7px monospace';
       const w = Math.round(ctx.measureText(b.text).width + 8);

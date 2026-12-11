@@ -26,24 +26,25 @@ const DEPT_OUTFITS = {
 };
 
 // Gốc (điểm ngồi) của sprite nhân viên trong canvas đã bake: seat = (SEAT_OX, SEAT_OY)
-const SEAT_OX = 16;
-const SEAT_OY = 32;
-const SEAT_W = 32;
-const SEAT_H = 46;
+const SEAT_OX = 18;
+const SEAT_OY = 34;
+const SEAT_W = 38;
+const SEAT_H = 48;
 
-// Đầu Chibi 16x11 nhìn nghiêng trái (mặt bên trái, tóc phía sau bên phải). Mắt/miệng/phụ kiện vẽ chồng lên.
+// Đầu Chibi nhìn chính diện nghiêng nhẹ (mặt hướng Đông-Nam, về phía người xem). 16x12. Mắt/miệng/phụ kiện vẽ chồng.
 const HEAD_GRID = [
   '....oooooooo....',
-  '...oHHHHHHHHo...',
-  '..oHhhhHHHHHHo..',
-  '..oHhhHHHHHHHo..',
-  '..oHHHHHHHHHHo..',
-  '..oHHsssssHHHo..',
-  '..osssssssSHHo..',
-  '..osssssssSHHo..',
-  '..osssssssSSHo..',
-  '...ossssssSSo...',
-  '....oSSSSSSo....'
+  '..ooHHHHHHHHoo..',
+  '.oHHhhhHHHHHHHo.',
+  '.oHhhHHHHHHHHHo.',
+  '.oHHHHHHHHHHHHo.',
+  '.oHHHHHHHHHHHHo.',
+  '.oHsssHHHHsssHo.',
+  '.oHssssssssssHo.',
+  '.osssssssssssso.',
+  '.osssssssssssso.',
+  '..osssssssssso..',
+  '...oSSSSSSSSo...'
 ];
 
 export class StaffSpriteFactory {
@@ -253,7 +254,7 @@ export class StaffSpriteFactory {
     }
   }
 
-  // ================= 2. NHÂN VIÊN CHIBI NGỒI LÀM VIỆC (PIXEL BUFFER 384x216) =================
+  // ================= 2. NHÂN VIÊN CHIBI NGỒI LÀM VIỆC (ngồi mép Tây-Bắc bàn, mặt hướng Đông-Nam) =================
   _shade(hex, amt) {
     const n = parseInt(hex.slice(1), 16);
     const f = (v) => Math.max(0, Math.min(255, Math.round(v + amt * (amt < 0 ? v : 255 - v))));
@@ -266,38 +267,25 @@ export class StaffSpriteFactory {
     ctx.fillRect(x, y, w, h);
   }
 
-  // Hộp có viền 1px + highlight cạnh trên-trái + bóng cạnh dưới-phải (đổ bóng 3 tông)
-  _shadedBox(ctx, x, y, w, h, fill) {
-    this._r(ctx, x, y, w, h, O);
-    this._r(ctx, x + 1, y + 1, w - 2, h - 2, fill);
-    if (w > 3 && h > 3) {
-      this._r(ctx, x + 1, y + 1, w - 2, 1, this._shade(fill, 0.28));
-      this._r(ctx, x + 1, y + h - 2, w - 2, 1, this._shade(fill, -0.22));
-    }
-  }
-
-  // Ghế xoay: tựa lưng bên phải, đệm, trụ, chân sao + 2 bánh xe
+  // Ghế xoay: tựa lưng phía sau-trái (Tây-Bắc), đệm, trụ, chân sao + bánh xe
   _drawSeatChair(ctx, px, py, color) {
     const hi = this._shade(color, 0.3);
     const lo = this._shade(color, -0.3);
-    // bóng + chân sao
-    this._r(ctx, px - 5, py + 7, 13, 2, 'rgba(15,23,42,0.22)');
-    this._r(ctx, px, py + 3, 2, 3, O);
-    this._r(ctx, px - 5, py + 6, 11, 2, O);
-    this._r(ctx, px - 4, py + 6, 9, 1, '#64748b');
-    this._r(ctx, px - 5, py + 8, 2, 1, '#334155');
-    this._r(ctx, px + 4, py + 8, 2, 1, '#334155');
-    // tựa lưng bo góc
-    this._r(ctx, px + 3, py - 12, 7, 12, O);
-    this._r(ctx, px + 4, py - 11, 5, 10, color);
-    this._r(ctx, px + 4, py - 11, 1, 10, hi);
-    this._r(ctx, px + 8, py - 11, 1, 10, lo);
-    this._r(ctx, px + 4, py - 11, 5, 1, hi);
-    // đệm ngồi
-    this._r(ctx, px - 7, py - 1, 15, 5, O);
-    this._r(ctx, px - 6, py, 13, 3, color);
-    this._r(ctx, px - 6, py, 13, 1, hi);
-    this._r(ctx, px - 6, py + 2, 13, 1, lo);
+    this._r(ctx, px - 6, py + 7, 14, 2, 'rgba(15,23,42,0.22)');
+    this._r(ctx, px - 1, py + 3, 2, 3, O);
+    this._r(ctx, px - 6, py + 6, 11, 2, O);
+    this._r(ctx, px - 5, py + 6, 9, 1, '#64748b');
+    this._r(ctx, px - 6, py + 8, 2, 1, '#334155');
+    this._r(ctx, px + 3, py + 8, 2, 1, '#334155');
+    this._r(ctx, px - 11, py - 13, 9, 14, O);
+    this._r(ctx, px - 10, py - 12, 7, 12, color);
+    this._r(ctx, px - 10, py - 12, 1, 12, hi);
+    this._r(ctx, px - 4, py - 12, 1, 12, lo);
+    this._r(ctx, px - 10, py - 12, 7, 1, hi);
+    this._r(ctx, px - 8, py - 1, 15, 5, O);
+    this._r(ctx, px - 7, py, 13, 3, color);
+    this._r(ctx, px - 7, py, 13, 1, hi);
+    this._r(ctx, px - 7, py + 2, 13, 1, lo);
   }
 
   _stampGrid(ctx, grid, ox, oy, pal) {
@@ -313,7 +301,7 @@ export class StaffSpriteFactory {
   }
 
   _getSeatedBase(emp, p, mood, isVR) {
-    const key = `${emp.id || emp.name}|${emp.department}|${emp.gender}|${p.isLegendary ? 1 : 0}|${mood}|${isVR ? 1 : 0}`;
+    const key = `v35|${emp.id || emp.name}|${emp.department}|${emp.gender}|${p.isLegendary ? 1 : 0}|${mood}|${isVR ? 1 : 0}`;
     if (this.seatCache.has(key)) return this.seatCache.get(key);
 
     const cv = document.createElement('canvas');
@@ -328,186 +316,173 @@ export class StaffSpriteFactory {
     const shirtLo = p.isLegendary ? '#b45309' : p.outfit.shade;
     const shirtHi = this._shade(shirt, 0.3);
     const dept = emp.department;
-    const hx = px - 8;   // gốc lưới đầu
-    const hy = py - 23;
-    const hairStyle = p.isFemale ? 2 : (p.seed >> 6) % 2; // 0 ngắn, 1 dựng, 2 dài (nữ)
+    const hx = px - 8;
+    const hy = py - 24;
+    const hairStyle = p.isFemale ? 2 : (p.seed >> 6) % 2;
 
-    // 1. Ghế (nằm sau người)
+    // 1. Ghế phía sau
     this._drawSeatChair(ctx, px, py, p.outfit.chair);
 
-    // 2. Chân: đùi hướng về bàn, cẳng chân + giày
-    const pants = '#1e293b';
-    this._r(ctx, px - 9, py - 2, 12, 5, O);
-    this._r(ctx, px - 8, py - 1, 10, 3, pants);
-    this._r(ctx, px - 8, py - 1, 10, 1, '#334155');
-    this._r(ctx, px - 10, py + 1, 5, 7, O);
-    this._r(ctx, px - 9, py + 2, 3, 4, pants);
-    this._r(ctx, px - 11, py + 5, 6, 4, O);
-    this._r(ctx, px - 10, py + 6, 4, 2, p.isLegendary ? '#facc15' : '#f8fafc');
-    this._r(ctx, px - 10, py + 7, 4, 1, '#94a3b8');
+    // 2. Tóc dài phía sau vai (nữ)
+    if (hairStyle === 2) {
+      this._r(ctx, px - 8, py - 15, 17, 13, O);
+      this._r(ctx, px - 7, py - 14, 15, 11, p.hair.base);
+      this._r(ctx, px - 7, py - 13, 1, 8, p.hair.hi);
+    }
 
-    // 3. Thân áo (vai bo góc)
-    this._r(ctx, px - 5, py - 11, 11, 12, O);
-    this._r(ctx, px - 4, py - 12, 9, 1, O);
-    this._r(ctx, px - 4, py - 11, 9, 11, shirt);
-    this._r(ctx, px - 4, py - 11, 2, 11, shirtHi);
-    this._r(ctx, px + 2, py - 11, 3, 11, shirtLo);
-    this._r(ctx, px - 4, py - 1, 9, 1, shirtLo);
-    // cổ áo trắng
-    this._r(ctx, px - 4, py - 11, 4, 2, '#f8fafc');
-    this._r(ctx, px - 3, py - 9, 2, 1, '#e2e8f0');
+    // 3. Hông/quần
+    this._r(ctx, px - 6, py - 4, 13, 6, O);
+    this._r(ctx, px - 5, py - 3, 11, 4, '#1e293b');
+    this._r(ctx, px - 5, py - 3, 11, 1, '#334155');
 
-    // chi tiết theo phòng ban
+    // 4. Thân áo (vai bo góc), cổ áo chữ V
+    this._r(ctx, px - 6, py - 12, 13, 11, O);
+    this._r(ctx, px - 5, py - 13, 11, 1, O);
+    this._r(ctx, px - 5, py - 12, 11, 10, shirt);
+    this._r(ctx, px - 5, py - 12, 2, 10, shirtHi);
+    this._r(ctx, px + 3, py - 12, 3, 10, shirtLo);
+    this._r(ctx, px - 5, py - 3, 11, 1, shirtLo);
+    this._r(ctx, px - 2, py - 12, 5, 2, '#f8fafc');
+    this._r(ctx, px - 1, py - 10, 3, 1, '#e2e8f0');
+
     if (dept === 'design') {
-      this._r(ctx, px - 3, py - 9, 2, 6, '#dc2626');
-      this._r(ctx, px - 3, py - 9, 2, 1, '#fca5a5');
+      this._r(ctx, px - 1, py - 10, 2, 7, '#dc2626');
+      this._r(ctx, px - 1, py - 10, 2, 1, '#fca5a5');
     } else if (dept === 'engineering') {
-      this._r(ctx, px - 3, py - 8, 1, 4, p.outfit.trim);
-      this._r(ctx, px - 1, py - 8, 1, 4, p.outfit.trim);
+      this._r(ctx, px - 2, py - 9, 1, 4, p.outfit.trim);
+      this._r(ctx, px + 1, py - 9, 1, 4, p.outfit.trim);
     } else if (dept === 'art') {
       const cols = ['#facc15', '#22d3ee', '#a3e635', '#fb7185'];
       for (let i = 0; i < 4; i++) {
-        this._r(ctx, px - 3 + ((p.seed >> (i * 2)) % 6), py - 7 + ((p.seed >> (i + 9)) % 5), 1, 1, cols[i]);
+        this._r(ctx, px - 4 + ((p.seed >> (i * 2)) % 8), py - 9 + ((p.seed >> (i + 9)) % 6), 1, 1, cols[i]);
       }
     } else if (dept === 'qa') {
-      this._r(ctx, px - 4, py - 5, 9, 1, p.outfit.trim);
-      this._r(ctx, px - 4, py - 3, 9, 1, p.outfit.trim);
+      this._r(ctx, px - 5, py - 6, 11, 1, p.outfit.trim);
+      this._r(ctx, px - 5, py - 4, 11, 1, p.outfit.trim);
     } else if (dept === 'audio') {
-      this._r(ctx, px - 3, py - 7, 2, 2, '#e9d5ff');
+      this._r(ctx, px + 2, py - 8, 2, 2, '#e9d5ff');
     }
     if (p.isLegendary) {
-      this._r(ctx, px - 2, py - 8, 3, 3, '#fef08a');
+      this._r(ctx, px - 1, py - 8, 3, 3, '#fef08a');
     }
 
-    // 4. Tóc dài phía sau vai (nữ) — vẽ trước đầu
-    if (hairStyle === 2) {
-      this._r(ctx, px + 2, py - 14, 5, 12, O);
-      this._r(ctx, px + 2, py - 14, 4, 11, p.hair.base);
-      this._r(ctx, px + 2, py - 13, 1, 8, p.hair.hi);
-      this._r(ctx, px + 3, py - 3, 2, 1, p.hair.hi);
-    }
-
-    // 5. Cổ
-    this._r(ctx, px - 2, py - 13, 5, 3, O);
-    this._r(ctx, px - 1, py - 13, 3, 2, p.skin.shade);
+    // 5. Tay trái (xa camera) buông xuống, đặt trên đùi
+    this._r(ctx, px - 9, py - 11, 4, 9, O);
+    this._r(ctx, px - 8, py - 10, 2, 5, shirt);
+    this._r(ctx, px - 8, py - 6, 2, 3, p.skin.base);
 
     // 6. Đầu
-    const pal = {
-      o: O, H: p.hair.base, h: p.hair.hi, s: p.skin.base, S: p.skin.shade
-    };
+    const pal = { o: O, H: p.hair.base, h: p.hair.hi, s: p.skin.base, S: p.skin.shade };
     this._stampGrid(ctx, HEAD_GRID, hx, hy, pal);
+    // đổ bóng bên phải mặt
+    for (let y = 7; y <= 10; y++) this._r(ctx, hx + 12, hy + y, 1, 1, p.skin.shade);
 
     if (hairStyle === 1) {
-      // tóc dựng
-      this._r(ctx, hx + 5, hy - 2, 2, 2, O);
-      this._r(ctx, hx + 9, hy - 3, 2, 3, O);
-      this._r(ctx, hx + 5, hy - 1, 2, 1, p.hair.base);
-      this._r(ctx, hx + 9, hy - 2, 2, 2, p.hair.base);
-      this._r(ctx, hx + 9, hy - 2, 1, 1, p.hair.hi);
+      this._r(ctx, hx + 4, hy - 3, 2, 3, O);
+      this._r(ctx, hx + 8, hy - 4, 2, 4, O);
+      this._r(ctx, hx + 11, hy - 2, 2, 2, O);
+      this._r(ctx, hx + 4, hy - 2, 2, 2, p.hair.base);
+      this._r(ctx, hx + 8, hy - 3, 2, 3, p.hair.base);
+      this._r(ctx, hx + 11, hy - 1, 2, 1, p.hair.base);
+      this._r(ctx, hx + 8, hy - 3, 1, 1, p.hair.hi);
     } else if (hairStyle === 2) {
-      // mái ngố nữ rủ xuống trán + hai bên má
-      this._r(ctx, hx + 3, hy + 5, 5, 1, p.hair.base);
-      this._r(ctx, hx + 3, hy + 5, 2, 1, p.hair.hi);
-    } else {
-      this._r(ctx, hx + 3, hy + 5, 3, 1, p.hair.base);
+      // tóc mái dài hai bên mặt
+      this._r(ctx, hx + 2, hy + 6, 2, 5, p.hair.base);
+      this._r(ctx, hx + 12, hy + 6, 2, 5, p.hair.base);
+      this._r(ctx, hx + 2, hy + 6, 1, 5, p.hair.hi);
     }
 
-    // 7. Mặt: mắt, má hồng, miệng
+    // 7. Mặt
     const EYE = '#111827';
     if (isVR) {
-      this._r(ctx, hx + 2, hy + 5, 10, 5, O);
-      this._r(ctx, hx + 3, hy + 6, 8, 3, '#22d3ee');
-      this._r(ctx, hx + 4, hy + 6, 3, 1, '#ecfeff');
-      this._r(ctx, hx + 9, hy + 6, 1, 3, '#0891b2');
-      this._r(ctx, hx + 12, hy + 6, 2, 2, '#334155');
+      this._r(ctx, hx + 2, hy + 6, 12, 5, O);
+      this._r(ctx, hx + 3, hy + 7, 10, 3, '#22d3ee');
+      this._r(ctx, hx + 4, hy + 7, 3, 1, '#ecfeff');
+      this._r(ctx, hx + 8, hy + 7, 1, 3, '#0891b2');
     } else if (mood === 'tired') {
-      this._r(ctx, hx + 4, hy + 7, 2, 1, EYE);
-      this._r(ctx, hx + 7, hy + 7, 2, 1, EYE);
-      this._r(ctx, hx + 4, hy + 8, 2, 1, '#a78bfa');
-      this._r(ctx, hx + 7, hy + 8, 2, 1, '#a78bfa');
-      this._r(ctx, hx + 5, hy + 9, 2, 1, '#9a3412');
-      // giọt mồ hôi
-      this._r(ctx, hx + 11, hy + 3, 2, 3, O);
-      this._r(ctx, hx + 11, hy + 4, 1, 2, '#38bdf8');
-      this._r(ctx, hx + 11, hy + 4, 1, 1, '#ffffff');
+      this._r(ctx, hx + 4, hy + 8, 3, 1, EYE);
+      this._r(ctx, hx + 9, hy + 8, 3, 1, EYE);
+      this._r(ctx, hx + 4, hy + 9, 3, 1, '#a78bfa');
+      this._r(ctx, hx + 9, hy + 9, 3, 1, '#a78bfa');
+      this._r(ctx, hx + 7, hy + 10, 2, 1, '#9a3412');
+      this._r(ctx, hx + 13, hy + 3, 2, 3, O);
+      this._r(ctx, hx + 13, hy + 4, 1, 2, '#38bdf8');
+      this._r(ctx, hx + 13, hy + 4, 1, 1, '#ffffff');
     } else if (mood === 'happy') {
-      // mắt cười ^ ^
-      this._r(ctx, hx + 4, hy + 7, 1, 1, EYE);
-      this._r(ctx, hx + 5, hy + 6, 1, 1, EYE);
-      this._r(ctx, hx + 6, hy + 7, 1, 1, EYE);
-      this._r(ctx, hx + 8, hy + 7, 1, 1, EYE);
-      this._r(ctx, hx + 9, hy + 6, 1, 1, EYE);
-      this._r(ctx, hx + 10, hy + 7, 1, 1, EYE);
-      this._r(ctx, hx + 5, hy + 9, 3, 1, '#7f1d1d');
-      this._r(ctx, hx + 6, hy + 10, 1, 1, '#ef4444');
+      // mắt cười ^ ^, miệng há
+      [[4, 8], [5, 7], [6, 8], [9, 8], [10, 7], [11, 8]].forEach(([x, y]) => this._r(ctx, hx + x, hy + y, 1, 1, EYE));
+      this._r(ctx, hx + 7, hy + 10, 3, 1, '#7f1d1d');
+      this._r(ctx, hx + 8, hy + 11, 1, 1, '#ef4444');
     } else {
-      this._r(ctx, hx + 4, hy + 6, 2, 3, EYE);
-      this._r(ctx, hx + 8, hy + 6, 2, 3, EYE);
-      this._r(ctx, hx + 4, hy + 6, 1, 1, '#ffffff');
-      this._r(ctx, hx + 8, hy + 6, 1, 1, '#ffffff');
-      this._r(ctx, hx + 5, hy + 9, 2, 1, '#b45309');
+      this._r(ctx, hx + 5, hy + 7, 2, 3, EYE);
+      this._r(ctx, hx + 9, hy + 7, 2, 3, EYE);
+      this._r(ctx, hx + 5, hy + 7, 1, 1, '#ffffff');
+      this._r(ctx, hx + 9, hy + 7, 1, 1, '#ffffff');
+      if (p.isFemale) {
+        this._r(ctx, hx + 4, hy + 7, 1, 1, EYE);
+        this._r(ctx, hx + 11, hy + 7, 1, 1, EYE);
+      }
+      this._r(ctx, hx + 7, hy + 10, 2, 1, '#b45309');
     }
     if (!isVR) {
-      this._r(ctx, hx + 3, hy + 8, 1, 1, 'rgba(244,114,182,0.7)');
-      this._r(ctx, hx + 10, hy + 8, 1, 1, 'rgba(244,114,182,0.7)');
+      this._r(ctx, hx + 3, hy + 9, 2, 1, 'rgba(244,114,182,0.7)');
+      this._r(ctx, hx + 11, hy + 9, 2, 1, 'rgba(244,114,182,0.7)');
     }
-    // tai
-    this._r(ctx, hx + 11, hy + 7, 2, 2, p.skin.shade);
 
     // 8. Phụ kiện theo phòng ban
     const acc = p.outfit.acc;
     if (acc === 'glasses_or_cap') {
       if (p.altAcc && !isVR) {
-        this._r(ctx, hx + 3, hy + 5, 4, 1, O);
-        this._r(ctx, hx + 3, hy + 8, 4, 1, O);
-        this._r(ctx, hx + 3, hy + 5, 1, 4, O);
-        this._r(ctx, hx + 7, hy + 5, 1, 4, O);
-        this._r(ctx, hx + 7, hy + 5, 4, 1, O);
-        this._r(ctx, hx + 7, hy + 8, 4, 1, O);
-        this._r(ctx, hx + 10, hy + 5, 1, 4, O);
-        this._r(ctx, hx + 4, hy + 6, 1, 1, 'rgba(255,255,255,0.6)');
+        this._r(ctx, hx + 3, hy + 6, 5, 1, O);
+        this._r(ctx, hx + 3, hy + 10, 5, 1, O);
+        this._r(ctx, hx + 3, hy + 6, 1, 5, O);
+        this._r(ctx, hx + 7, hy + 6, 1, 5, O);
+        this._r(ctx, hx + 8, hy + 8, 1, 1, O);
+        this._r(ctx, hx + 9, hy + 6, 5, 1, O);
+        this._r(ctx, hx + 9, hy + 10, 5, 1, O);
+        this._r(ctx, hx + 9, hy + 6, 1, 5, O);
+        this._r(ctx, hx + 13, hy + 6, 1, 5, O);
+        this._r(ctx, hx + 4, hy + 7, 1, 1, 'rgba(255,255,255,0.7)');
       } else {
-        // mũ lưỡi trai, lưỡi trai chĩa về bên trái
-        this._r(ctx, hx + 2, hy - 1, 12, 6, O);
-        this._r(ctx, hx + 3, hy, 10, 4, p.outfit.main);
-        this._r(ctx, hx + 3, hy, 10, 1, this._shade(p.outfit.main, 0.35));
-        this._r(ctx, hx - 2, hy + 4, 8, 2, O);
-        this._r(ctx, hx - 1, hy + 4, 6, 1, p.outfit.shade);
-        this._r(ctx, hx + 7, hy + 1, 3, 1, p.outfit.trim);
+        this._r(ctx, hx + 1, hy - 1, 14, 7, O);
+        this._r(ctx, hx + 2, hy, 12, 4, p.outfit.main);
+        this._r(ctx, hx + 2, hy, 12, 1, this._shade(p.outfit.main, 0.35));
+        this._r(ctx, hx + 8, hy + 1, 3, 1, p.outfit.trim);
+        this._r(ctx, hx + 3, hy + 4, 13, 3, O);
+        this._r(ctx, hx + 4, hy + 4, 11, 1, p.outfit.shade);
       }
     } else if (acc === 'beret_or_band') {
       if (p.altAcc) {
-        this._r(ctx, hx + 1, hy - 2, 13, 5, O);
-        this._r(ctx, hx + 2, hy - 1, 11, 3, '#ec4899');
-        this._r(ctx, hx + 3, hy - 1, 5, 1, '#f9a8d4');
+        this._r(ctx, hx + 1, hy - 2, 14, 6, O);
+        this._r(ctx, hx + 2, hy - 1, 12, 4, '#ec4899');
+        this._r(ctx, hx + 3, hy - 1, 6, 1, '#f9a8d4');
         this._r(ctx, hx + 7, hy - 4, 2, 2, O);
         this._r(ctx, hx + 7, hy - 3, 2, 1, '#be185d');
       } else {
-        this._r(ctx, hx + 2, hy + 3, 12, 2, O);
-        this._r(ctx, hx + 3, hy + 3, 10, 1, '#f43f5e');
-        this._r(ctx, hx + 9, hy + 2, 3, 3, '#fef08a');
-        this._r(ctx, hx + 10, hy + 3, 1, 1, '#f97316');
+        this._r(ctx, hx + 1, hy + 4, 14, 2, O);
+        this._r(ctx, hx + 2, hy + 4, 12, 1, '#f43f5e');
+        this._r(ctx, hx + 10, hy + 3, 3, 3, '#fef08a');
+        this._r(ctx, hx + 11, hy + 4, 1, 1, '#f97316');
       }
     } else if (acc === 'headphones') {
-      this._r(ctx, hx + 2, hy - 1, 12, 1, O);
-      this._r(ctx, hx + 3, hy - 1, 10, 1, '#a855f7');
-      this._r(ctx, hx + 2, hy, 1, 7, O);
-      this._r(ctx, hx + 9, hy + 4, 5, 6, O);
-      this._r(ctx, hx + 10, hy + 5, 3, 4, '#a855f7');
-      this._r(ctx, hx + 10, hy + 5, 3, 1, '#e9d5ff');
+      this._r(ctx, hx + 1, hy - 1, 14, 1, O);
+      this._r(ctx, hx + 2, hy - 1, 12, 1, '#a855f7');
+      this._r(ctx, hx, hy + 5, 3, 6, O);
+      this._r(ctx, hx + 13, hy + 5, 3, 6, O);
+      this._r(ctx, hx + 1, hy + 6, 1, 4, '#a855f7');
+      this._r(ctx, hx + 14, hy + 6, 1, 4, '#a855f7');
+      this._r(ctx, hx + 1, hy + 6, 1, 1, '#e9d5ff');
     } else if (acc === 'visor') {
-      this._r(ctx, hx + 2, hy + 1, 12, 4, O);
-      this._r(ctx, hx + 3, hy + 2, 10, 2, '#16a34a');
-      this._r(ctx, hx + 3, hy + 2, 10, 1, '#4ade80');
-      this._r(ctx, hx - 3, hy + 4, 9, 2, O);
-      this._r(ctx, hx - 2, hy + 4, 7, 1, '#15803d');
+      this._r(ctx, hx + 1, hy + 2, 14, 4, O);
+      this._r(ctx, hx + 2, hy + 3, 12, 2, '#16a34a');
+      this._r(ctx, hx + 2, hy + 3, 12, 1, '#4ade80');
+      this._r(ctx, hx + 3, hy + 6, 11, 1, O);
     }
 
-    // 9. Sao vàng cho Nhân sự Huyền thoại
     if (p.isLegendary) {
-      this._r(ctx, hx + 6, hy - 6, 4, 4, O);
-      this._r(ctx, hx + 7, hy - 5, 2, 2, '#facc15');
-      this._r(ctx, hx + 7, hy - 5, 1, 1, '#ffffff');
+      this._r(ctx, hx + 6, hy - 7, 4, 4, O);
+      this._r(ctx, hx + 7, hy - 6, 2, 2, '#facc15');
+      this._r(ctx, hx + 7, hy - 6, 1, 1, '#ffffff');
     }
 
     const res = { canvas: cv };
@@ -515,44 +490,49 @@ export class StaffSpriteFactory {
     return res;
   }
 
+  // Thân + ghế + đầu (vẽ TRƯỚC bàn: bàn che phần chân/đùi)
   drawSeatedStaff(ctx, emp, x, y, opts = {}) {
-    const { isWorking = false, isVR = false, isCelebrating = false, time = 0 } = opts;
+    const { isCelebrating = false } = opts;
     const p = this._getProfile(emp);
     const isTired = (emp.stamina || 100) < 30;
     const mood = isCelebrating ? 'happy' : (isTired ? 'tired' : 'normal');
-    const base = this._getSeatedBase(emp, p, mood, isVR);
+    const base = this._getSeatedBase(emp, p, mood, !!opts.isVR);
+    ctx.drawImage(base.canvas, Math.round(x) - SEAT_OX, Math.round(y) - SEAT_OY);
+  }
 
-    const px = Math.round(x);
-    const py = Math.round(y);
-    ctx.drawImage(base.canvas, px - SEAT_OX, py - SEAT_OY);
-
-    // Tay (động): gõ phím nhấp nhô hoặc giơ cao ăn mừng
+  // Tay phải gõ phím / giơ tay ăn mừng (vẽ SAU bàn để nằm trên mặt bàn)
+  drawStaffArms(ctx, emp, x, y, opts = {}) {
+    const { isWorking = false, isCelebrating = false, time = 0 } = opts;
+    const p = this._getProfile(emp);
+    const isTired = (emp.stamina || 100) < 30;
     const shirt = p.isLegendary ? '#f59e0b' : p.outfit.main;
     const shirtLo = p.isLegendary ? '#b45309' : p.outfit.shade;
     const skin = p.skin.base;
+    const px = Math.round(x);
+    const py = Math.round(y);
 
     if (isCelebrating) {
       const wave = Math.round(Math.sin(time * 16 + p.seed));
-      // tay trái (gần bàn)
-      this._r(ctx, px - 10, py - 20 + wave, 4, 11, O);
-      this._r(ctx, px - 9, py - 19 + wave, 2, 3, skin);
-      this._r(ctx, px - 9, py - 16 + wave, 2, 6, shirt);
-      // tay phải
-      this._r(ctx, px + 6, py - 20 - wave, 4, 11, O);
-      this._r(ctx, px + 7, py - 19 - wave, 2, 3, skin);
-      this._r(ctx, px + 7, py - 16 - wave, 2, 6, shirtLo);
-    } else {
-      const typing = isWorking && !emp.training && !isTired;
-      const sh = typing ? (Math.floor(time * 12 + p.seed) % 2) : 0;
-      // cánh tay trên + cẳng tay ngang tới bàn phím
-      this._r(ctx, px - 5, py - 10, 4, 5, O);
-      this._r(ctx, px - 4, py - 9, 2, 3, shirt);
-      this._r(ctx, px - 11, py - 8 + sh, 8, 4, O);
-      this._r(ctx, px - 10, py - 7 + sh, 6, 2, shirt);
-      this._r(ctx, px - 10, py - 7 + sh, 6, 1, this._shade(shirt, 0.28));
-      // bàn tay
-      this._r(ctx, px - 13, py - 8 + sh, 4, 4, O);
-      this._r(ctx, px - 12, py - 7 + sh, 2, 2, skin);
+      this._r(ctx, px - 11, py - 21 + wave, 4, 12, O);
+      this._r(ctx, px - 10, py - 20 + wave, 2, 3, skin);
+      this._r(ctx, px - 10, py - 17 + wave, 2, 7, shirt);
+      this._r(ctx, px + 8, py - 21 - wave, 4, 12, O);
+      this._r(ctx, px + 9, py - 20 - wave, 2, 3, skin);
+      this._r(ctx, px + 9, py - 17 - wave, 2, 7, shirtLo);
+      return;
     }
+
+    const typing = isWorking && !emp.training && !isTired;
+    const sh = typing ? (Math.floor(time * 12 + p.seed) % 2) : 0;
+    // cánh tay trên từ vai phải xuống khuỷu
+    this._r(ctx, px + 5, py - 11, 4, 8, O);
+    this._r(ctx, px + 6, py - 10, 2, 6, shirtLo);
+    // cẳng tay hướng Đông-Nam tới bàn phím
+    this._r(ctx, px + 6, py - 7 + sh, 6, 4, O);
+    this._r(ctx, px + 7, py - 6 + sh, 4, 2, shirt);
+    this._r(ctx, px + 7, py - 6 + sh, 4, 1, this._shade(shirt, 0.28));
+    // bàn tay đặt trên bàn phím
+    this._r(ctx, px + 10, py - 7 + sh, 4, 4, O);
+    this._r(ctx, px + 11, py - 6 + sh, 2, 2, skin);
   }
 }
