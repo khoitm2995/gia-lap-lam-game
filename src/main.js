@@ -1837,11 +1837,22 @@ function showHistoryModal() {
 
 // ================= POPUP SỰ KIỆN TỰ ĐỘNG =================
 
-bus.on('NEW_YEAR_SUMMARY', ({
-  year, era, newEraObj, platforms, mechanics, playModes, genres, techs, legends, marketing = [], inflationPct, staffCount, totalSalaries
-}) => {
-  sfx.playPitchAlert();
+function showYearSummaryModal(summary, { isReview = false } = {}) {
+  const {
+    year, era, newEraObj, platforms, mechanics, playModes, genres, techs, legends, marketing = [], inflationPct, staffCount, totalSalaries
+  } = summary;
+
+  if (!isReview) sfx.playPitchAlert();
   const st = store.getState();
+  const currentYear = st.clock.year;
+
+  const navBarHtml = isReview ? `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:6px 8px;background:#f1f5f9;border:2px solid var(--ink);">
+      <button type="button" class="px-btn" id="btn-news-prev-year" ${year <= 1977 ? 'disabled' : ''}>◀ Năm ${Math.max(1977, year - 1)}</button>
+      <div style="font-weight:800;font-size:13px;">📰 Bản tin năm ${year} ${year === currentYear ? '<span class="tag ok">Hiện tại</span>' : ''}</div>
+      <button type="button" class="px-btn" id="btn-news-next-year" ${year >= currentYear ? 'disabled' : ''}>Năm ${Math.min(currentYear, year + 1)} ▶</button>
+    </div>
+  ` : '';
 
   const eraBannerHtml = newEraObj ? `
     <div class="alert-box" style="background:#fef3c7;border-color:#f59e0b;color:#78350f;margin-bottom:10px;">
@@ -1905,13 +1916,14 @@ bus.on('NEW_YEAR_SUMMARY', ({
 
   const financeHtml = `
     <div class="alert-box info" style="margin-top:10px;">
-      <b>📈 Cập nhật Tài chính & Nhân sự Đầu năm ${year}:</b><br/>
-      • Toàn bộ <b>${staffCount} nhân sự</b> tăng +1 năm thâm niên (+5% lương nền/năm). Quỹ lương hiện tại: <b>${formatMoney(totalSalaries)}/tháng</b>.<br/>
-      • Kỷ nguyên hiện tại: <b>${era.name}</b> ${inflationPct > 0 ? `(Lạm phát vận hành tích lũy trong giai đoạn: <b>+${inflationPct}%</b>)` : '(Mốc khởi đầu giai đoạn)'}.
+      <b>📈 Cập nhật Tài chính & Nhân sự ${year === currentYear ? `Năm ${year}` : `Mốc năm ${year}`}:</b><br/>
+      ${year === currentYear ? `• Quỹ lương hiện tại (${staffCount} nhân sự): <b>${formatMoney(totalSalaries)}/tháng</b>.<br/>` : ''}
+      • Kỷ nguyên: <b>${era.name}</b> ${inflationPct > 0 ? `(Lạm phát vận hành tích lũy trong giai đoạn: <b>+${inflationPct}%</b>)` : '(Mốc khởi đầu giai đoạn)'}.
     </div>
   `;
 
-  openModal(`🗓️ BẢN TIN CẬP NHẬT ĐẦU NĂM ${year}`, `
+  openModal(`🗓️ BẢN TIN CẬP NHẬT NĂM ${year}`, `
+    ${navBarHtml}
     ${eraBannerHtml}
     ${platformsHtml}
     ${unlocksHtml}
@@ -1923,8 +1935,10 @@ bus.on('NEW_YEAR_SUMMARY', ({
       </div>
     ` : ''}
     ${financeHtml}
-    <button class="px-btn primary" id="btn-close-new-year" style="width:100%;margin-top:12px;">🚀 Đã nắm rõ — Bắt đầu năm ${year}</button>
-  `, true);
+    <button class="px-btn primary" id="btn-close-new-year" style="width:100%;margin-top:12px;">
+      ${isReview ? '✕ Đóng bản tin' : `🚀 Đã nắm rõ — Bắt đầu năm ${year}`}
+    </button>
+  `, !isReview);
 
   modalBody.querySelectorAll('.btn-quick-devkit').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1939,11 +1953,43 @@ bus.on('NEW_YEAR_SUMMARY', ({
     });
   });
 
+  const prevBtn = $('btn-news-prev-year');
+  if (prevBtn) prevBtn.addEventListener('click', () => {
+    sfx.playClickUI();
+    showYearSummaryModal(sim.getYearSummary(year - 1), { isReview: true });
+  });
+
+  const nextBtn = $('btn-news-next-year');
+  if (nextBtn) nextBtn.addEventListener('click', () => {
+    sfx.playClickUI();
+    showYearSummaryModal(sim.getYearSummary(year + 1), { isReview: true });
+  });
+
   $('btn-close-new-year').addEventListener('click', () => {
     sfx.playClickUI();
     closeModal();
   });
+}
+
+bus.on('NEW_YEAR_SUMMARY', (summary) => {
+  showYearSummaryModal(summary, { isReview: false });
 });
+
+const newsBarEl = $('news-bar') || document.querySelector('.news-bar');
+if (newsBarEl) {
+  const openCurrentYearNews = () => {
+    sfx.playClickUI();
+    const st = store.getState();
+    showYearSummaryModal(sim.getYearSummary(st.clock.year), { isReview: true });
+  };
+  newsBarEl.addEventListener('click', openCurrentYearNews);
+  newsBarEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openCurrentYearNews();
+    }
+  });
+}
 
 bus.on('PITCH_TRIGGERED', async ({ card, project: proj, pitcher }) => {
   sfx.playPitchAlert();

@@ -426,10 +426,22 @@ export class SimulationEngine {
     this.bus.emit('STATE_CHANGED', state);
   }
 
-  _emitNewYearSummary(year, newEraObj = null) {
+  getYearSummary(targetYear = null, newEraOverride = null) {
     const state = this.store.getState();
-    const era = this.reviewSales.getCurrentEra();
-    const annualMult = this.getAnnualInflationMult();
+    const currentYear = state.clock.year;
+    const year = targetYear == null
+      ? currentYear
+      : Math.max(1977, Math.min(currentYear, Number(targetYear) || currentYear));
+
+    const era = this.data.erasConfig.eras.find(e => year >= e.start_year && year <= e.end_year)
+      || this.reviewSales.getCurrentEra();
+    const newEraObj = newEraOverride !== null
+      ? newEraOverride
+      : (era && year === era.start_year && year > 1977 ? era : null);
+
+    const annualMult = year === currentYear
+      ? this.getAnnualInflationMult()
+      : Math.pow(1.03, Math.max(0, year - (era?.start_year || year)));
     const inflationPct = Math.round((annualMult - 1) * 100);
 
     const platforms = this.data.platforms
@@ -456,26 +468,7 @@ export class SimulationEngine {
     const marketing = (this.data.marketingCampaigns || []).filter(m => m.unlock_year === year);
     const totalSalaries = state.staff.reduce((sum, s) => sum + this.getStaffSalary(s), 0);
 
-    if (platforms.length) {
-      state.news = `NĂM ${year}: Ra mắt hệ máy mới ${platforms.map(p => p.name).join(', ')}!`;
-    } else if (mechanics.length || playModes.length || genres.length || techs.length || marketing.length) {
-      const highlights = [
-        ...playModes.map(pm => pm.name),
-        ...genres.map(g => g.name),
-        ...mechanics.map(m => m.name),
-        ...marketing.map(m => m.name),
-        ...techs.map(t => t.name)
-      ].slice(0, 3);
-      state.news = `NĂM ${year}: Mở khóa mới ${highlights.join(', ')}!`;
-    }
-
-    const totalNewItems = mechanics.length + playModes.length + genres.length + techs.length + marketing.length;
-    this.project.addNote(
-      `Bước sang Năm ${year}: ${platforms.length} hệ máy mới, ${totalNewItems} nội dung/công nghệ mới, quỹ lương $${totalSalaries.toLocaleString()}/tháng.`,
-      'info'
-    );
-
-    this.bus.emit('NEW_YEAR_SUMMARY', {
+    return {
       year,
       era,
       newEraObj,
@@ -489,7 +482,36 @@ export class SimulationEngine {
       inflationPct,
       staffCount: state.staff.length,
       totalSalaries
-    });
+    };
+  }
+
+  _emitNewYearSummary(year, newEraObj = null) {
+    const state = this.store.getState();
+    const summary = this.getYearSummary(year, newEraObj);
+    const { platforms, mechanics, playModes, genres, techs, marketing, totalSalaries } = summary;
+
+    if (platforms.length) {
+      state.news = `NĂM ${year}: Ra mắt hệ máy mới ${platforms.map(p => p.name).join(', ')}!`;
+    } else if (mechanics.length || playModes.length || genres.length || techs.length || marketing.length) {
+      const highlights = [
+        ...playModes.map(pm => pm.name),
+        ...genres.map(g => g.name),
+        ...mechanics.map(m => m.name),
+        ...marketing.map(m => m.name),
+        ...techs.map(t => t.name)
+      ].slice(0, 3);
+      state.news = `NĂM ${year}: Mở khóa mới ${highlights.join(', ')}!`;
+    } else if (!newEraObj) {
+      state.news = `NĂM ${year}: Thị trường ổn định — Thời điểm tốt để củng cố đội ngũ và tích lũy vốn!`;
+    }
+
+    const totalNewItems = mechanics.length + playModes.length + genres.length + techs.length + marketing.length;
+    this.project.addNote(
+      `Bước sang Năm ${year}: ${platforms.length} hệ máy mới, ${totalNewItems} nội dung/công nghệ mới, quỹ lương $${totalSalaries.toLocaleString()}/tháng.`,
+      'info'
+    );
+
+    this.bus.emit('NEW_YEAR_SUMMARY', summary);
   }
 
   _onNewMonth() {

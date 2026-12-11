@@ -545,6 +545,17 @@ html, body {
   border-radius: 0;
   font-size: 13px;
   box-shadow: inset 0 2px 0 #263963, var(--px-shadow);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.12s ease, transform 0.08s ease;
+}
+
+.news-bar:hover {
+  background: #1c2b50;
+}
+
+.news-bar:active {
+  transform: translateY(1px);
 }
 
 .news-tag {
@@ -562,11 +573,30 @@ html, body {
 }
 
 .news-text {
+  flex: 1;
+  min-width: 0;
   color: #f8fafc;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.news-open-hint {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde047;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1.5px solid rgba(250, 204, 21, 0.45);
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+
+.news-bar:hover .news-open-hint {
+  background: #facc15;
+  color: var(--ink);
+  border-color: var(--ink);
 }
 
 /* ================= BOTTOM DOCK (32-BIT ACTION BAR) ================= */
