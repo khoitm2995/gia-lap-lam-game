@@ -541,7 +541,7 @@ export class OfficeCanvas {
     if (isOnFire) {
       const fireFrame = Math.floor(this.time * 10 + coord.gx);
       const fireSprite = this.furniture.getFireSprite(fireFrame);
-      ctx.drawImage(fireSprite, Math.round(chairX - 13), Math.round(chairY - 30));
+      ctx.drawImage(fireSprite, Math.round(chairX - 17), Math.round(chairY - 42));
     }
 
     // 3. Nhân viên Chibi ngồi làm việc (có độ nảy khi gõ phím hoặc nhảy ăn mừng)

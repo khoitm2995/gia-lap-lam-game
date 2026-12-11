@@ -1,4 +1,4 @@
-// src/render/PixelFurnitureFactory.js (v3.4 — Bộ Sprite Nội thất Pixel Art 2.5D chuẩn Kairosoft)
+// src/render/PixelFurnitureFactory.js (v3.5 — Bàn/ghế/lửa vẽ lại chi tiết hơn, phong cách Game Dev Story)
 const O = '#181825'; // Viền tối pixel chuẩn Kairosoft
 
 export class PixelFurnitureFactory {
@@ -60,105 +60,177 @@ export class PixelFurnitureFactory {
     this._pxDiamond(ctx, cx, cy - h, rx - 1, ry - 1, topCol);
   }
 
-  // ================= 1. BÀN LÀM VIỆC + MÁY TÍNH + BÀN PHÍM =================
+  _shade(hex, amt) {
+    const n = parseInt(hex.slice(1), 16);
+    const f = (v) => Math.max(0, Math.min(255, Math.round(v + amt * (amt < 0 ? v : 255 - v))));
+    const r = f((n >> 16) & 255), g = f((n >> 8) & 255), b = f(n & 255);
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+  }
+
+  _r(ctx, x, y, w, h, c) {
+    ctx.fillStyle = c;
+    ctx.fillRect(x, y, w, h);
+  }
+
+  // Hình bình hành nghiêng lên phải (mặt hướng Đông-Nam của khối iso), có viền 1px
+  _pxPanel(ctx, x, y, w, h, fill, outline = O) {
+    for (let i = 0; i < w; i++) {
+      const top = y - Math.floor(i / 2);
+      ctx.fillStyle = outline;
+      ctx.fillRect(x + i, top, 1, h);
+      if (i > 0 && i < w - 1) {
+        ctx.fillStyle = fill;
+        ctx.fillRect(x + i, top + 1, 1, h - 2);
+      }
+    }
+  }
+
+  // Tấm/khối iso viền 1px kiểu Kairosoft: mặt trên sáng, 2 mặt bên 2 tông, gờ sáng ở mép trên
+  _isoSlab(ctx, cx, cy, rx, ry, h, topC, leftC, rightC) {
+    const hi = this._shade(topC, 0.6);
+    for (let dx = -rx; dx <= rx; dx++) {
+      const e = Math.round(ry * (1 - Math.abs(dx) / rx));
+      const x = cx + dx;
+      const yTop = cy - e;
+      const yBot = cy + e;
+      // viền ngoài
+      ctx.fillStyle = O;
+      ctx.fillRect(x, yTop - 1, 1, yBot - yTop + h + 3);
+      if (Math.abs(dx) === rx) continue;
+      // mặt trên
+      ctx.fillStyle = topC;
+      ctx.fillRect(x, yTop, 1, yBot - yTop + 1);
+      ctx.fillStyle = hi;
+      ctx.fillRect(x, yTop, 1, 1);
+      // mặt bên
+      const sideC = dx < 0 ? leftC : (dx === 0 ? this._shade(leftC, -0.25) : rightC);
+      ctx.fillStyle = sideC;
+      ctx.fillRect(x, yBot + 1, 1, h);
+    }
+  }
+
+  // Dải phẳng nghiêng lên phải (bàn phím đặt trên mặt bàn)
+  _pxStrip(ctx, x, yBottom, w, t, fill, keys = null) {
+    for (let i = 0; i < w; i++) {
+      const yb = yBottom - Math.floor(i / 2);
+      ctx.fillStyle = O;
+      ctx.fillRect(x + i, yb - t, 1, t + 1);
+      if (i > 0 && i < w - 1) {
+        ctx.fillStyle = fill;
+        ctx.fillRect(x + i, yb - t + 1, 1, t - 1);
+        if (keys && i % 2 === 0) {
+          ctx.fillStyle = keys;
+          ctx.fillRect(x + i, yb - t + 1, 1, 1);
+        }
+      }
+    }
+  }
+
+  // ================= 1. BÀN LÀM VIỆC + MÁY TÍNH + BÀN PHÍM (kiểu Game Dev Story) =================
   getDeskSprite(eraIdx = 0, deptColor = '#38bdf8', screenOn = true, blink = false) {
     const isRetro = eraIdx <= 2;
-    const key = `desk_${isRetro ? 'crt' : 'lcd'}_${deptColor}_${screenOn ? 1 : 0}_${blink ? 1 : 0}`;
+    const key = `desk3_${isRetro ? 'crt' : 'lcd'}_${deptColor}_${screenOn ? 1 : 0}_${blink ? 1 : 0}`;
     return this._make(key, 44, 38, (ctx) => {
-      // Bóng đổ dưới chân bàn
-      this._pxDiamond(ctx, 22, 31, 16, 7, 'rgba(15, 23, 42, 0.18)');
+      const cx = 22;
+      const cy = 19;
+      const rx = 16;
+      const ry = 8;
 
-      // Chân bàn & hộc tủ dưới mặt bàn
-      // Chân trái
-      ctx.fillStyle = O;
-      ctx.fillRect(8, 21, 4, 10);
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(9, 22, 2, 8);
+      // Bóng đổ
+      this._pxDiamond(ctx, cx, 29, 18, 8, 'rgba(15, 23, 42, 0.20)');
 
-      // Hộc tủ ngăn kéo bên phải (đặc trưng bàn Kairosoft)
-      this._pxIsoBox(ctx, 27, 29, 8, 4, 9, '#cbd5e1', '#94a3b8', '#64748b');
-      // Tay nắm ngăn kéo
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(22, 24, 3, 1);
-      ctx.fillRect(22, 27, 3, 1);
+      // Chân bàn kim loại (trái, trước, phải)
+      const leg = (x, y0, y1) => {
+        this._r(ctx, x, y0, 3, y1 - y0, O);
+        this._r(ctx, x + 1, y0, 1, y1 - y0 - 1, '#cbd5e1');
+        this._r(ctx, x + 2, y0, 1, y1 - y0 - 1, '#64748b');
+      };
+      leg(7, 20, 29);
+      leg(36, 20, 29);
+      leg(21, 27, 37);
 
-      // Mặt bàn rộng sáng màu (bo góc pixel)
-      this._pxIsoBox(ctx, 21, 21, 16, 8, 3, '#f8fafc', '#cbd5e1', '#94a3b8');
+      // Mặt bàn
+      this._isoSlab(ctx, cx, cy, rx, ry, 3, '#f1f5f9', '#cbd5e1', '#94a3b8');
 
-      // Dải màu nhận diện phòng ban ở mép bàn
-      ctx.fillStyle = deptColor;
-      ctx.fillRect(10, 21, 6, 2);
+      // Dải màu phòng ban trên mép phải của tấm bàn
+      for (let dx = 2; dx <= rx - 3; dx++) {
+        const e = Math.round(ry * (1 - dx / rx));
+        this._r(ctx, cx + dx, cy + e + 2, 1, 1, deptColor);
+      }
 
-      // Bàn phím & chuột trên mặt bàn
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(20, 17, 7, 3);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(21, 17, 5, 2);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(29, 19, 2, 2); // Chuột
+      // Bàn phím (dải phẳng) + chuột, đặt phía trước màn hình
+      this._pxStrip(ctx, 19, 27, 10, 3, '#cbd5e1', '#64748b');
+      this._r(ctx, 31, 22, 3, 2, O);
+      this._r(ctx, 32, 22, 1, 1, '#e2e8f0');
 
-      // Màn hình máy tính (đặt lệch trái trên mặt bàn, quay mặt về phía nhân viên ngồi bên phải)
-      const scrColor = screenOn
-        ? (blink ? '#7dd3fc' : '#38bdf8')
-        : '#1e293b';
+      // Cốc cà phê góc sau-phải
+      this._r(ctx, 28, 12, 3, 4, O);
+      this._r(ctx, 29, 13, 1, 2, '#fb923c');
+      this._r(ctx, 31, 13, 1, 2, O);
+
+      const scr = screenOn ? (blink ? '#a5f3fc' : '#38bdf8') : '#1e293b';
+      const scrLo = screenOn ? '#0ea5e9' : '#0f172a';
 
       if (isRetro) {
-        // Màn hình CRT cổ điển dày dặn
-        this._pxIsoBox(ctx, 16, 15, 6, 4, 8, '#e2e8f0', '#cbd5e1', '#94a3b8');
-        ctx.fillStyle = O;
-        ctx.fillRect(15, 8, 7, 7);
-        ctx.fillStyle = scrColor;
-        ctx.fillRect(16, 9, 5, 5);
+        // CRT: bầu sau → vỏ trước nghiêng → kính + ánh sáng (đáy vỏ nằm sát mặt bàn)
+        this._pxPanel(ctx, 8, 15, 7, 7, '#94a3b8');                  // bầu sau (tối)
+        this._pxPanel(ctx, 11, 13, 12, 10, '#e5e7eb');               // vỏ trước
+        for (let i = 2; i < 10; i++) {
+          const top = 13 - Math.floor(i / 2) + 2;
+          ctx.fillStyle = scr;
+          ctx.fillRect(11 + i, top, 1, 6);
+          ctx.fillStyle = scrLo;
+          ctx.fillRect(11 + i, top + 5, 1, 1);
+        }
         if (screenOn) {
           ctx.fillStyle = '#ffffff';
-          ctx.fillRect(17, 10, 2, 1);
+          ctx.fillRect(14, 15, 3, 1);
+          ctx.fillRect(15, 17, 4, 1);
+          ctx.fillRect(19, 14, 1, 1);
         }
+        this._r(ctx, 20, 20, 2, 1, screenOn ? '#4ade80' : '#475569');
       } else {
-        // Màn hình phẳng LCD hiện đại + chân đế
-        ctx.fillStyle = O;
-        ctx.fillRect(14, 14, 4, 3);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(11, 5, 11, 10);
-        ctx.fillStyle = O;
-        ctx.strokeStyle = O;
-        ctx.fillRect(10, 4, 13, 1);
-        ctx.fillRect(10, 14, 13, 1);
-        ctx.fillRect(10, 4, 1, 11);
-        ctx.fillRect(22, 4, 1, 11);
-        ctx.fillStyle = scrColor;
-        ctx.fillRect(12, 6, 9, 7);
+        // LCD mỏng + chân đế
+        this._r(ctx, 14, 21, 7, 2, O);
+        this._r(ctx, 15, 21, 5, 1, '#94a3b8');
+        this._pxPanel(ctx, 11, 14, 12, 9, '#334155');
+        for (let i = 2; i < 10; i++) {
+          const top = 14 - Math.floor(i / 2) + 2;
+          ctx.fillStyle = scr;
+          ctx.fillRect(11 + i, top, 1, 5);
+        }
         if (screenOn) {
           ctx.fillStyle = '#ffffff';
-          ctx.fillRect(13, 7, 4, 1);
-          ctx.fillRect(13, 9, 6, 1);
+          ctx.fillRect(14, 16, 3, 1);
+          ctx.fillRect(15, 18, 4, 1);
         }
+        this._r(ctx, 21, 20, 1, 1, screenOn ? '#4ade80' : '#475569');
       }
     });
   }
 
-  // ================= 2. GHẾ XOAY VĂN PHÒNG CÓ BÁNH XE =================
+  // ================= 2. GHẾ XOAY VĂN PHÒNG CÓ BÁNH XE (khớp ghế trong StaffSpriteFactory) =================
   getChairSprite(color = '#dc2626') {
-    return this._make(`chair_${color}`, 18, 22, (ctx) => {
-      // Bóng & bánh xe ghế xoay
-      ctx.fillStyle = 'rgba(15,23,42,0.22)';
-      ctx.fillRect(4, 17, 10, 3);
-      ctx.fillStyle = O;
-      ctx.fillRect(8, 13, 2, 5);
-      ctx.fillRect(5, 17, 8, 2);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(6, 17, 2, 1);
-      ctx.fillRect(10, 17, 2, 1);
-
-      // Đệm ghế ngồi
-      this._pxIsoBox(ctx, 9, 14, 6, 3, 2, color, '#991b1b', '#7f1d1d');
-
-      // Tựa lưng ghế
-      ctx.fillStyle = O;
-      ctx.fillRect(10, 3, 6, 10);
-      ctx.fillStyle = color;
-      ctx.fillRect(11, 4, 4, 8);
-      ctx.fillStyle = 'rgba(255,255,255,0.25)';
-      ctx.fillRect(11, 4, 2, 6);
+    return this._make(`chair2_${color}`, 18, 22, (ctx) => {
+      const px = 9;
+      const py = 12;
+      const hi = this._shade(color, 0.3);
+      const lo = this._shade(color, -0.3);
+      this._r(ctx, px - 5, py + 7, 13, 2, 'rgba(15,23,42,0.22)');
+      this._r(ctx, px, py + 3, 2, 3, O);
+      this._r(ctx, px - 5, py + 6, 11, 2, O);
+      this._r(ctx, px - 4, py + 6, 9, 1, '#64748b');
+      this._r(ctx, px - 5, py + 8, 2, 1, '#334155');
+      this._r(ctx, px + 4, py + 8, 2, 1, '#334155');
+      this._r(ctx, px + 3, py - 12, 7, 12, O);
+      this._r(ctx, px + 4, py - 11, 5, 10, color);
+      this._r(ctx, px + 4, py - 11, 1, 10, hi);
+      this._r(ctx, px + 8, py - 11, 1, 10, lo);
+      this._r(ctx, px + 4, py - 11, 5, 1, hi);
+      this._r(ctx, px - 7, py - 1, 15, 5, O);
+      this._r(ctx, px - 6, py, 13, 3, color);
+      this._r(ctx, px - 6, py, 13, 1, hi);
+      this._r(ctx, px - 6, py + 2, 13, 1, lo);
     });
   }
 
@@ -294,25 +366,51 @@ export class PixelFurnitureFactory {
   }
 
   // ================= 10. NGỌN LỬA PIXEL 3 KHUNG HÌNH (ON FIRE) =================
+  // Sprite 34x46, đáy ngọn lửa ở y=43. Vẽ tại (chairX - 17, chairY - 42).
   getFireSprite(frame = 0) {
-    const f = frame % 3;
-    return this._make(`fire_${f}`, 26, 34, (ctx) => {
-      const shift = f === 0 ? 0 : f === 1 ? -1 : 1;
-      // Lớp đỏ ngoài
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(5, 16, 16, 14);
-      ctx.fillRect(7 + shift, 10, 12, 10);
-      ctx.fillRect(9 - shift, 5, 8, 8);
-      ctx.fillRect(11 + shift, 2, 4, 5);
-      // Lớp cam giữa
-      ctx.fillStyle = '#f97316';
-      ctx.fillRect(7, 18, 12, 11);
-      ctx.fillRect(9 + shift, 12, 8, 9);
-      ctx.fillRect(11, 7, 4, 7);
-      // Lõi vàng sáng
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(9, 21, 8, 7);
-      ctx.fillRect(11 - shift, 16, 4, 6);
+    const f = ((frame % 3) + 3) % 3;
+    return this._make(`fire3_${f}`, 34, 46, (ctx) => {
+      const W = 34;
+      const base = 43;
+      const tongue = (x, cx, hgt, wid) => {
+        const d = Math.abs(x - cx) / wid;
+        return d >= 1 ? 0 : Math.round(hgt * (1 - d * d));
+      };
+      const sway = f === 0 ? 0 : f === 1 ? -1 : 1;
+      const heights = [];
+      for (let x = 0; x < W; x++) {
+        heights.push(Math.max(
+          tongue(x, 17 + sway, 42 - f, 7),
+          tongue(x, 11 - sway, 33 + f, 6),
+          tongue(x, 23 + sway, 35 - f * 2, 6),
+          tongue(x, 5 + sway, 22 + f * 2, 5),
+          tongue(x, 29 - sway, 24 - f * 2, 5),
+          tongue(x, 17, 22, 15)
+        ));
+      }
+      // viền đỏ sẫm
+      ctx.fillStyle = '#7f1d1d';
+      for (let x = 0; x < W; x++) {
+        if (heights[x] > 0) ctx.fillRect(x, base - heights[x] - 1, 1, heights[x] + 1);
+      }
+      const layer = (inset, color) => {
+        ctx.fillStyle = color;
+        for (let x = inset; x < W - inset; x++) {
+          const h = heights[x] - inset * 3;
+          if (h > 0) ctx.fillRect(x, base - h, 1, h - inset);
+        }
+      };
+      layer(0, '#dc2626');
+      layer(2, '#f97316');
+      layer(4, '#fde047');
+      layer(6, '#fffbeb');
+      // tàn lửa bay
+      ctx.fillStyle = '#fde047';
+      const sp = [[4, 14], [29, 18], [15, 3]];
+      for (let k = 0; k < 3; k++) {
+        const q = sp[(f + k) % 3];
+        ctx.fillRect(q[0], q[1] - k * 3, 1, 1);
+      }
     });
   }
 }
