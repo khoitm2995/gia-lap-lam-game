@@ -187,6 +187,13 @@ function ensureFloorSwitcher() {
   bar.id = 'floor-switcher';
   bar.className = 'floor-switcher';
   bar.addEventListener('click', (e) => {
+    const reorgBtn = e.target.closest('#btn-reorg-seats');
+    if (reorgBtn) {
+      sfx.playClickUI();
+      sim.reorganizeDesksByDepartment(true);
+      renderFloorSwitcher();
+      return;
+    }
     const btn = e.target.closest('.floor-btn');
     if (!btn || btn.disabled) return;
     sfx.playClickUI();
@@ -230,7 +237,7 @@ function renderFloorSwitcher() {
     `;
   }).join('');
 
-  bar.innerHTML = `<span class="floor-label">🏢</span>${buttonsHtml}`;
+  bar.innerHTML = `<span class="floor-label">🏢</span>${buttonsHtml}<button type="button" class="floor-btn floor-reorg-btn" id="btn-reorg-seats" title="Xếp lại chỗ ngồi đúng khu phòng ban & dồn từ tầng trên xuống">🪑 Xếp chỗ</button>`;
 }
 
 bus.on('FLOOR_CHANGED', renderFloorSwitcher);
@@ -1319,6 +1326,7 @@ function showStaffModal(activeTab = 'team', deptFilter) {
       <button class="px-btn ${activeTab === 'team' ? 'active' : ''}" id="tab-team">Đội ngũ (${st.staff.length}/${office.maxStaff})</button>
       <button class="px-btn ${activeTab === 'hire' ? 'active' : ''}" id="tab-hire">Tuyển dụng (${st.candidates.length})</button>
       <button class="px-btn ${activeTab === 'teambuilding' ? 'active' : ''} ${tbStatus.recommended && activeTab !== 'teambuilding' ? 'pulse-ready' : ''}" id="tab-teambuilding">🏕️ Team Building (${tbStatus.outingsThisYear}/${tbStatus.maxPerYear} năm)</button>
+      <button class="px-btn" id="btn-reorg-seats-modal" title="Xếp lại chỗ ngồi đúng khu phòng ban & dồn từ tầng trên xuống">🪑 Xếp lại chỗ ngồi</button>
       ${nextOffice ? `<button class="px-btn accent" id="btn-up-office">⬆ Nâng cấp ${nextOffice.name} (${formatMoney(nextOffice.upgradeCost)})</button>` : ''}
     </div>
     ${deptBarHtml}
@@ -1592,6 +1600,13 @@ function showStaffModal(activeTab = 'team', deptFilter) {
       bus.emit('TOAST', { text: r.msg, kind: 'warn' });
     }
   }));
+
+  const reorgModalBtn = $('btn-reorg-seats-modal');
+  if (reorgModalBtn) reorgModalBtn.addEventListener('click', () => {
+    sfx.playClickUI();
+    sim.reorganizeDesksByDepartment(true);
+    showStaffModal(activeTab);
+  });
 
   const upBtn = $('btn-up-office');
   if (upBtn) upBtn.addEventListener('click', () => {

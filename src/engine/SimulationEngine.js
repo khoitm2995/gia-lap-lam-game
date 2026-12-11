@@ -214,15 +214,92 @@ export class SimulationEngine {
     return staffList.length;
   }
 
-  reorganizeDesksByDepartment() {
+  reorganizeDesksByDepartment(notify = false) {
     const state = this.store.getState();
     const officeLevel = state.studio.officeLevel || 1;
-    const sorted = [...state.staff].sort((a, b) => DEPT_ORDER.indexOf(a.department) - DEPT_ORDER.indexOf(b.department));
-    const placed = [];
+    const unlockedFloors = officeLevel <= 1 ? 1 : (officeLevel === 2 ? 1 : officeLevel === 3 ? 2 : 4);
+    const maxDesks = officeLevel <= 1 ? 5 : unlockedFloors * 15;
+
+    // Giữ thứ tự ưu tiên theo phòng ban, trong cùng phòng ưu tiên người đang ở tầng thấp hơn
+    const sorted = [...state.staff].sort((a, b) => {
+      const dDiff = DEPT_ORDER.indexOf(a.department) - DEPT_ORDER.indexOf(b.department);
+      if (dDiff !== 0) return dDiff;
+      const sa = typeof a.deskSlot === 'number' ? a.deskSlot : 9999;
+      const sb = typeof b.deskSlot === 'number' ? b.deskSlot : 9999;
+      return sa - sb;
+    });
+
+    const prevSlots = new Map(state.staff.map(s => [s.id, s.deskSlot]));
+    const usedSlots = new Set();
+    const overflow = [];
+
+    // Vòng 1: Xếp đúng khu phòng ban cho tất cả nhân sự trước (ưu tiên dồn từ Tầng 1 lên tầng trên)
     for (const emp of sorted) {
-      emp.deskSlot = this._assignDepartmentDeskSlot(emp.department, placed, officeLevel);
-      placed.push(emp);
+      const deptIdx = Math.max(0, DEPT_ORDER.indexOf(emp.department));
+      let assigned = false;
+
+      if (officeLevel <= 1) {
+        if (!usedSlots.has(deptIdx)) {
+          emp.deskSlot = deptIdx;
+          usedSlots.add(deptIdx);
+          assigned = true;
+        }
+      } else {
+        for (let floor = 0; floor < unlockedFloors && !assigned; floor++) {
+          const start = floor * 15 + deptIdx * 3;
+          for (let offset = 0; offset < 3; offset++) {
+            const slot = start + offset;
+            if (!usedSlots.has(slot)) {
+              emp.deskSlot = slot;
+              usedSlots.add(slot);
+              assigned = true;
+              break;
+            }
+          }
+        }
+      }
+
+      if (!assigned) overflow.push(emp);
     }
+
+    // Vòng 2: Nhân sự dư khu (ví dụ >3 người/phòng ở cấp 15 bàn) lấp các bàn trống từ Tầng 1 lên
+    for (const emp of overflow) {
+      let assigned = false;
+      for (let i = 0; i < maxDesks; i++) {
+        if (!usedSlots.has(i)) {
+          emp.deskSlot = i;
+          usedSlots.add(i);
+          assigned = true;
+          break;
+        }
+      }
+      if (!assigned) {
+        emp.deskSlot = usedSlots.size;
+        usedSlots.add(emp.deskSlot);
+      }
+    }
+
+    let movedCount = 0;
+    for (const emp of state.staff) {
+      if (prevSlots.get(emp.id) !== emp.deskSlot) movedCount++;
+    }
+
+    if (notify) {
+      if (movedCount > 0) {
+        this.bus.emit('TOAST', {
+          text: `🪑 Đã xếp lại chỗ ngồi cho ${movedCount} nhân sự đúng khu phòng ban & dồn tầng gọn gàng!`,
+          kind: 'good'
+        });
+      } else {
+        this.bus.emit('TOAST', {
+          text: '🪑 Vị trí chỗ ngồi các phòng ban hiện đã đúng khu và gọn gàng rồi!',
+          kind: 'info'
+        });
+      }
+      this.bus.emit('STATE_CHANGED', state);
+    }
+
+    return { ok: true, movedCount };
   }
 
   stepWeek() {

@@ -231,6 +231,17 @@ html, body {
   box-shadow: inset 0 2px 0 #38bdf8, inset 0 -2px 0 #075985;
 }
 
+.floor-reorg-btn {
+  background: #fef3c7;
+  color: #92400e;
+  box-shadow: inset 0 2px 0 #fffbeb, inset 0 -2px 0 #fcd34d;
+  margin-left: 2px;
+}
+
+.floor-reorg-btn:hover:not(:disabled) {
+  background: #fde68a;
+}
+
 .floor-btn.locked {
   background: #e2e8f0;
   color: #64748b;
