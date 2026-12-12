@@ -1116,7 +1116,7 @@ export class ProjectEngine {
     if (proj.currentPitchCardId && !proj.usedPitchIds.includes(proj.currentPitchCardId)) {
       proj.usedPitchIds.push(proj.currentPitchCardId);
       state.studio.recentPitchIds.unshift(proj.currentPitchCardId);
-      if (state.studio.recentPitchIds.length > 6) state.studio.recentPitchIds.length = 6;
+      if (state.studio.recentPitchIds.length > 12) state.studio.recentPitchIds.length = 12;
     }
     if (proj.currentPitchDept && !proj.usedPitchDepts.includes(proj.currentPitchDept)) {
       proj.usedPitchDepts.push(proj.currentPitchDept);
@@ -1143,6 +1143,9 @@ export class ProjectEngine {
 
     for (const s of state.staff) {
       s.morale = Math.max(10, Math.min(100, s.morale + (choice.morale || 0)));
+      if (choice.stressDelta) {
+        s.stress = Math.max(0, Math.min(100, Number(((Number(s.stress) || 0) + choice.stressDelta).toFixed(1))));
+      }
     }
 
     const parts = [];
@@ -1150,6 +1153,7 @@ export class ProjectEngine {
     if (choice.bugDelta) parts.push(`Lỗi: ${choice.bugDelta > 0 ? '+' : ''}${choice.bugDelta}`);
     if (choice.hypeDelta) parts.push(`Thu hút: ${choice.hypeDelta > 0 ? '+' : ''}${choice.hypeDelta}`);
     if (choice.morale) parts.push(`Hài lòng: ${choice.morale > 0 ? '+' : ''}${choice.morale}`);
+    if (choice.stressDelta) parts.push(`Stress: ${choice.stressDelta > 0 ? '+' : ''}${choice.stressDelta}%`);
     this.addNote(`Quyết định "${choice.label}"${parts.length ? ` (${parts.join(', ')})` : ''}.`, 'info');
 
     state.meta.pausedByModal = false;

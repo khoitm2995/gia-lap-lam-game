@@ -289,21 +289,21 @@ export const DATA_PACK = {
   ],
 
   combosConfig: {
-    // Tròn 50 chủ đề
+    // Tròn 50 chủ đề (đã gộp các nhóm trùng & bổ sung 4 chủ đề mới khác biệt)
     themes: [
       'Cyberpunk', 'Hậu tận thế', 'Giả tưởng Trung cổ', 'Thần thoại Cổ đại',
-      'Nông trại & Làng quê', 'Trạm Vũ trụ', 'Âm nhạc Neon', 'Võ hiệp & Tam Quốc',
-      'Ninja & Samurai', 'Trinh thám 80s', 'Đế chế Lịch sử', 'Cửa hàng Thẻ bài',
+      'Nông trại & Làng quê', 'Vũ trụ & Khám phá Thiên hà', 'Âm nhạc Neon', 'Võ hiệp & Tam Quốc',
+      'Ninja & Samurai', 'Cảnh sát & Thám tử', 'Đế chế Lịch sử', 'Cửa hàng Thẻ bài',
       'Siêu anh hùng', 'Học đường', 'Thủy cung', 'Đại dịch Zombie',
       'Bóng đá Chuyên nghiệp', 'Đua xe Đường phố', 'Cướp biển Đại dương', 'Học viện Phép thuật',
       'Kinh dị Dân gian', 'Bệnh viện & Y khoa', 'Ẩm thực & Nhà hàng', 'Bắt & Huấn luyện Quái thú',
       'Thể thao Điện tử (Esports)', 'Ma cà rồng Gothic', 'Công viên Khủng long', 'Thế chiến',
       'Kinh doanh Đô thị', 'Trộm cướp Ngân hàng', 'Điệp viên Bí mật', 'Robot Mecha',
-      'Cao bồi Miền Tây', 'Du hành Thời gian', 'Đấu vật Giải trí', 'Sở thú & Động vật hoang dã',
-      'Công viên Giải trí', 'Thú cưng & Động vật', 'Khối hình & Mê cung', 'Kẹo ngọt & Kim cương',
-      'Cuộc sống & Gia đình', 'Kiến trúc & Trang trí Nội thất', 'Thế giới Tương lai & AI',
-      'Khám phá Thiên hà & Ngoài hành tinh', 'Thể thao Tổng hợp & Olympic', 'Thể thao Mạo hiểm',
-      'Thời trang & Làm đẹp', 'Tình cảm & Hẹn hò', 'Giao thông & Hàng không', 'Khảo cổ & Săn kho báu'
+      'Cao bồi Miền Tây', 'Du hành Thời gian', 'Đấu vật Giải trí', 'Thú cưng, Sở thú & Động vật',
+      'Công viên Giải trí', 'Khối hình, Mê cung & Xếp kẹo', 'Cuộc sống & Gia đình',
+      'Kiến trúc & Trang trí Nội thất', 'Thế giới Tương lai & AI', 'Thể thao Tổng hợp & Mạo hiểm',
+      'Thời trang & Làm đẹp', 'Tình cảm & Hẹn hò', 'Giao thông & Hàng không', 'Khảo cổ & Săn kho báu',
+      'Game show & Giải đố', 'Cứu hỏa & Khẩn cấp', 'Thần tượng & Giải trí (Showbiz)', 'Đảo hoang & Sinh tồn'
     ],
 
     // Tròn 20 thể loại (dàn trải theo lịch sử ngành game)
@@ -359,9 +359,11 @@ export const DATA_PACK = {
     synergy_multipliers: { gold: 1.14, good: 1.06, neutral: 1.00, clash: 0.85, cult_classic: 1.20 },
 
     known_combos: [
-      { theme: 'Trạm Vũ trụ', genre: 'action', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Vũ trụ & Khám phá Thiên hà', genre: 'action', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Âm nhạc Neon', genre: 'puzzle', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
-      { theme: 'Trinh thám 80s', genre: 'adventure', mechanic: 'Giải đố ẩn', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Cảnh sát & Thám tử', genre: 'adventure', mechanic: 'Giải đố ẩn', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Cảnh sát & Thám tử', genre: 'action', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Cảnh sát & Thám tử', genre: 'simulation', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Giả tưởng Trung cổ', genre: 'rpg', mechanic: 'Chiến đấu theo lượt', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Thần thoại Cổ đại', genre: 'roguelike', mechanic: 'Permadeath (Chết mất hết)', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Thần thoại Cổ đại', genre: 'action', mechanic: 'Đấu trùm khó', tier: 'gold', preferredModes: ['offline'] },
@@ -386,7 +388,7 @@ export const DATA_PACK = {
       { theme: 'Ninja & Samurai', genre: 'stealth', mechanic: 'Ẩn nấp & AI tuần tra', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Trộm cướp Ngân hàng', genre: 'stealth', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['online', 'hybrid'] },
       { theme: 'Thế chiến', genre: 'fps', mechanic: 'Góc nhìn thứ nhất (3D FPS)', tier: 'gold', preferredModes: ['offline', 'lan', 'online', 'hybrid'] },
-      { theme: 'Trạm Vũ trụ', genre: 'horror', mechanic: 'Góc nhìn thứ nhất (3D FPS)', tier: 'gold', preferredModes: ['offline'], vr_bonus: 0.12 },
+      { theme: 'Vũ trụ & Khám phá Thiên hà', genre: 'horror', mechanic: 'Góc nhìn thứ nhất (3D FPS)', tier: 'gold', preferredModes: ['offline'], vr_bonus: 0.12 },
       { theme: 'Kinh dị Dân gian', genre: 'horror', mechanic: 'Giải đố ẩn', tier: 'gold', preferredModes: ['offline'], vr_bonus: 0.10 },
       { theme: 'Thể thao Điện tử (Esports)', genre: 'moba', mechanic: 'Đấu hạng Esports 5v5', tier: 'gold', preferredModes: ['lan', 'online'] },
       { theme: 'Giả tưởng Trung cổ', genre: 'moba', mechanic: 'Đấu hạng Esports 5v5', tier: 'gold', preferredModes: ['lan', 'online'] },
@@ -403,19 +405,19 @@ export const DATA_PACK = {
       { theme: 'Robot Mecha', genre: 'action', mechanic: 'Vật lý Sandbox Tương tác', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Du hành Thời gian', genre: 'adventure', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Thủy cung', genre: 'adventure', mechanic: 'Mixed Reality (Xuyên thấu thực tế)', tier: 'gold', preferredModes: ['offline'], vr_bonus: 0.15 },
-      { theme: 'Sở thú & Động vật hoang dã', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
-      { theme: 'Sở thú & Động vật hoang dã', genre: 'adventure', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Thú cưng, Sở thú & Động vật', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Thú cưng, Sở thú & Động vật', genre: 'adventure', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Công viên Giải trí', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Công viên Giải trí', genre: 'simulation', mechanic: 'Vật lý Sandbox Tương tác', tier: 'gold', preferredModes: ['offline'] },
-      { theme: 'Thú cưng & Động vật', genre: 'simulation', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
-      { theme: 'Thú cưng & Động vật', genre: 'platformer', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline'] },
-      { theme: 'Khối hình & Mê cung', genre: 'puzzle', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
-      { theme: 'Khối hình & Mê cung', genre: 'arcade', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
-      { theme: 'Kẹo ngọt & Kim cương', genre: 'casual', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
-      { theme: 'Kẹo ngọt & Kim cương', genre: 'casual', mechanic: 'Live Service & Mùa giải', tier: 'gold', preferredModes: ['online', 'hybrid'] },
-      { theme: 'Thú cưng & Động vật', genre: 'arcade', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
+      { theme: 'Thú cưng, Sở thú & Động vật', genre: 'simulation', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Thú cưng, Sở thú & Động vật', genre: 'platformer', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Khối hình, Mê cung & Xếp kẹo', genre: 'puzzle', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
+      { theme: 'Khối hình, Mê cung & Xếp kẹo', genre: 'arcade', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
+      { theme: 'Khối hình, Mê cung & Xếp kẹo', genre: 'casual', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
+      { theme: 'Khối hình, Mê cung & Xếp kẹo', genre: 'casual', mechanic: 'Live Service & Mùa giải', tier: 'gold', preferredModes: ['online', 'hybrid'] },
+      { theme: 'Thú cưng, Sở thú & Động vật', genre: 'arcade', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
       { theme: 'Ẩm thực & Nhà hàng', genre: 'casual', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
-      // 22 Combo GOLD cho 10 Chủ đề mở rộng
+      // Combo GOLD cho các Chủ đề mở rộng & 4 Chủ đề mới
       { theme: 'Cuộc sống & Gia đình', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Cuộc sống & Gia đình', genre: 'simulation', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Cuộc sống & Gia đình', genre: 'casual', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
@@ -424,13 +426,13 @@ export const DATA_PACK = {
       { theme: 'Kiến trúc & Trang trí Nội thất', genre: 'simulation', mechanic: 'Mixed Reality (Xuyên thấu thực tế)', tier: 'gold', preferredModes: ['offline'], vr_bonus: 0.18 },
       { theme: 'Thế giới Tương lai & AI', genre: 'adventure', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Thế giới Tương lai & AI', genre: 'rpg', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
-      { theme: 'Khám phá Thiên hà & Ngoài hành tinh', genre: 'rpg', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
-      { theme: 'Khám phá Thiên hà & Ngoài hành tinh', genre: 'fps', mechanic: 'Góc nhìn thứ nhất (3D FPS)', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
-      { theme: 'Khám phá Thiên hà & Ngoài hành tinh', genre: 'survival', mechanic: 'Chế tạo & Sinh tồn (Crafting)', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
-      { theme: 'Thể thao Tổng hợp & Olympic', genre: 'sports', mechanic: 'Cảm biến chuyển động', tier: 'gold', preferredModes: ['offline', 'lan'], vr_bonus: 0.14 },
-      { theme: 'Thể thao Tổng hợp & Olympic', genre: 'sports', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'lan', 'online'] },
-      { theme: 'Thể thao Mạo hiểm', genre: 'sports', mechanic: 'Chuỗi Combo Kỹ năng', tier: 'gold', preferredModes: ['offline', 'online'] },
-      { theme: 'Thể thao Mạo hiểm', genre: 'racing', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
+      { theme: 'Vũ trụ & Khám phá Thiên hà', genre: 'rpg', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Vũ trụ & Khám phá Thiên hà', genre: 'fps', mechanic: 'Góc nhìn thứ nhất (3D FPS)', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
+      { theme: 'Vũ trụ & Khám phá Thiên hà', genre: 'survival', mechanic: 'Chế tạo & Sinh tồn (Crafting)', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
+      { theme: 'Thể thao Tổng hợp & Mạo hiểm', genre: 'sports', mechanic: 'Cảm biến chuyển động', tier: 'gold', preferredModes: ['offline', 'lan'], vr_bonus: 0.14 },
+      { theme: 'Thể thao Tổng hợp & Mạo hiểm', genre: 'sports', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'lan', 'online'] },
+      { theme: 'Thể thao Tổng hợp & Mạo hiểm', genre: 'sports', mechanic: 'Chuỗi Combo Kỹ năng', tier: 'gold', preferredModes: ['offline', 'online'] },
+      { theme: 'Thể thao Tổng hợp & Mạo hiểm', genre: 'racing', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
       { theme: 'Thời trang & Làm đẹp', genre: 'casual', mechanic: 'Live Service & Mùa giải', tier: 'gold', preferredModes: ['online', 'hybrid'] },
       { theme: 'Thời trang & Làm đẹp', genre: 'simulation', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
       { theme: 'Tình cảm & Hẹn hò', genre: 'adventure', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
@@ -438,6 +440,19 @@ export const DATA_PACK = {
       { theme: 'Giao thông & Hàng không', genre: 'strategy', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Khảo cổ & Săn kho báu', genre: 'adventure', mechanic: 'Giải đố ẩn', tier: 'gold', preferredModes: ['offline'] },
       { theme: 'Khảo cổ & Săn kho báu', genre: 'action', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline'] },
+      // 12 Combo GOLD cho 4 Chủ đề mới (Game show, Cứu hỏa, Showbiz, Đảo hoang)
+      { theme: 'Game show & Giải đố', genre: 'puzzle', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
+      { theme: 'Game show & Giải đố', genre: 'casual', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'lan', 'online', 'hybrid'] },
+      { theme: 'Game show & Giải đố', genre: 'card_board', mechanic: 'Điểm số Arcade', tier: 'gold', preferredModes: ['offline', 'online'] },
+      { theme: 'Cứu hỏa & Khẩn cấp', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Cứu hỏa & Khẩn cấp', genre: 'strategy', mechanic: 'Co-op nhiều người', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
+      { theme: 'Cứu hỏa & Khẩn cấp', genre: 'action', mechanic: 'Vật lý Sandbox Tương tác', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Thần tượng & Giải trí (Showbiz)', genre: 'rhythm', mechanic: 'Live Service & Mùa giải', tier: 'gold', preferredModes: ['online', 'hybrid'] },
+      { theme: 'Thần tượng & Giải trí (Showbiz)', genre: 'simulation', mechanic: 'Cốt truyện rẽ nhánh', tier: 'gold', preferredModes: ['offline'] },
+      { theme: 'Thần tượng & Giải trí (Showbiz)', genre: 'casual', mechanic: 'Thu thập thẻ bài / Quái thú', tier: 'gold', preferredModes: ['online', 'hybrid'] },
+      { theme: 'Đảo hoang & Sinh tồn', genre: 'survival', mechanic: 'Chế tạo & Sinh tồn (Crafting)', tier: 'gold', preferredModes: ['offline', 'online', 'hybrid'] },
+      { theme: 'Đảo hoang & Sinh tồn', genre: 'adventure', mechanic: 'Thế giới mở (Open World)', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
+      { theme: 'Đảo hoang & Sinh tồn', genre: 'simulation', mechanic: 'Xây dựng căn cứ', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       // 4 Combo GOLD cho 2 Cơ chế hiện đại (Soulslike 2019 & AI Sandbox 2027)
       { theme: 'Giả tưởng Trung cổ', genre: 'action', mechanic: 'Hành động Thử thách (Soulslike)', tier: 'gold', preferredModes: ['offline', 'hybrid'] },
       { theme: 'Ninja & Samurai', genre: 'action', mechanic: 'Hành động Thử thách (Soulslike)', tier: 'gold', preferredModes: ['offline'] },
@@ -677,6 +692,142 @@ export const DATA_PACK = {
         { id: 'expansion', label: 'Chỉ bán Bản Mở rộng Lớn (An toàn, tăng uy tín)', timeMod: 0, bugDelta: 0, hypeDelta: 5, audienceMult: 1.12, morale: 10, eraMods: [{}, {}, { GP: 0.3 }, { GP: 0.3 }, { GP: 0.5 }, { GP: 0.6 }, { GP: 0.6 }] },
         { id: 'lootbox', label: 'Nhét Loot Box (+55% tiền thu, coi chừng bão tẩy chay từ GĐ 5!)', timeMod: 0.04, bugDelta: 2, hypeDelta: -10, audienceMult: 1.55, morale: -15, banGotyFromEra5: true, eraMods: [{}, {}, {}, { GP: -0.2 }, { GP: -2.5, PW: -1.0 }, { GP: -2.8, PW: -1.2 }, { GP: -2.5, PW: -1.0 }] },
         { id: 'free_dlc', label: 'Cam kết Cập nhật Miễn phí (Bán bền bỉ đường dài)', timeMod: 0.05, bugDelta: -4, hypeDelta: 15, audienceMult: 1.15, morale: 14, extraWeeks: 8, eraMods: [{}, {}, {}, { GP: 0.3 }, { GP: 0.8 }, { GP: 0.9 }, { GP: 0.9 }] }
+      ]
+    },
+    // ================= 15 THẺ CÂU HỎI MỞ RỘNG (NÂNG TỔNG LÊN 40 THẺ ĐA DẠNG 5 PHÒNG BAN) =================
+    {
+      id: 'pitch_engine_reuse', department: 'engineering', milestone: 20, minEra: 1, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Tái sử dụng Lõi Engine cũ hay Viết Lõi Mới?',
+      dialogue: 'Dự án mới có thể dùng lại bộ mã nguồn lõi từ game trước để chạy siêu nhanh, hoặc viết lại kiến trúc mới cho bứt phá kỹ thuật. Sếp chọn hướng nào?',
+      choices: [
+        { id: 'new_core', label: 'Viết Lõi Engine mới (+12% thời gian, +4 Lỗi, bứt phá Kỹ thuật)', timeMod: 0.12, bugDelta: 4, hypeDelta: 8, audienceMult: 1.08, morale: 8, eraMods: [{}, { TB: 0.5, GP: 0.2 }, { TB: 0.7, GP: 0.3 }, { TB: 0.7, GP: 0.4 }, { TB: 0.8, GP: 0.4 }, { TB: 0.8, GP: 0.5 }, { TB: 0.8, GP: 0.5 }] },
+        { id: 'reuse_core', label: 'Tái sử dụng Lõi cũ (-10% thời gian, -4 Lỗi, tiết kiệm sức đội)', timeMod: -0.10, bugDelta: -4, hypeDelta: 0, audienceMult: 1.0, morale: 4, stressDelta: -5, eraMods: [{}, { TB: 0.1 }, { TB: -0.2 }, { TB: -0.3 }, { TB: -0.3 }, { TB: -0.2 }, { TB: -0.2 }] }
+      ]
+    },
+    {
+      id: 'pitch_cloud_crosssave', department: 'engineering', milestone: 50, minEra: 3, maxEra: 6, categories: ['console', 'pc', 'hybrid', 'mobile'],
+      title: 'Lưu Đám mây (Cloud Save) & Đồng bộ Đa thiết bị',
+      dialogue: 'Người chơi ngày nay hay chuyển qua lại giữa nhiều máy. Tụi em có thể tích hợp đồng bộ Cloud Save và tự sao lưu dữ liệu. Sếp duyệt không?',
+      choices: [
+        { id: 'add_cloud', label: 'Tích hợp Cloud Save (+6% thời gian, +2 Lỗi, tăng mạnh Thị hiếu GĐ 4-7)', timeMod: 0.06, bugDelta: 2, hypeDelta: 8, audienceMult: 1.12, morale: 6, eraMods: [{}, {}, {}, { GP: 0.4, TB: 0.2 }, { GP: 0.6, TB: 0.3 }, { GP: 0.7, TB: 0.4 }, { GP: 0.7, TB: 0.4 }] },
+        { id: 'local_only', label: 'Chỉ lưu cục bộ trên máy cho gọn (-2 Lỗi, nhanh tiến độ)', timeMod: -0.02, bugDelta: -2, hypeDelta: 0, audienceMult: 0.98, morale: 2, eraMods: [{}, {}, {}, {}, { GP: -0.2 }, { GP: -0.4 }, { GP: -0.4 }] }
+      ]
+    },
+    {
+      id: 'pitch_day1_patch', department: 'engineering', milestone: 80, minEra: 3, maxEra: 6, categories: ['console', 'pc', 'hybrid', 'mobile', 'vr'],
+      title: 'Bản vá Ngày đầu (Day-1 Patch) hay Cắt bớt Tính năng phụ?',
+      dialogue: 'Còn vài tuần là xuất bản nhưng vẫn còn vài tính năng chưa thật trơn tru. Sếp muốn ép tiến độ làm bản vá ngày đầu hay cắt gọn phần phụ cho thật sạch?',
+      choices: [
+        { id: 'trim_clean', label: 'Cắt gọn tính năng phụ cho sạch (-5 Lỗi, -6 Stress, ổn định kỹ thuật)', timeMod: 0, bugDelta: -5, hypeDelta: 2, audienceMult: 1.02, morale: 10, stressDelta: -6, eraMods: [{}, {}, {}, { TB: 0.4, PW: 0.2 }, { TB: 0.5, GP: 0.3 }, { TB: 0.6, GP: 0.4 }, { TB: 0.6, GP: 0.4 }] },
+        { id: 'rush_day1', label: 'Nhồi hết vào Bản vá Ngày đầu (-6% thời gian, +12 Stress, +5 Lỗi)', timeMod: -0.06, bugDelta: 5, hypeDelta: 8, audienceMult: 1.08, morale: -10, stressDelta: 12, eraMods: [{}, {}, {}, { GP: -0.2 }, { TB: -0.4, GP: -0.5 }, { TB: -0.6, GP: -0.8 }, { TB: -0.6, GP: -0.7 }] }
+      ]
+    },
+    {
+      id: 'pitch_art_direction', department: 'art', milestone: 20, minEra: 1, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Định hướng Tạo hình: Cách điệu Nghệ thuật hay Siêu thực?',
+      dialogue: 'Đội Mỹ thuật đang chọn phong cách chủ đạo: đồ họa cách điệu giàu bản sắc hay tả thực sắc nét để phô diễn phần cứng?',
+      choices: [
+        { id: 'stylized_art', label: 'Cách điệu Nghệ thuật Độc bản (+4% thời gian, bền đẹp mọi thời đại)', timeMod: 0.04, bugDelta: -1, hypeDelta: 7, audienceMult: 1.09, morale: 12, eraMods: [{}, { TB: 0.4, GP: 0.4 }, { TB: 0.4, GP: 0.4 }, { TB: 0.5, GP: 0.5 }, { TB: 0.6, GP: 0.5 }, { TB: 0.7, GP: 0.6 }, { TB: 0.7, GP: 0.6 }] },
+        { id: 'realistic_art', label: 'Tả thực Sắc nét (+12% thời gian, +4 Lỗi, cực hút mắt GĐ 3-5)', timeMod: 0.12, bugDelta: 4, hypeDelta: 14, audienceMult: 1.14, morale: 6, eraMods: [{}, { TB: 0.3 }, { TB: 0.8, GP: 0.5 }, { TB: 0.8, GP: 0.5 }, { TB: 0.6, GP: 0.3 }, { TB: 0.4, GP: 0.2 }, { TB: 0.5, GP: 0.2 }] }
+      ]
+    },
+    {
+      id: 'pitch_cutscene_style', department: 'art', milestone: 50, minEra: 2, maxEra: 6, categories: ['console', 'pc', 'hybrid', 'vr'],
+      title: 'Cắt cảnh Cốt truyện: Phim CGI hay Dựng trực tiếp (In-Engine)?',
+      dialogue: 'Sếp muốn tụi em dựng phim cắt cảnh CGI hoành tráng để kéo truyền thông, hay dựng trực tiếp trong engine cho chuyển cảnh liền mạch?',
+      choices: [
+        { id: 'in_engine_cutscene', label: 'Dựng trực tiếp In-Engine (+5% thời gian, mượt mà & tăng Lối chơi)', timeMod: 0.05, bugDelta: 1, hypeDelta: 6, audienceMult: 1.06, morale: 8, eraMods: [{}, {}, { PW: 0.3, TB: 0.2 }, { PW: 0.4, TB: 0.4 }, { PW: 0.5, TB: 0.5 }, { PW: 0.6, TB: 0.5 }, { PW: 0.6, TB: 0.5 }] },
+        { id: 'cgi_movie', label: 'Đầu tư Phim Cắt cảnh CGI (+11% thời gian, +15 Thu hút & Cốt truyện)', timeMod: 0.11, bugDelta: 2, hypeDelta: 15, audienceMult: 1.12, morale: 10, eraMods: [{}, {}, { SC: 0.8, GP: 0.5 }, { SC: 0.7, GP: 0.4 }, { SC: 0.5, GP: 0.2 }, { SC: 0.4 }, { SC: 0.4 }] }
+      ]
+    },
+    {
+      id: 'pitch_ui_accessibility', department: 'art', milestone: 80, minEra: 2, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Bộ Tùy chọn Trợ năng (Cỡ chữ, Hỗ trợ Mù màu & HUD gọn)',
+      dialogue: 'Trước khi ra mắt, đội UI/UX muốn thêm chế độ chỉnh cỡ phụ đề, lọc màu cho người mù màu và tùy biến giao diện. Sếp có ủng hộ không?',
+      choices: [
+        { id: 'add_access', label: 'Bổ sung Trợ năng toàn diện (+5% thời gian, +14% tệp khách & Uy tín)', timeMod: 0.05, bugDelta: 0, hypeDelta: 8, audienceMult: 1.14, morale: 12, eraMods: [{}, {}, { GP: 0.2 }, { GP: 0.4, PW: 0.2 }, { GP: 0.6, PW: 0.3 }, { GP: 0.7, PW: 0.3 }, { GP: 0.7, PW: 0.3 }] },
+        { id: 'basic_ui', label: 'Giữ giao diện mặc định để kịp lịch phát hành', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: -2, eraMods: [{}, {}, {}, {}, {}, { GP: -0.2 }, { GP: -0.2 }] }
+      ]
+    },
+    {
+      id: 'pitch_tutorial_design', department: 'design', milestone: 20, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Thiết kế Màn Hướng dẫn Tân thủ (Tutorial)',
+      dialogue: 'Ta nên lồng ghép màn hướng dẫn trực quan ngay trong 10 phút đầu để ai cũng dễ chơi, hay thả người chơi tự mày mò như phong cách cổ điển?',
+      choices: [
+        { id: 'smart_tutorial', label: 'Hướng dẫn Khéo léo trong Màn đầu (+5% thời gian, +12% tệp khách)', timeMod: 0.05, bugDelta: 1, hypeDelta: 4, audienceMult: 1.12, morale: 7, eraMods: [{ PW: 0.2 }, { PW: 0.3, GP: 0.2 }, { PW: 0.4, GP: 0.3 }, { PW: 0.5, GP: 0.4 }, { PW: 0.5, GP: 0.5 }, { PW: 0.5, GP: 0.5 }, { PW: 0.5, GP: 0.5 }] },
+        { id: 'no_handholding', label: 'Tự do Mày mò Không cầm tay chỉ việc (Hợp game thủ hardcore)', timeMod: -0.03, bugDelta: -1, hypeDelta: 3, audienceMult: 0.96, morale: 6, eraMods: [{ PW: 0.5 }, { PW: 0.5 }, { PW: 0.3 }, { PW: 0.2, GP: -0.2 }, { PW: 0.4, GP: -0.1 }, { PW: 0.5 }, { PW: 0.5 }] }
+      ]
+    },
+    {
+      id: 'pitch_endgame_replay', department: 'design', milestone: 50, minEra: 1, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Chế độ Chơi lại (New Game+ & Bảng xếp hạng Thử thách)',
+      dialogue: 'Nhiều fan muốn phá đảo xong vẫn còn thử thách để cày tiếp. Sếp cho em thêm chế độ New Game+ và bảng xếp hạng tốc độ nhé?',
+      choices: [
+        { id: 'add_ngplus', label: 'Thêm New Game+ & Đua Top (+8% thời gian, kéo dài vòng đời bán)', timeMod: 0.08, bugDelta: 2, hypeDelta: 10, audienceMult: 1.10, morale: 10, extraWeeks: 4, eraMods: [{}, { PW: 0.5, GP: 0.3 }, { PW: 0.5, GP: 0.4 }, { PW: 0.5, GP: 0.4 }, { PW: 0.6, GP: 0.5 }, { PW: 0.6, GP: 0.5 }, { PW: 0.6, GP: 0.5 }] },
+        { id: 'single_journey', label: 'Tập trung 1 hành trình cô đọng duy nhất (-2 Lỗi)', timeMod: 0, bugDelta: -2, hypeDelta: 0, audienceMult: 1.0, morale: 3, eraMods: [{}, { SC: 0.2 }, { SC: 0.2 }, { SC: 0.2 }, { SC: 0.2 }, { SC: 0.2 }, { SC: 0.2 }] }
+      ]
+    },
+    {
+      id: 'pitch_localization', department: 'design', milestone: 80, minEra: 1, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Bản địa hóa Đa ngôn ngữ (Việt, Anh, Nhật, Hàn, Âu)',
+      dialogue: 'Game đang nhận được sự quan tâm từ nhiều thị trường quốc tế. Sếp có muốn đầu tư dịch thuật đa ngôn ngữ trước khi phát hành không?',
+      choices: [
+        { id: 'full_loc', label: 'Dịch Đa ngôn ngữ Toàn cầu (+8% thời gian, +22% tệp khách quốc tế!)', timeMod: 0.08, bugDelta: 1, hypeDelta: 12, audienceMult: 1.22, morale: 10, eraMods: [{}, { GP: 0.3 }, { GP: 0.4, SC: 0.2 }, { GP: 0.5, SC: 0.3 }, { GP: 0.6, SC: 0.3 }, { GP: 0.7, SC: 0.4 }, { GP: 0.7, SC: 0.4 }] },
+        { id: 'single_lang', label: 'Chỉ phát hành 1 ngôn ngữ chính để ra mắt nhanh', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: 0, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+    {
+      id: 'pitch_voice_acting', department: 'audio', milestone: 20, minEra: 2, maxEra: 6, categories: ['console', 'pc', 'hybrid', 'mobile', 'vr'],
+      title: 'Lồng tiếng Nhân vật (Full Voice Acting) hay Hộp thoại Chữ?',
+      dialogue: 'Dung lượng đĩa và bộ nhớ đã đủ rộng cho giọng nói thật! Sếp muốn thuê diễn viên lồng tiếng toàn bộ hay giữ hộp thoại chữ truyền thống?',
+      choices: [
+        { id: 'full_va', label: 'Thuê Lồng tiếng Toàn bộ (+10% thời gian, bứt phá Cốt truyện & Thu hút)', timeMod: 0.10, bugDelta: 2, hypeDelta: 12, audienceMult: 1.12, morale: 10, eraMods: [{}, {}, { SC: 0.8, GP: 0.4 }, { SC: 0.8, GP: 0.5 }, { SC: 0.7, GP: 0.5 }, { SC: 0.7, GP: 0.5 }, { SC: 0.7, GP: 0.5 }] },
+        { id: 'text_box', label: 'Giữ Hộp thoại Chữ + Tiếng biểu cảm gọn nhẹ (-4% thời gian)', timeMod: -0.04, bugDelta: -1, hypeDelta: 0, audienceMult: 1.0, morale: 4, eraMods: [{}, {}, { SC: 0.2 }, { SC: -0.1 }, { SC: -0.2 }, { SC: -0.2 }, { SC: -0.2 }] }
+      ]
+    },
+    {
+      id: 'pitch_live_orchestra', department: 'audio', milestone: 50, minEra: 2, maxEra: 6, categories: ['console', 'pc', 'hybrid', 'vr'],
+      title: 'Thu âm Dàn nhạc Giao hưởng Thực tế hay Nhạc Điện tử?',
+      dialogue: 'Với quy mô dự án này, sếp có muốn mời dàn nhạc giao hưởng thu âm trực tiếp bộ OST để tranh giải Âm thanh xuất sắc không?',
+      choices: [
+        { id: 'orchestra_ost', label: 'Thu âm Dàn nhạc Giao hưởng (+9% thời gian, +0.9 điểm Âm thanh/SC)', timeMod: 0.09, bugDelta: 0, hypeDelta: 12, audienceMult: 1.10, morale: 14, eraMods: [{}, {}, { SC: 0.9, GP: 0.3 }, { SC: 0.9, GP: 0.4 }, { SC: 0.9, GP: 0.4 }, { SC: 0.9, GP: 0.4 }, { SC: 0.9, GP: 0.4 }] },
+        { id: 'synth_ost', label: 'Phối Nhạc Điện tử Hiện đại (+3% thời gian, gọn nhẹ & bắt tai)', timeMod: 0.03, bugDelta: 0, hypeDelta: 5, audienceMult: 1.04, morale: 7, eraMods: [{}, {}, { SC: 0.4, PW: 0.2 }, { SC: 0.4, PW: 0.2 }, { SC: 0.5, PW: 0.2 }, { SC: 0.5, PW: 0.2 }, { SC: 0.5, PW: 0.2 }] }
+      ]
+    },
+    {
+      id: 'pitch_soundtrack_release', department: 'audio', milestone: 80, minEra: 1, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Phát hành Album Nhạc game (OST) & Âm thanh Không gian 3D',
+      dialogue: 'Bộ nhạc nền lần này cực kỳ cuốn! Ta có thể đánh bóng thêm hiệu ứng âm thanh vòm và tung Album OST kèm ngày ra mắt để giữ nhiệt cộng đồng.',
+      choices: [
+        { id: 'ost_spatial', label: 'Tung Album OST & Âm thanh Vòm (+5% thời gian, +10 Thu hút, bán bền hơn)', timeMod: 0.05, bugDelta: 1, hypeDelta: 10, audienceMult: 1.08, morale: 12, extraWeeks: 3, eraMods: [{}, { SC: 0.5, GP: 0.2 }, { SC: 0.6, GP: 0.3 }, { SC: 0.6, TB: 0.2 }, { SC: 0.7, TB: 0.3 }, { SC: 0.7, TB: 0.3 }, { SC: 0.7, TB: 0.3 }] },
+        { id: 'skip_ost', label: 'Giữ nhạc gói gọn trong game để ra mắt đúng hẹn', timeMod: 0, bugDelta: 0, hypeDelta: 0, audienceMult: 1.0, morale: 0, eraMods: [{}, {}, {}, {}, {}, {}, {}] }
+      ]
+    },
+    {
+      id: 'pitch_closed_beta', department: 'qa', milestone: 20, minEra: 3, maxEra: 6, categories: ['console', 'pc', 'hybrid', 'mobile', 'vr'],
+      title: 'Mở Đợt Thử nghiệm Kín (Closed Beta) cùng Cộng đồng Fan',
+      dialogue: 'Hạ tầng mạng đã rất thuận tiện! Tụi em đề xuất mời một nhóm fan trung thành vào test sớm để bắt lỗi mạng và cân bằng ngay từ đầu.',
+      choices: [
+        { id: 'run_beta', label: 'Mở Closed Beta (+6% thời gian, -7 Lỗi, +14 Thu hút & +10% tệp khách)', timeMod: 0.06, bugDelta: -7, hypeDelta: 14, audienceMult: 1.10, morale: 9, eraMods: [{}, {}, {}, { TB: 0.4, GP: 0.4 }, { TB: 0.5, GP: 0.5 }, { TB: 0.6, GP: 0.6 }, { TB: 0.6, GP: 0.6 }] },
+        { id: 'internal_only', label: 'Giữ kín tuyệt đối để tránh lộ cốt truyện (-2 Lỗi)', timeMod: 0, bugDelta: -2, hypeDelta: 2, audienceMult: 1.0, morale: 4, eraMods: [{}, {}, {}, { SC: 0.3 }, { SC: 0.3 }, { SC: 0.3 }, { SC: 0.3 }] }
+      ]
+    },
+    {
+      id: 'pitch_crunch_balance', department: 'qa', milestone: 50, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Tăng ca Nước rút (Crunch) hay Giữ Nhịp Làm việc Lành mạnh?',
+      dialogue: 'Khối lượng công việc giữa dự án đang dồn khá nhiều. Sếp muốn phát động tăng ca để rút ngắn tiến độ, hay nới thêm chút lịch để anh em đỡ Stress?',
+      choices: [
+        { id: 'healthy_pace', label: 'Giữ Nhịp Lành mạnh (+6% thời gian, -10 Stress, +12 Hài lòng, -4 Lỗi)', timeMod: 0.06, bugDelta: -4, hypeDelta: 4, audienceMult: 1.04, morale: 12, stressDelta: -10, eraMods: [{ TB: 0.3 }, { TB: 0.3, GP: 0.2 }, { TB: 0.3, GP: 0.2 }, { TB: 0.4, GP: 0.3 }, { TB: 0.4, GP: 0.5 }, { TB: 0.5, GP: 0.6 }, { TB: 0.5, GP: 0.6 }] },
+        { id: 'crunch_mode', label: 'Tăng ca Nước rút (-10% thời gian, +16 Stress, -12 Hài lòng, +5 Lỗi)', timeMod: -0.10, bugDelta: 5, hypeDelta: 0, audienceMult: 1.0, morale: -12, stressDelta: 16, eraMods: [{}, {}, { TB: -0.2 }, { TB: -0.3 }, { TB: -0.4, GP: -0.4 }, { TB: -0.5, GP: -0.6 }, { TB: -0.5, GP: -0.6 }] }
+      ]
+    },
+    {
+      id: 'pitch_cert_hardware', department: 'qa', milestone: 80, minEra: 0, maxEra: 6, categories: ['console', 'pc', 'handheld', 'hybrid', 'mobile', 'vr'],
+      title: 'Kiểm định Tương thích Phần cứng & Độ Ổn định Khởi chạy',
+      dialogue: 'Trước khi gửi đĩa/bản dựng đi phát hành, đội QA muốn rà soát kỹ lỗi treo máy trên các đời phần cứng khác nhau. Sếp duyệt thêm chút thời gian nhé?',
+      choices: [
+        { id: 'deep_cert', label: 'Rà soát Tương thích Kỹ (+6% thời gian, -6 Lỗi, cộng mạnh Kỹ thuật)', timeMod: 0.06, bugDelta: -6, hypeDelta: 3, audienceMult: 1.06, morale: 7, eraMods: [{ TB: 0.5 }, { TB: 0.5, GP: 0.2 }, { TB: 0.6, GP: 0.2 }, { TB: 0.6, GP: 0.3 }, { TB: 0.6, GP: 0.3 }, { TB: 0.7, GP: 0.4 }, { TB: 0.7, GP: 0.4 }] },
+        { id: 'quick_smoke', label: 'Chạy kiểm tra nhanh để kịp ngày mở bán (-2% thời gian, +3 Lỗi)', timeMod: -0.02, bugDelta: 3, hypeDelta: 2, audienceMult: 1.0, morale: -2, eraMods: [{}, {}, { TB: -0.2 }, { TB: -0.3 }, { TB: -0.4 }, { TB: -0.5 }, { TB: -0.5 }] }
       ]
     }
   ],

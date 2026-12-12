@@ -1164,3 +1164,30 @@ html, body {
   .frag-tile .frag-name, .frag-tile .frag-sub { display: none; }
   .frag-tile .frag-cost { font-size: 7.5px; padding: 0 2px; }
 }
+
+/* ================= TÌM KIẾM NHANH CHỦ ĐỀ (CREATE PROJECT) ================= */
+.theme-search-row {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.theme-search-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px !important;
+  font-size: 12.5px !important;
+}
+
+.theme-search-btn {
+  padding: 4px 10px !important;
+  min-width: 36px;
+  font-size: 13px !important;
+  background: #e0f2fe !important;
+  color: #0369a1 !important;
+}
+
+.theme-search-btn:hover:not(:disabled) {
+  background: #bae6fd !important;
+}

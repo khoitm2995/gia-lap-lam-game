@@ -1033,8 +1033,12 @@ function showCreateProjectModal() {
 
     <div class="form-row">
       <div class="form-group">
-        <label>Chủ đề (${DATA_PACK.combosConfig.themes.length} chủ đề)</label>
-        <select id="inp-theme">${DATA_PACK.combosConfig.themes.map(t => `<option>${t}</option>`).join('')}</select>
+        <label id="lbl-theme-count">Chủ đề (${DATA_PACK.combosConfig.themes.length} chủ đề)</label>
+        <div class="theme-search-row">
+          <input id="inp-theme-search" type="text" placeholder="Tìm nhanh chủ đề (vd: canh sat, game show...)" autocomplete="off" />
+          <button type="button" id="btn-theme-search" class="px-btn theme-search-btn" title="Tìm kiếm / Xóa lọc">🔍</button>
+        </div>
+        <select id="inp-theme">${DATA_PACK.combosConfig.themes.map(t => `<option value="${t}">${t}</option>`).join('')}</select>
       </div>
       <div class="form-group">
         <label>Thể loại (${DATA_PACK.combosConfig.genres.length} thể loại)</label>
@@ -1123,6 +1127,68 @@ function showCreateProjectModal() {
     $('btn-launch-proj').disabled = !res.ok || !enoughCash;
   };
 
+  const allThemes = DATA_PACK.combosConfig.themes;
+  const themeSearchInp = $('inp-theme-search');
+  const themeSearchBtn = $('btn-theme-search');
+  const themeSel = $('inp-theme');
+  const themeCountLbl = $('lbl-theme-count');
+
+  const normalizeSearch = (str) => (str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim();
+
+  const filterThemes = (preferredValue = null) => {
+    const rawQuery = themeSearchInp ? themeSearchInp.value : '';
+    const normQ = normalizeSearch(rawQuery);
+    const prevVal = preferredValue !== null ? preferredValue : themeSel.value;
+
+    const matched = normQ
+      ? allThemes.filter(t => normalizeSearch(t).includes(normQ))
+      : allThemes;
+
+    if (matched.length) {
+      themeSel.innerHTML = matched.map(t => `<option value="${t}">${t}</option>`).join('');
+      if (matched.includes(prevVal)) {
+        themeSel.value = prevVal;
+      } else {
+        themeSel.value = matched[0];
+      }
+    } else {
+      themeSel.innerHTML = `<option value="" disabled selected>Không tìm thấy chủ đề phù hợp</option>`;
+    }
+
+    if (themeCountLbl) {
+      themeCountLbl.textContent = normQ
+        ? `Chủ đề (${matched.length}/${allThemes.length} kết quả)`
+        : `Chủ đề (${allThemes.length} chủ đề)`;
+    }
+    if (themeSearchBtn) {
+      themeSearchBtn.textContent = normQ ? '✕' : '🔍';
+      themeSearchBtn.title = normQ ? 'Xóa từ khóa tìm kiếm' : 'Nhập từ khóa tìm nhanh chủ đề';
+    }
+  };
+
+  if (themeSearchInp) {
+    themeSearchInp.addEventListener('input', () => {
+      filterThemes();
+      runValidation();
+    });
+  }
+  if (themeSearchBtn) {
+    themeSearchBtn.addEventListener('click', () => {
+      sfx.playClickUI();
+      if (themeSearchInp && themeSearchInp.value.trim()) {
+        themeSearchInp.value = '';
+        filterThemes();
+        runValidation();
+      }
+      if (themeSearchInp && !themeSearchInp.disabled) themeSearchInp.focus();
+    });
+  }
+
   const seqSel = $('inp-sequel-of');
   const syncSequelUI = () => {
     if (!seqSel) return;
@@ -1130,6 +1196,12 @@ function showCreateProjectModal() {
     const prevBox = $('sequel-preview-box');
     if (prevGame) {
       const info = project.getSequelPreview(prevGame);
+      if (themeSearchInp) {
+        themeSearchInp.value = '';
+        themeSearchInp.disabled = true;
+      }
+      if (themeSearchBtn) themeSearchBtn.disabled = true;
+      filterThemes(prevGame.theme);
       $('inp-title').value = info.suggestedTitle;
       $('inp-theme').value = prevGame.theme;
       $('inp-genre').value = prevGame.genre;
@@ -1139,6 +1211,8 @@ function showCreateProjectModal() {
         ? `<span style="color:var(--red);font-weight:700;">⚠ Cảnh báo Vắt sữa (cách ${info.yearGap} năm):</span> Bị phạt -1.0 Thị hiếu, -15 Thu hút, -25% doanh số! Nên chờ đủ 2 năm.`
         : `<span style="color:var(--green);font-weight:700;">✅ Kế thừa dòng game:</span> +${info.hypeBonus} Thu hút khởi đầu • Tệp khách x${info.audienceMult} • +${info.designCarryover} điểm Thiết kế${info.isAnticipated ? ' • 🌟 Thưởng mong chờ (+0.2 GP)' : ''}. (Đổi Cơ chế / Quy mô / Hệ máy mới để nhận +0.3 Lối chơi!)`;
     } else {
+      if (themeSearchInp) themeSearchInp.disabled = false;
+      if (themeSearchBtn) themeSearchBtn.disabled = false;
       $('inp-theme').disabled = false;
       $('inp-genre').disabled = false;
       if (prevBox) prevBox.innerHTML = '';
@@ -1154,6 +1228,11 @@ function showCreateProjectModal() {
 
   $('btn-launch-proj').addEventListener('click', () => {
     sfx.playClickUI();
+    const selectedTheme = $('inp-theme').value;
+    if (!selectedTheme) {
+      bus.emit('TOAST', { text: 'Vui lòng chọn một Chủ đề hợp lệ!', kind: 'warn' });
+      return;
+    }
     const pids = [...modalBody.querySelectorAll('#plat-checkboxes input:checked')].map(i => i.value);
     const mechId = $('inp-mech').value;
     const mechObj = DATA_PACK.mechanicsMap.get(mechId);
@@ -1161,7 +1240,7 @@ function showCreateProjectModal() {
     const started = project.startProject({
       title: $('inp-title').value,
       scale: $('inp-scale').value,
-      theme: $('inp-theme').value,
+      theme: selectedTheme,
       genre: $('inp-genre').value,
       mechanic: mechObj?.name || mechId,
       mechanicId: mechId,
@@ -1169,7 +1248,10 @@ function showCreateProjectModal() {
       platformIds: pids,
       sequelOf
     });
-    if (started !== false) closeModal();
+    if (started !== false) {
+      if (st.meta.speed === 0) st.meta.speed = 1;
+      closeModal();
+    }
   });
 
   const btnPort = $('btn-start-port');
@@ -1234,7 +1316,10 @@ function showCreateProjectModal() {
         platformIds: [targetPid],
         isPortFrom: oldGame
       });
-      if (started !== false) closeModal();
+      if (started !== false) {
+        if (st.meta.speed === 0) st.meta.speed = 1;
+        closeModal();
+      }
     });
   }
 }
