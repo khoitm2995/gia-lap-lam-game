@@ -3,13 +3,13 @@ export const DATA_PACK = {
   erasConfig: {
     starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 },
     eras: [
-      { id: 'era_1', index: 0, name: 'GĐ 1: Khai hoang 8-bit', start_year: 1977, end_year: 1984, I_era: 1.0, P_era: 20, T_era: 180, M_era: 22000, unlocked_scales: ['indie'] },
-      { id: 'era_2', index: 1, name: 'GĐ 2: Hoàng kim Pixel', start_year: 1985, end_year: 1993, I_era: 1.5, P_era: 35, T_era: 420, M_era: 110000, unlocked_scales: ['indie', 'aa'] },
-      { id: 'era_3', index: 2, name: 'GĐ 3: Cách mạng 3D', start_year: 1994, end_year: 2005, I_era: 2.3, P_era: 45, T_era: 980, M_era: 480000, unlocked_scales: ['indie', 'aa', 'aaa'] },
-      { id: 'era_4', index: 3, name: 'GĐ 4: HD, Mobile & DLC', start_year: 2006, end_year: 2015, I_era: 3.5, P_era: 55, T_era: 2200, M_era: 1350000, unlocked_scales: ['indie', 'aa', 'aaa'] },
-      { id: 'era_5', index: 4, name: 'GĐ 5: Hybrid & VR', start_year: 2016, end_year: 2022, I_era: 4.8, P_era: 60, T_era: 4600, M_era: 2600000, unlocked_scales: ['indie', 'aa', 'aaa'] },
-      { id: 'era_6', index: 5, name: 'GĐ 6: Khủng hoảng AAA & XR', start_year: 2023, end_year: 2026, I_era: 6.5, P_era: 70, T_era: 8000, M_era: 3600000, unlocked_scales: ['indie', 'aa', 'aaa'] },
-      { id: 'era_7', index: 6, name: 'GĐ 7: Endgame Tương lai', start_year: 2027, end_year: 9999, I_era: 6.5, P_era: 75, T_era: 8500, M_era: 4200000, unlocked_scales: ['indie', 'aa', 'aaa'] }
+      { id: 'era_1', index: 0, name: 'GĐ 1: Khai hoang 8-bit', start_year: 1977, end_year: 1984, I_era: 1.0, P_era: 20, T_era: 180, M_era: 13500, unlocked_scales: ['indie'] },
+      { id: 'era_2', index: 1, name: 'GĐ 2: Hoàng kim Pixel', start_year: 1985, end_year: 1993, I_era: 1.5, P_era: 35, T_era: 420, M_era: 75000, unlocked_scales: ['indie', 'aa'] },
+      { id: 'era_3', index: 2, name: 'GĐ 3: Cách mạng 3D', start_year: 1994, end_year: 2005, I_era: 2.3, P_era: 45, T_era: 980, M_era: 260000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_4', index: 3, name: 'GĐ 4: HD, Mobile & DLC', start_year: 2006, end_year: 2015, I_era: 3.5, P_era: 55, T_era: 2200, M_era: 620000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_5', index: 4, name: 'GĐ 5: Hybrid & VR', start_year: 2016, end_year: 2022, I_era: 4.8, P_era: 60, T_era: 4600, M_era: 1100000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_6', index: 5, name: 'GĐ 6: Khủng hoảng AAA & XR', start_year: 2023, end_year: 2026, I_era: 6.5, P_era: 70, T_era: 8000, M_era: 1500000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_7', index: 6, name: 'GĐ 7: Endgame Tương lai', start_year: 2027, end_year: 9999, I_era: 6.5, P_era: 75, T_era: 8500, M_era: 1850000, unlocked_scales: ['indie', 'aa', 'aaa'] }
     ]
   },
 
@@ -181,20 +181,20 @@ export const DATA_PACK = {
       buffDesc: '+5 Thể lực hồi/tuần nghỉ • Giảm Hoang mang +0.2%/tuần.'
     },
     {
-      level: 3, name: 'Tầng Cao ốc', maxStaff: 30, baseRent: 14000, baseUtilities: 4200, upgradeCost: 260000,
+      level: 3, name: 'Tầng Cao ốc', maxStaff: 30, baseRent: 14000, baseUtilities: 4200, upgradeCost: 380000,
       buffs: { staminaRecoveryBonus: 10, anxietyDecayBonus: 0.6, moraleMonthlyBonus: 2, apRateMult: 1.05 },
       buffDesc: '+10 Thể lực hồi/tuần • Giảm Hoang mang +0.6%/tuần • +2 Hài lòng/tháng • +5% AP Đào não.'
     },
     {
-      level: 4, name: 'Studio Campus', maxStaff: 60, baseRent: 48000, baseUtilities: 15000, upgradeCost: 1100000,
+      level: 4, name: 'Studio Campus', maxStaff: 60, baseRent: 48000, baseUtilities: 15000, upgradeCost: 1800000,
       buffs: { staminaRecoveryBonus: 15, anxietyDecayBonus: 1.2, moraleMonthlyBonus: 4, apRateMult: 1.12 },
       buffDesc: '+15 Thể lực hồi/tuần • Giảm Hoang mang +1.2%/tuần • +4 Hài lòng/tháng • +12% AP Đào não.'
     }
   ],
 
   techTree: [
-    { id: 'code_asm_6502', branch: 'code', name: 'Assembly 6502/6507', unlock_year: 1977, prerequisites: [], base_cost: 4500, weeks: 3, difficulty_mult: 1.0, department: 'engineering' },
-    { id: 'code_basic', branch: 'code', name: 'BASIC & Machine Code', unlock_year: 1978, prerequisites: [], base_cost: 4000, weeks: 3, difficulty_mult: 0.9, department: 'engineering' },
+    { id: 'code_asm_6502', branch: 'code', name: 'Assembly 6502/6507', unlock_year: 1977, prerequisites: [], base_cost: 2800, weeks: 3, difficulty_mult: 1.0, department: 'engineering' },
+    { id: 'code_basic', branch: 'code', name: 'BASIC & Machine Code', unlock_year: 1978, prerequisites: [], base_cost: 2600, weeks: 3, difficulty_mult: 0.9, department: 'engineering' },
     { id: 'code_z80_68k', branch: 'code', name: 'Z80 & Motorola 68000', unlock_year: 1988, prerequisites: ['code_asm_6502'], base_cost: 6000, weeks: 4, difficulty_mult: 1.1, department: 'engineering' },
     { id: 'code_c_16bit', branch: 'code', name: '16-bit C & ARM C', unlock_year: 1989, prerequisites: ['code_asm_6502'], base_cost: 6500, weeks: 4, difficulty_mult: 1.0, department: 'engineering' },
     { id: 'code_dual_sh2', branch: 'code', name: 'Dual-SH2 / Custom RISC', unlock_year: 1994, prerequisites: ['code_z80_68k'], base_cost: 11500, weeks: 6, difficulty_mult: 1.8, department: 'engineering' },
@@ -206,8 +206,8 @@ export const DATA_PACK = {
     { id: 'code_modern_x86', branch: 'code', name: 'Modern C++ / C# Engine', unlock_year: 2010, prerequisites: ['code_directx'], base_cost: 8500, weeks: 4, difficulty_mult: 1.1, department: 'engineering' },
     { id: 'code_lowlevel_api', branch: 'code', name: 'C++20 & Vulkan/DX12', unlock_year: 2020, prerequisites: ['code_modern_x86'], base_cost: 11000, weeks: 6, difficulty_mult: 1.5, department: 'engineering' },
 
-    { id: 'gfx_2bit_vector', branch: 'graphics', name: '2-bit Block & Vector', unlock_year: 1977, prerequisites: [], base_cost: 3500, weeks: 2, difficulty_mult: 0.9, department: 'art' },
-    { id: 'gfx_8bit_tile', branch: 'graphics', name: '8-bit Tilemap & Sprite', unlock_year: 1983, prerequisites: ['gfx_2bit_vector'], base_cost: 5000, weeks: 3, difficulty_mult: 1.0, department: 'art' },
+    { id: 'gfx_2bit_vector', branch: 'graphics', name: '2-bit Block & Vector', unlock_year: 1977, prerequisites: [], base_cost: 2400, weeks: 2, difficulty_mult: 0.9, department: 'art' },
+    { id: 'gfx_8bit_tile', branch: 'graphics', name: '8-bit Tilemap & Sprite', unlock_year: 1982, prerequisites: ['gfx_2bit_vector'], base_cost: 5000, weeks: 3, difficulty_mult: 1.0, department: 'art' },
     { id: 'gfx_16bit_parallax', branch: 'graphics', name: '16-bit Parallax & 32-bit Pixel', unlock_year: 1988, prerequisites: ['gfx_8bit_tile'], base_cost: 6500, weeks: 4, difficulty_mult: 1.1, department: 'art' },
     { id: 'gfx_lowpoly_3d', branch: 'graphics', name: 'Low-Poly 3D & Texture', unlock_year: 1994, prerequisites: ['gfx_16bit_parallax'], base_cost: 9000, weeks: 5, difficulty_mult: 1.4, department: 'art' },
     { id: 'gfx_highpoly_3d', branch: 'graphics', name: 'High-Poly 3D & Particle', unlock_year: 2000, prerequisites: ['gfx_lowpoly_3d'], base_cost: 8500, weeks: 4, difficulty_mult: 1.2, department: 'art' },
@@ -221,18 +221,18 @@ export const DATA_PACK = {
     { id: 'vr_mobile_xr', branch: 'vr_xr', name: 'Standalone Mobile XR', unlock_year: 2020, prerequisites: ['vr_6dof_90fps'], base_cost: 9500, weeks: 5, difficulty_mult: 1.4, department: 'engineering' },
     { id: 'vr_spatial_mr', branch: 'vr_xr', name: 'Foveated Render & Mixed Reality', unlock_year: 2023, prerequisites: ['vr_mobile_xr'], base_cost: 13500, weeks: 6, difficulty_mult: 1.6, department: 'engineering' },
 
-    { id: 'audio_8bit_chiptune', branch: 'audio', name: 'Chiptune 8-bit & SFX', unlock_year: 1977, prerequisites: [], base_cost: 3200, weeks: 2, difficulty_mult: 1.0, department: 'audio', outputBonus: 0.12 },
+    { id: 'audio_8bit_chiptune', branch: 'audio', name: 'Chiptune 8-bit & SFX', unlock_year: 1977, prerequisites: [], base_cost: 2300, weeks: 2, difficulty_mult: 1.0, department: 'audio', outputBonus: 0.12 },
     { id: 'audio_16bit_midi', branch: 'audio', name: 'MIDI & FM Synth 16-bit', unlock_year: 1988, prerequisites: ['audio_8bit_chiptune'], base_cost: 5200, weeks: 3, difficulty_mult: 1.1, department: 'audio', outputBonus: 0.15 },
     { id: 'audio_cd_3d', branch: 'audio', name: 'Âm thanh CD & 3D Surround', unlock_year: 1995, prerequisites: ['audio_16bit_midi'], base_cost: 7500, weeks: 4, difficulty_mult: 1.2, department: 'audio', outputBonus: 0.18 },
     { id: 'audio_dolby_spatial', branch: 'audio', name: 'Dolby Atmos & Spatial Audio', unlock_year: 2008, prerequisites: ['audio_cd_3d'], base_cost: 9800, weeks: 5, difficulty_mult: 1.3, department: 'audio', outputBonus: 0.22 },
     { id: 'audio_adaptive_ai', branch: 'audio', name: 'Âm thanh Tương tác Động (Adaptive AI)', unlock_year: 2018, prerequisites: ['audio_dolby_spatial'], base_cost: 12000, weeks: 5, difficulty_mult: 1.35, department: 'audio', outputBonus: 0.26 },
 
-    { id: 'design_arcade_loop', branch: 'design', name: 'Vòng lặp Arcade & Cân bằng', unlock_year: 1977, prerequisites: [], base_cost: 3400, weeks: 2, difficulty_mult: 1.0, department: 'design', outputBonus: 0.12 },
+    { id: 'design_arcade_loop', branch: 'design', name: 'Vòng lặp Arcade & Cân bằng', unlock_year: 1977, prerequisites: [], base_cost: 2400, weeks: 2, difficulty_mult: 1.0, department: 'design', outputBonus: 0.12 },
     { id: 'design_level_narrative', branch: 'design', name: 'Thiết kế Màn chơi & Cốt truyện', unlock_year: 1986, prerequisites: ['design_arcade_loop'], base_cost: 5400, weeks: 3, difficulty_mult: 1.1, department: 'design', outputBonus: 0.15 },
     { id: 'design_3d_camera_ux', branch: 'design', name: 'Camera 3D & Trải nghiệm UX', unlock_year: 1999, prerequisites: ['design_level_narrative'], base_cost: 7800, weeks: 4, difficulty_mult: 1.2, department: 'design', outputBonus: 0.18 },
     { id: 'design_liveops_systems', branch: 'design', name: 'Hệ thống Thế giới Mở & LiveOps', unlock_year: 2012, prerequisites: ['design_3d_camera_ux'], base_cost: 10200, weeks: 5, difficulty_mult: 1.3, department: 'design', outputBonus: 0.22 },
 
-    { id: 'qa_manual_testing', branch: 'qa', name: 'Quy trình Kiểm thử Thủ công', unlock_year: 1977, prerequisites: [], base_cost: 3000, weeks: 2, difficulty_mult: 1.0, department: 'qa', outputBonus: 0.15 },
+    { id: 'qa_manual_testing', branch: 'qa', name: 'Quy trình Kiểm thử Thủ công', unlock_year: 1977, prerequisites: [], base_cost: 2200, weeks: 2, difficulty_mult: 1.0, department: 'qa', outputBonus: 0.15 },
     { id: 'qa_automated_script', branch: 'qa', name: 'Kiểm thử Tự động (Automated QA)', unlock_year: 1992, prerequisites: ['qa_manual_testing'], base_cost: 6200, weeks: 3, difficulty_mult: 1.15, department: 'qa', outputBonus: 0.20 },
     { id: 'qa_telemetry_stress', branch: 'qa', name: 'Đo đạc Telemetry & Stress Test', unlock_year: 2006, prerequisites: ['qa_automated_script'], base_cost: 8800, weeks: 4, difficulty_mult: 1.25, department: 'qa', outputBonus: 0.25 },
     { id: 'qa_cloud_anticheat', branch: 'qa', name: 'Kiểm thử Đám mây & Chống Gian lận', unlock_year: 2021, prerequisites: ['qa_telemetry_stress'], base_cost: 11500, weeks: 5, difficulty_mult: 1.3, department: 'qa', outputBonus: 0.28 }

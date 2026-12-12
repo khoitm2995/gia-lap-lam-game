@@ -175,10 +175,13 @@ export class ReviewSalesEngine {
     const scoreFactor = Math.pow(Math.max(0.2, meta / 7.5), 2.2);
     const hypeFactor = 0.75 + (proj.hype / 100) * 0.85;
     const fanFactor = 1 + Math.min(0.6, Math.log10(1 + state.studio.fans) * 0.12);
+    const scaleMarketMult = era.index === 0
+      ? 1.0
+      : (proj.scale === 'aaa' ? 1.35 : proj.scale === 'aa' ? 0.85 : 0.45);
 
     const totalPotentialUnits = Math.max(
       150,
-      Math.round(era.M_era * combinedShare * scoreFactor * hypeFactor * fanFactor * priceMult * (proj.audienceMult || 1.0))
+      Math.round(era.M_era * combinedShare * scoreFactor * hypeFactor * fanFactor * priceMult * scaleMarketMult * (proj.audienceMult || 1.0))
     );
 
     const salesWeeks = 10 + (proj.extraWeeks || 0) + (meta >= 8.5 ? 4 : 0);
@@ -357,6 +360,9 @@ export class ReviewSalesEngine {
       ? this.pendingNominations
       : this.prepareGOTYNominations();
 
+    const era = this.getCurrentEra();
+    const ceremonyBaseFans = state.studio.fans || 0;
+
     const results = data.nominations.map(nom => {
       const sorted = [...nom.contenders].sort((a, b) => (b.score + Math.random() * 0.3) - (a.score + Math.random() * 0.3));
       const winner = sorted[0];
@@ -369,9 +375,9 @@ export class ReviewSalesEngine {
         state.studio.gotyTrophies++;
         state.studio.reputation = this._clamp(state.studio.reputation + 6, 0, 100);
 
-        const fansBefore = state.studio.fans || 0;
-        const pctGain = Math.round(fansBefore * fanBoostPct);
-        fansGained = Math.max(Math.round(nom.minFans || 0), pctGain);
+        const rawPctGain = Math.round(ceremonyBaseFans * fanBoostPct);
+        const eraAwardCap = Math.round(era.M_era * 0.50 * (fanBoostPct / 0.25));
+        fansGained = Math.max(Math.round(nom.minFans || 0), Math.min(eraAwardCap, rawPctGain));
         state.studio.fans += fansGained;
 
         const game = state.releasedGames.find(g => g.id === winner.gameId);

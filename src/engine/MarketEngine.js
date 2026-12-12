@@ -30,8 +30,11 @@ export class MarketEngine {
         factor = 0.28 + 0.72 * ((year - p.release_year) / span);
       } else if (year === p.peak_year) {
         factor = 1.00;
+      } else if (p.discontinued_year === null) {
+        const progress = Math.min(1, (year - p.peak_year) / 8);
+        factor = Math.max(0.82, 1.0 - 0.18 * progress);
       } else {
-        const endY = p.discontinued_year ?? (p.peak_year + 8);
+        const endY = p.discontinued_year;
         const span = Math.max(1, endY - p.peak_year);
         const progress = Math.min(1, (year - p.peak_year) / span);
         factor = Math.max(0.12, 1.0 - 0.88 * Math.pow(progress, 1.35));
@@ -52,8 +55,13 @@ export class MarketEngine {
     const plat = this.data.platformsMap.get(platformId);
     if (!plat) return { status: 'Chuẩn', decay: 0, yearsBehind: 0 };
 
+    // Các hệ máy trường tồn (Mobile, PC Steam, Switch 2, XR thế hệ mới...) không bị phạt lỗi thời Legacy
+    if (plat.discontinued_year === null) {
+      return { status: 'Đang thịnh hành', decay: 0, yearsBehind: 0 };
+    }
+
     let yearsBehind = 0;
-    if (plat.discontinued_year !== null && year > plat.discontinued_year) {
+    if (year > plat.discontinued_year) {
       yearsBehind = year - plat.discontinued_year;
     } else if (year > plat.peak_year + 3) {
       yearsBehind = year - (plat.peak_year + 3);

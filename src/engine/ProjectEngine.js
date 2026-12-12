@@ -1,8 +1,8 @@
 // src/engine/ProjectEngine.js (v3.2 — Cân bằng cộng dồn clean_coder 2 người + fast_learner +8% năng suất + 150 dòng Ghi chú)
 export const HEADCOUNT_RULES = {
   indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1, maxFloors: 3, maxMarketing: 2 },
-  aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 12000, order: 2, maxFloors: 4, maxMarketing: 3 },
-  aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 55000, order: 3, maxFloors: 5, maxMarketing: 4 }
+  aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 22000, order: 2, maxFloors: 4, maxMarketing: 3 },
+  aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 145000, order: 3, maxFloors: 5, maxMarketing: 4 }
 };
 
 const RANK_OUTPUT_MULT = {
@@ -944,6 +944,10 @@ export class ProjectEngine {
       : 0;
     const bugStressMult = avgStress >= 85 ? 1.45 : avgStress >= 65 ? 1.25 : avgStress >= 35 ? 1.10 : 1.0;
 
+    const hasDedicatedDesign = activeAll.some(s => s.department === 'design');
+    const hasDedicatedAudio = activeAll.some(s => s.department === 'audio');
+    if (!proj.subPointAcc) proj.subPointAcc = { design: 0, audio: 0 };
+
     let weeklyCode = 0;
     let optSum = 0;
     let engCount = 0;
@@ -1034,11 +1038,23 @@ export class ProjectEngine {
         const val = Math.max(1, Math.round(delta));
         proj.points[pillar] += val;
 
-        if (emp.stats.design > 24 && pillar !== 'design') {
-          proj.points.design += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.design) * 0.14 * kMorale * kStress * designMult * kAnxiety));
+        if (emp.stats.design >= 18 && pillar !== 'design') {
+          const desShare = hasDedicatedDesign ? 0.14 : 0.42;
+          proj.subPointAcc.design += this._getSkillOutput(emp, emp.stats.design) * desShare * kMorale * kStress * designMult * kAnxiety;
+          const addDes = Math.floor(proj.subPointAcc.design);
+          if (addDes > 0) {
+            proj.points.design += addDes;
+            proj.subPointAcc.design -= addDes;
+          }
         }
-        if (emp.stats.audio > 18 && pillar !== 'audio') {
-          proj.points.audio += Math.max(0, Math.round(this._getSkillOutput(emp, emp.stats.audio) * 0.12 * kMorale * kStress * audioMult * kAnxiety));
+        if (emp.stats.audio >= 14 && pillar !== 'audio') {
+          const audShare = hasDedicatedAudio ? 0.12 : 0.38;
+          proj.subPointAcc.audio += this._getSkillOutput(emp, emp.stats.audio) * audShare * kMorale * kStress * audioMult * kAnxiety;
+          const addAud = Math.floor(proj.subPointAcc.audio);
+          if (addAud > 0) {
+            proj.points.audio += addAud;
+            proj.subPointAcc.audio -= addAud;
+          }
         }
         emp.stamina = Math.max(10, emp.stamina - Math.max(1, Math.round(3 * staminaDrainMult)));
         this.bus.emit('POINTS_GENERATED', { deskSlot: emp.deskSlot, type: pillar, amount: val });
