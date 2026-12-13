@@ -441,6 +441,7 @@ export class ProjectEngine {
         totalDug: 0,
         streakPillar: null,
         streakCount: 0,
+        activeStreaks: {},
         grid: null
       }
     };
@@ -539,6 +540,7 @@ export class ProjectEngine {
         totalDug: 0,
         streakPillar: null,
         streakCount: 0,
+        activeStreaks: {},
         grid: null
       };
     } else {
@@ -549,11 +551,38 @@ export class ProjectEngine {
         proj.brainstorm.streakPillar = null;
         proj.brainstorm.streakCount = 0;
       }
+      if (!proj.brainstorm.activeStreaks || typeof proj.brainstorm.activeStreaks !== 'object') {
+        proj.brainstorm.activeStreaks = (proj.brainstorm.streakPillar && proj.brainstorm.streakCount >= 1)
+          ? { [proj.brainstorm.streakPillar]: proj.brainstorm.streakCount }
+          : {};
+      }
     }
     if (!Array.isArray(proj.brainstorm.grid) || proj.brainstorm.grid.length !== BOARD_SIZE) {
       proj.brainstorm.grid = this._generateFragmentBoard(proj.brainstorm.floor, proj.brainstorm.maxFloors);
     }
     return proj.brainstorm;
+  }
+
+  _syncLegacyStreak(bs) {
+    const entries = Object.entries(bs.activeStreaks || {}).filter(([, cnt]) => cnt >= 1);
+    if (!entries.length) {
+      bs.streakPillar = null;
+      bs.streakCount = 0;
+      return;
+    }
+    entries.sort((a, b) => b[1] - a[1]);
+    bs.streakPillar = entries[0][0];
+    bs.streakCount = entries[0][1];
+  }
+
+  _getStreakBonus(count) {
+    if (count >= 3) {
+      return { mult: 1.30, tag: ` 🔥 Chuỗi x${count} (+30%)` };
+    }
+    if (count === 2) {
+      return { mult: 1.15, tag: ' 🔥 Chuỗi x2 (+15%)' };
+    }
+    return { mult: 1.0, tag: '' };
   }
 
   _pickWeightedPillar(weights, onlyActiveDeptInfo = null) {
@@ -726,7 +755,7 @@ export class ProjectEngine {
     }
   }
 
-  _collectSingleTile(proj, tile, ctx, applyStreak = true) {
+  _collectSingleTile(proj, tile, ctx, streakMode = 'single', lightningState = null) {
     const bs = proj.brainstorm;
     const floor = bs.floor;
 
@@ -735,20 +764,24 @@ export class ProjectEngine {
 
       let streakMult = 1.0;
       let streakTag = '';
-      if (applyStreak) {
-        if (bs.streakPillar === tile.pillar) {
-          bs.streakCount = (bs.streakCount || 1) + 1;
-        } else {
-          bs.streakPillar = tile.pillar;
-          bs.streakCount = 1;
-        }
-        if (bs.streakCount === 2) {
-          streakMult = 1.15;
-          streakTag = ' 🔥 Chuỗi x2 (+15%)';
-        } else if (bs.streakCount >= 3) {
-          streakMult = 1.30;
-          streakTag = ` 🔥 Chuỗi x${bs.streakCount} (+30%)`;
-        }
+      if (streakMode === 'single') {
+        const prevCount = (bs.activeStreaks && bs.activeStreaks[tile.pillar]) || 0;
+        const nextCount = prevCount + 1;
+        bs.activeStreaks = { [tile.pillar]: nextCount };
+        this._syncLegacyStreak(bs);
+        const bonus = this._getStreakBonus(nextCount);
+        streakMult = bonus.mult;
+        streakTag = bonus.tag;
+      } else if (streakMode === 'lightning' && lightningState) {
+        const p = tile.pillar;
+        const base = typeof lightningState.nextStreaks[p] === 'number'
+          ? lightningState.nextStreaks[p]
+          : (lightningState.prevStreaks[p] || 0);
+        const nextCount = base + 1;
+        lightningState.nextStreaks[p] = nextCount;
+        const bonus = this._getStreakBonus(nextCount);
+        streakMult = bonus.mult;
+        streakTag = bonus.tag;
       }
 
       const amount = this._calcPillarTileYield(tile.pillar, tile.tier, isGold, floor, ctx, streakMult);
@@ -834,11 +867,12 @@ export class ProjectEngine {
       if (bs.floor < bs.maxFloors) {
         bs.floor++;
         bs.ap = Math.min(bs.maxAp, bs.ap + 5);
-        bs.streakPillar = null;
-        bs.streakCount = 0;
+        // Giữ nguyên chuỗi Combo hiện tại khi bước qua Cổng Tầng
         bs.grid = this._generateFragmentBoard(bs.floor, bs.maxFloors);
         const mult = BRAINSTORM_FLOOR_MULTS[Math.min(BRAINSTORM_FLOOR_MULTS.length - 1, bs.floor - 1)];
-        const msg = `🌀 Xuống Tầng tư duy ${bs.floor}/${bs.maxFloors} (Thưởng ${mult}x • Tặng +5 AP)!`;
+        const hasStreak = Object.values(bs.activeStreaks || {}).some(v => v >= 1);
+        const streakKeepNote = hasStreak ? ' • 🔥 Giữ nguyên chuỗi Combo!' : '';
+        const msg = `🌀 Xuống Tầng tư duy ${bs.floor}/${bs.maxFloors} (Thưởng ${mult}x • Tặng +5 AP${streakKeepNote})!`;
         this.addNote(`Đào não "${proj.title}": ${msg}`, 'good');
         this.bus.emit('STATE_CHANGED', state);
         return { ok: true, msg, kind: 'good', descended: true };
@@ -849,6 +883,7 @@ export class ProjectEngine {
     this._revealNeighbors(bs.grid, r, c, tile.kind === 'blocker' ? 2 : 1);
 
     if (tile.kind === 'blocker') {
+      bs.activeStreaks = {};
       bs.streakPillar = null;
       bs.streakCount = 0;
     }
@@ -870,12 +905,20 @@ export class ProjectEngine {
         [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
       }
       const picked = candidates.slice(0, 4);
+      const lightningState = {
+        prevStreaks: { ...(bs.activeStreaks || {}) },
+        nextStreaks: {}
+      };
       const gained = [];
       for (const { nb, nr, nc } of picked) {
         nb.state = 'dug';
         this._revealNeighbors(bs.grid, nr, nc, 1);
-        const resText = this._collectSingleTile(proj, nb, ctx, false);
+        const resText = this._collectSingleTile(proj, nb, ctx, 'lightning', lightningState);
         if (resText) gained.push(resText);
+      }
+      if (Object.keys(lightningState.nextStreaks).length > 0) {
+        bs.activeStreaks = lightningState.nextStreaks;
+        this._syncLegacyStreak(bs);
       }
       const msg = gained.length ? `⚡ Nối mạch (${picked.length} ô): ${gained.join(' • ')}` : '⚡ Đã kích hoạt Tia chớp mở rộng sương mù!';
       this.addNote(`Đào não "${proj.title}": ${msg}`, 'good');
@@ -883,7 +926,7 @@ export class ProjectEngine {
       return { ok: true, msg, kind: 'good' };
     }
 
-    const resText = this._collectSingleTile(proj, tile, ctx, true);
+    const resText = this._collectSingleTile(proj, tile, ctx, 'single');
     this.addNote(`Đào não "${proj.title}": ${resText}.`, tile.kind === 'gold' ? 'good' : 'info');
     this.bus.emit('STATE_CHANGED', state);
     return { ok: true, msg: resText, kind: tile.kind === 'gold' ? 'good' : 'info' };

@@ -693,6 +693,79 @@ export class SimulationEngine {
     return { ok: true };
   }
 
+  startBatchTraining(empIds, type) {
+    if (type !== 'workshop' && type !== 'masterclass') {
+      return { ok: false, msg: 'Loại đào tạo hàng loạt không hợp lệ.' };
+    }
+    const state = this.store.getState();
+    const uniqueIds = [...new Set(Array.isArray(empIds) ? empIds : [])];
+    if (!uniqueIds.length) {
+      return { ok: false, msg: 'Chưa chọn nhân viên nào.' };
+    }
+
+    const era = this.reviewSales.getCurrentEra();
+    const eligible = [];
+    let skippedTraining = 0;
+    let skippedMaxed = 0;
+
+    for (const id of uniqueIds) {
+      const emp = state.staff.find(s => s.id === id);
+      if (!emp) continue;
+      if (emp.training) {
+        skippedTraining++;
+        continue;
+      }
+      const fastMult = (emp.traits || []).includes('fast_learner') ? 0.70 : 1.0;
+      if (type === 'workshop') {
+        eligible.push({
+          emp,
+          cost: Math.round(1200 * era.I_era),
+          weeks: Math.max(1, Math.round(2 * fastMult))
+        });
+      } else {
+        const mc = this.getMasterclassInfo(emp);
+        if (mc.maxed) {
+          skippedMaxed++;
+          continue;
+        }
+        eligible.push({ emp, cost: mc.cost, weeks: mc.weeks });
+      }
+    }
+
+    if (!eligible.length) {
+      if (type === 'masterclass' && skippedMaxed > 0) {
+        return { ok: false, msg: 'Tất cả nhân viên đã chọn đều đạt Giới hạn tối đa (100).' };
+      }
+      if (skippedTraining > 0) {
+        return { ok: false, msg: 'Các nhân viên đã chọn hiện đều đang đi học.' };
+      }
+      return { ok: false, msg: 'Không có nhân viên hợp lệ để đào tạo.' };
+    }
+
+    const totalCost = eligible.reduce((sum, item) => sum + item.cost, 0);
+    if (state.finance.cash < totalCost) {
+      return { ok: false, msg: `Không đủ tiền mặt (Cần $${totalCost.toLocaleString()}).` };
+    }
+
+    state.finance.cash -= totalCost;
+    for (const item of eligible) {
+      item.emp.training = {
+        type,
+        techId: null,
+        traitId: null,
+        weeksLeft: item.weeks
+      };
+    }
+
+    const courseName = type === 'workshop' ? 'Luyện kỹ năng +5' : 'Khóa nâng cao +10 Giới hạn';
+    const skipNote = skippedMaxed > 0 ? ` (bỏ qua ${skippedMaxed} người đã đạt giới hạn 100)` : '';
+    const msg = `🎓 Đã cử ${eligible.length} nhân sự đi ${courseName} (-$${totalCost.toLocaleString()})${skipNote}.`;
+    this.project.addNote(msg, 'good');
+    this.bus.emit('TOAST', { text: msg, kind: 'good' });
+    this.bus.emit('STATE_CHANGED', state);
+    return { ok: true, count: eligible.length, skippedMaxed, skippedTraining, totalCost };
+  }
+
   _rollInitialTraits(dept, rank) {
     const chance = RANK_TRAIT_CHANCE[rank] ?? (1 / 6);
     if (Math.random() >= chance) return [];

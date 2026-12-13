@@ -77,6 +77,8 @@ const DEPT_COLORS_UI = {
 };
 
 let staffDeptFilter = 'all';
+let staffBatchMode = false;
+const staffSelectedIds = new Set();
 
 function getDeptLabel(dept) { return DEPT_VI[dept] || dept; }
 function getScaleLabel(scale) { return SCALE_VI[scale] || (scale || '').toUpperCase(); }
@@ -157,6 +159,8 @@ function openModal(title, html, lockClose = false) {
 
 function closeModal() {
   activePitchToken++;
+  staffBatchMode = false;
+  staffSelectedIds.clear();
   modalOverlay.classList.add('hidden');
 
   if (returnToReleaseAfterBrainstorm) {
@@ -541,12 +545,24 @@ function showBrainstormModal(lastFeedback = '') {
     return `<button type="button" class="${cls}" data-r="${r}" data-c="${c}" ${tooltip ? `title="${tooltip}"` : ''} ${tile.state !== 'available' ? 'disabled' : ''}>${inner}</button>`;
   }).join('')).join('');
 
+  const activeStreakEntries = Object.entries(bs.activeStreaks || {})
+    .filter(([, cnt]) => cnt >= 1)
+    .sort((a, b) => b[1] - a[1]);
+
+  const streakPillsHtml = activeStreakEntries.length
+    ? `<div class="bs-stat-pill">🔥 Chuỗi: ${activeStreakEntries.map(([p, cnt]) => {
+        const ui = PILLAR_UI[p] || { icon: '', label: p };
+        const hint = cnt >= 3 ? '+30%' : cnt === 2 ? '+15%' : 'Đào tiếp +15%';
+        return `<span>${ui.icon} ${ui.label} <b>x${cnt}</b> <small>(${hint})</small></span>`;
+      }).join(' • ')}</div>`
+    : '';
+
   openModal(`🧠 Sơ đồ Tư duy 9×9 (Đào não) — ${proj.title}`, `
     <div class="brainstorm-top">
       <div class="bs-stat-pill">⚡ Điểm Ý tưởng: <b style="color:var(--gold);font-size:15px;">${bs.ap} / ${bs.maxAp} AP</b> <small>(+${ctx.weeklyAp} AP/tuần)</small></div>
       <div class="bs-stat-pill">🌀 Tầng tư duy: <b>${bs.floor} / ${bs.maxFloors}</b> <small>(Hệ số thưởng <b>${curMult}x</b>)</small></div>
       <div class="bs-stat-pill">🐞 Lỗi: <b style="color:${proj.bugs > 12 ? 'var(--red)' : 'var(--green)'}">${proj.bugs}</b> • 🔥 Thu hút: <b>${Math.round(proj.hype)}</b></div>
-      ${bs.streakPillar && bs.streakCount >= 1 ? `<div class="bs-stat-pill">🔥 Chuỗi ${PILLAR_UI[bs.streakPillar]?.icon || ''}: <b>x${bs.streakCount}</b> <small>(${bs.streakCount >= 3 ? '+30%' : bs.streakCount === 2 ? '+15%' : 'Đào tiếp +15%'})</small></div>` : ''}
+      ${streakPillsHtml}
     </div>
 
     <div class="alert-box info" style="margin:6px 0 8px;padding:8px 12px;font-size:12.5px;">
@@ -567,13 +583,13 @@ function showBrainstormModal(lastFeedback = '') {
     <div class="fragment-grid">${gridHtml}</div>
 
     <div class="bs-legend">
-      <span>⚡ <b>Nối mạch:</b> Đào miễn phí tối đa 4 ô ngẫu nhiên xung quanh</span>
+      <span>⚡ <b>Nối mạch:</b> Đào miễn phí tối đa 4 ô xung quanh & tích/cộng dồn Chuỗi Combo cho các ô được nối</span>
       <span>🌟 <b>Mảnh Vàng (🌟💻/🎨/🎮/🎵/🔍):</b> x2 điểm phòng ban đó + Thu hút</span>
       <span>🔍 <b>Kiểm thử:</b> Dọn Lỗi (nếu đã 0 Lỗi sẽ tối ưu trụ cột thấp nhất)</span>
       <span>🚧 <b>Tắc nghẽn:</b> Tốn ${ctx.blockerCost} AP — xóa 3 Lỗi & mở tầm nhìn 2 ô</span>
       <span>🔥 <b>Chuỗi Combo:</b> Đào liên tiếp cùng phòng ban nhận +15% (x2) / +30% (x3+)</span>
       <span>⛔ <b>Giới hạn:</b> Khóa cứng, phải đi vòng</span>
-      <span>🌀 <b>Cổng Tầng:</b> Sang bàn mới thưởng cao hơn (+5 AP)</span>
+      <span>🌀 <b>Cổng Tầng:</b> Sang bàn mới thưởng cao hơn (+5 AP) & giữ nguyên Chuỗi Combo</span>
     </div>
     ${returnToReleaseAfterBrainstorm ? `
       <button type="button" class="px-btn primary" id="btn-bs-back-release" style="width:100%;margin-top:10px;">
@@ -1436,10 +1452,79 @@ function showStaffModal(activeTab = 'team', deptFilter) {
   `;
 
   if (activeTab === 'team') {
+    const validFreeIds = new Set(st.staff.filter(s => !s.training).map(s => s.id));
+    for (const id of [...staffSelectedIds]) {
+      if (!validFreeIds.has(id)) staffSelectedIds.delete(id);
+    }
+
     const filteredStaff = activeFilter === 'all'
       ? st.staff
       : st.staff.filter(s => s.department === activeFilter);
     const sortedStaff = [...filteredStaff].sort((a, b) => DEPT_ORDER.indexOf(a.department) - DEPT_ORDER.indexOf(b.department));
+
+    const freeInView = sortedStaff.filter(s => !s.training);
+    const freeAll = st.staff.filter(s => !s.training);
+
+    if (!staffBatchMode) {
+      content += `
+        <div class="team-batch-strip">
+          <div>
+            <b>🎓 Đào tạo nhanh Đội ngũ:</b> Đang rảnh <b>${freeAll.length}</b>/${st.staff.length} nhân sự
+            ${activeFilter !== 'all' ? ` • Phòng ${getDeptLabel(activeFilter)}: <b>${freeInView.length}</b> rảnh` : ''}
+          </div>
+          <button type="button" class="px-btn primary" id="btn-toggle-batch" ${freeAll.length ? '' : 'disabled'} title="Bật chế độ chọn nhiều nhân viên trong Đội ngũ để cử đi luyện kỹ năng hoặc khóa nâng cao cùng lúc">
+            ☑ Chọn nhiều để đào tạo
+          </button>
+        </div>
+      `;
+    } else {
+      const selectedStaff = st.staff.filter(s => staffSelectedIds.has(s.id) && !s.training);
+
+      const wsUnitCost = Math.round(1200 * era.I_era);
+      const wsCount = selectedStaff.length;
+      const wsTotal = wsCount * wsUnitCost;
+      const wsCanAfford = st.finance.cash >= wsTotal;
+
+      const mcEligible = selectedStaff.filter(s => !sim.getMasterclassInfo(s).maxed);
+      const mcSkipped = selectedStaff.length - mcEligible.length;
+      const mcTotal = mcEligible.reduce((sum, s) => sum + sim.getMasterclassInfo(s).cost, 0);
+      const mcCanAfford = st.finance.cash >= mcTotal;
+
+      const viewScopeLabel = activeFilter === 'all'
+        ? `tất cả rảnh (${freeInView.length})`
+        : `phòng ${getDeptLabel(activeFilter)} (${freeInView.length})`;
+
+      content += `
+        <div class="batch-train-bar">
+          <div class="batch-train-head">
+            <div>
+              <b>☑ Chọn nhiều (Đội ngũ):</b> Đã chọn <b style="color:var(--blue);">${selectedStaff.length}</b>/${freeAll.length} nhân sự rảnh
+              <span class="batch-cash-tag">Quỹ: <b>${formatMoney(st.finance.cash)}</b></span>
+            </div>
+            <div class="batch-train-quick">
+              <button type="button" class="px-btn" id="btn-batch-select-view" ${freeInView.length ? '' : 'disabled'}>☑ Chọn ${viewScopeLabel}</button>
+              ${activeFilter !== 'all' && freeAll.length > freeInView.length
+                ? `<button type="button" class="px-btn" id="btn-batch-select-all">☑ Chọn cả công ty (${freeAll.length})</button>`
+                : ''}
+              <button type="button" class="px-btn" id="btn-batch-clear" ${selectedStaff.length ? '' : 'disabled'}>☐ Bỏ chọn</button>
+              <button type="button" class="px-btn" id="btn-toggle-batch">✕ Đóng chọn nhiều</button>
+            </div>
+          </div>
+          <div class="batch-train-actions">
+            <button type="button" class="px-btn primary" id="btn-batch-workshop" ${wsCount > 0 && wsCanAfford ? '' : 'disabled'}>
+              📈 Luyện kỹ năng +5 (${wsCount} người • ${formatMoney(wsTotal)})${wsCount > 0 && !wsCanAfford ? ' — Thiếu tiền' : ''}
+            </button>
+            <button type="button" class="px-btn accent" id="btn-batch-master" ${mcEligible.length > 0 && mcCanAfford ? '' : 'disabled'}>
+              🏅 Khóa nâng cao +10 Giới hạn (${mcEligible.length} người • ${formatMoney(mcTotal)})${mcEligible.length > 0 && !mcCanAfford ? ' — Thiếu tiền' : ''}
+            </button>
+          </div>
+          <div class="batch-train-hint">
+            💡 Bấm trực tiếp vào thẻ nhân viên bên dưới để tích chọn hoặc bỏ chọn.
+            ${mcSkipped > 0 ? `<span style="color:#b45309;font-weight:700;"> (Khóa nâng cao tự bỏ qua ${mcSkipped} người đã đạt Giới hạn 100)</span>` : ''}
+          </div>
+        </div>
+      `;
+    }
 
     if (!sortedStaff.length) {
       content += `
@@ -1468,6 +1553,8 @@ function showStaffModal(activeTab = 'team', deptFilter) {
         const slotNum = typeof s.deskSlot === 'number' ? s.deskSlot : 0;
         const empFloor = Math.floor(slotNum / DESKS_PER_FLOOR) + 1;
         const dc = DEPT_COLORS_UI[s.department] || DEPT_COLORS_UI.engineering;
+        const isSelectable = staffBatchMode && !s.training;
+        const isSelected = isSelectable && staffSelectedIds.has(s.id);
 
         const trainingLabel = s.training
           ? (s.training.type === 'tech'
@@ -1482,11 +1569,18 @@ function showStaffModal(activeTab = 'team', deptFilter) {
           : '';
 
         return `
-          <div class="card">
+          <div class="card${isSelectable ? ' batch-selectable' : ''}${isSelected ? ' batch-selected' : ''}${staffBatchMode && s.training ? ' batch-busy' : ''}" data-staff-id="${s.id}">
             <div class="staff-card-top">
               <img class="pixel-portrait" src="${portrait}" alt="${s.name}" />
               <div style="flex:1;">
-                <h4 style="margin:0;">${s.name} <small style="color:var(--muted)">(${getGenderLabel(s.gender)})</small></h4>
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+                  <h4 style="margin:0;">${s.name} <small style="color:var(--muted)">(${getGenderLabel(s.gender)})</small></h4>
+                  ${staffBatchMode
+                    ? (s.training
+                        ? `<span class="batch-check-badge busy">🎓 Đang học</span>`
+                        : `<span class="batch-check-badge ${isSelected ? 'checked' : ''}">${isSelected ? '☑ Đã chọn' : '☐ Chọn'}</span>`)
+                    : ''}
+                </div>
                 <span class="tag" style="background:${dc.bg};border-color:${dc.main};color:${dc.text};">${getDeptLabel(s.department)} • Bậc ${s.rank}</span>
                 <span class="tag">Tầng ${empFloor}</span>
                 <span class="tag ${isVet ? 'ok' : ''}">Thâm niên: ${s.yearsAtCompany || 0} năm${isVet ? ' • Cốt cán' : ''}</span>
@@ -1685,6 +1779,78 @@ function showStaffModal(activeTab = 'team', deptFilter) {
       bus.emit('TOAST', { text: r.msg, kind: 'warn' });
     }
   }));
+
+  const keepScrollRefresh = (tab = activeTab, filter = activeFilter) => {
+    const prevScroll = modalBody.scrollTop;
+    showStaffModal(tab, filter);
+    modalBody.scrollTop = prevScroll;
+  };
+
+  const toggleBatchBtn = $('btn-toggle-batch');
+  if (toggleBatchBtn) toggleBatchBtn.addEventListener('click', () => {
+    sfx.playClickUI();
+    staffBatchMode = !staffBatchMode;
+    if (!staffBatchMode) staffSelectedIds.clear();
+    keepScrollRefresh('team');
+  });
+
+  const btnBatchSelectView = $('btn-batch-select-view');
+  if (btnBatchSelectView) btnBatchSelectView.addEventListener('click', () => {
+    sfx.playClickUI();
+    const list = activeFilter === 'all' ? st.staff : st.staff.filter(s => s.department === activeFilter);
+    list.forEach(s => { if (!s.training) staffSelectedIds.add(s.id); });
+    keepScrollRefresh('team');
+  });
+
+  const btnBatchSelectAll = $('btn-batch-select-all');
+  if (btnBatchSelectAll) btnBatchSelectAll.addEventListener('click', () => {
+    sfx.playClickUI();
+    st.staff.forEach(s => { if (!s.training) staffSelectedIds.add(s.id); });
+    keepScrollRefresh('team');
+  });
+
+  const btnBatchClear = $('btn-batch-clear');
+  if (btnBatchClear) btnBatchClear.addEventListener('click', () => {
+    sfx.playClickUI();
+    staffSelectedIds.clear();
+    keepScrollRefresh('team');
+  });
+
+  const btnBatchWorkshop = $('btn-batch-workshop');
+  if (btnBatchWorkshop) btnBatchWorkshop.addEventListener('click', () => {
+    const r = sim.startBatchTraining([...staffSelectedIds], 'workshop');
+    if (r.ok) {
+      sfx.playCash();
+      staffSelectedIds.clear();
+    } else {
+      bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+    }
+    keepScrollRefresh('team');
+  });
+
+  const btnBatchMaster = $('btn-batch-master');
+  if (btnBatchMaster) btnBatchMaster.addEventListener('click', () => {
+    const r = sim.startBatchTraining([...staffSelectedIds], 'masterclass');
+    if (r.ok) {
+      sfx.playCash();
+      staffSelectedIds.clear();
+    } else {
+      bus.emit('TOAST', { text: r.msg, kind: 'warn' });
+    }
+    keepScrollRefresh('team');
+  });
+
+  modalBody.querySelectorAll('.card.batch-selectable').forEach(card => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('button, select, option, input, label')) return;
+      const empId = card.dataset.staffId;
+      if (!empId) return;
+      sfx.playClickUI();
+      if (staffSelectedIds.has(empId)) staffSelectedIds.delete(empId);
+      else staffSelectedIds.add(empId);
+      keepScrollRefresh('team');
+    });
+  });
 
   const reorgModalBtn = $('btn-reorg-seats-modal');
   if (reorgModalBtn) reorgModalBtn.addEventListener('click', () => {
