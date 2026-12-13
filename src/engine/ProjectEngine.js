@@ -1,7 +1,7 @@
 // src/engine/ProjectEngine.js (v3.2 — Cân bằng cộng dồn clean_coder 2 người + fast_learner +8% năng suất + 150 dòng Ghi chú)
 export const HEADCOUNT_RULES = {
   indie: { eng: 1, art: 1, scaleFactor: 1.0, baseWeeks: 14, baseDevCost: 1500, order: 1, maxFloors: 3, maxMarketing: 2 },
-  aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 24, baseDevCost: 22000, order: 2, maxFloors: 4, maxMarketing: 3 },
+  aa:    { eng: 3, art: 2, scaleFactor: 2.6, baseWeeks: 22, baseDevCost: 18000, order: 2, maxFloors: 4, maxMarketing: 3 },
   aaa:   { eng: 6, art: 5, scaleFactor: 6.0, baseWeeks: 36, baseDevCost: 145000, order: 3, maxFloors: 5, maxMarketing: 4 }
 };
 
@@ -231,12 +231,27 @@ export class ProjectEngine {
     return { ok: true, msg };
   }
 
+  getUnlockedScales() {
+    const state = this.store.getState();
+    const era = this.data.erasConfig.eras[state.clock.eraIndex] || this.data.erasConfig.eras[0];
+    const unlocked = new Set(era.unlocked_scales || ['indie']);
+    const officeLevel = state.studio.officeLevel || 1;
+    if (officeLevel >= 2) unlocked.add('aa');
+    if (officeLevel >= 3) unlocked.add('aaa');
+    return ['indie', 'aa', 'aaa'].filter(s => unlocked.has(s));
+  }
+
   validateProjectStart(scale, platformIds, mechanicId = null, playModeId = 'offline', genreId = null, isPortFrom = null, title = '') {
     const state = this.store.getState();
     const year = state.clock.year;
     const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
     const activeStaff = state.staff.filter(s => !s.training);
     const errors = [];
+
+    if (!isPortFrom && !this.getUnlockedScales().includes(scale)) {
+      const reqOffice = scale === 'aaa' ? 'Văn phòng Cấp 3 (30 người) hoặc GĐ 3' : 'Văn phòng Cấp 2 (15 người) hoặc GĐ 2';
+      errors.push(`Quy mô ${scale.toUpperCase()} chưa mở khóa! Hãy nâng cấp ${reqOffice}.`);
+    }
 
     if (state.activeContracts && state.activeContracts.length > 0) {
       errors.push('Đang thực hiện Hợp đồng Gia công! Hãy hoàn thành hợp đồng trước khi làm game mới.');
@@ -327,6 +342,37 @@ export class ProjectEngine {
     return { ok: errors.length === 0, errors };
   }
 
+  calcProjectCostAndWeeks({ scale, platformIds = [], mechanicId = null, mechanic = null, playMode = 'offline', isPortFrom = null }) {
+    const state = this.store.getState();
+    const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
+    const era = this.data.erasConfig.eras[state.clock.eraIndex];
+    const mechObj = this._resolveMechanic(mechanicId || mechanic);
+    const modeObj = this._resolvePlayMode(playMode);
+    const anx = state.studio.anxiety || 0;
+    const timeAnxietyMult = 1 + anx * 0.003;
+
+    const validPids = Array.isArray(platformIds) ? platformIds : [];
+    const extraPlats = Math.max(0, validPids.length - 1);
+    const hasVR = validPids.some(pid => !!this.data.platformsMap.get(pid)?.is_vr);
+    const isPort = !!isPortFrom;
+    const baseDevCost = rule.baseDevCost ?? 1500;
+
+    if (isPort) {
+      const portMult = hasVR ? 0.55 : 0.35;
+      const portMultiCostMult = 1 + extraPlats * 0.45;
+      const extraWeeksPerPlat = scale === 'aaa' ? 4 : (scale === 'aa' ? 3 : 2);
+      const cost = Math.round(baseDevCost * era.I_era * portMult * portMultiCostMult * mechObj.cost_mult * modeObj.cost_mult);
+      const basePortWeeks = Math.max(6, Math.round(rule.baseWeeks * portMult * mechObj.time_mult * modeObj.time_mult * timeAnxietyMult));
+      const weeks = basePortWeeks + extraPlats * extraWeeksPerPlat;
+      return { cost, weeks, mech: mechObj, mode: modeObj, hasVR, extraPlats, extraWeeksPerPlat };
+    }
+
+    const crossGenMult = 1 + extraPlats * 0.25;
+    const cost = Math.round(baseDevCost * era.I_era * crossGenMult * mechObj.cost_mult * modeObj.cost_mult);
+    const weeks = Math.max(6, Math.round(rule.baseWeeks * crossGenMult * mechObj.time_mult * modeObj.time_mult * timeAnxietyMult));
+    return { cost, weeks, mech: mechObj, mode: modeObj, hasVR, extraPlats, extraWeeksPerPlat: 0 };
+  }
+
   startProject({ title, scale, theme, genre, mechanic, mechanicId = null, playMode = 'offline', platformIds, isPortFrom = null, sequelOf = null }) {
     const state = this.store.getState();
     if (state.activeContracts && state.activeContracts.length > 0) {
@@ -338,18 +384,15 @@ export class ProjectEngine {
     }
 
     const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
-    const era = this.data.erasConfig.eras[state.clock.eraIndex];
-    const primaryPlat = this.data.platformsMap.get(platformIds[0]);
-
-    const mechObj = this._resolveMechanic(mechanicId || mechanic);
-    const modeObj = this._resolvePlayMode(playMode);
     const anx = state.studio.anxiety || 0;
-    const timeAnxietyMult = 1 + anx * 0.003;
-
-    const portMult = isPortFrom ? (primaryPlat?.is_vr ? 0.55 : 0.35) : 1.0;
-    const crossGenMult = 1 + Math.max(0, platformIds.length - 1) * 0.25;
-    const baseDevCost = rule.baseDevCost ?? 1500;
-    const devCost = Math.round(baseDevCost * era.I_era * portMult * crossGenMult * mechObj.cost_mult * modeObj.cost_mult);
+    const { cost: devCost, weeks: totalWeeks, mech: mechObj, mode: modeObj } = this.calcProjectCostAndWeeks({
+      scale,
+      platformIds,
+      mechanicId,
+      mechanic,
+      playMode,
+      isPortFrom
+    });
 
     if (state.finance.cash < devCost) {
       this.bus.emit('TOAST', {
@@ -360,7 +403,6 @@ export class ProjectEngine {
     }
 
     state.finance.cash -= devCost;
-    const totalWeeks = Math.max(6, Math.round(rule.baseWeeks * portMult * crossGenMult * mechObj.time_mult * modeObj.time_mult * timeAnxietyMult));
 
     const countTrait = (id) => Math.min(2, state.staff.filter(s => (s.traits || []).includes(id)).length);
     const initSC = Number((countTrait('sound_wizard') * 0.25 + countTrait('narrative_architect') * 0.30).toFixed(2));

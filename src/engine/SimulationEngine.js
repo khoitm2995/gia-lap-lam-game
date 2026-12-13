@@ -172,8 +172,8 @@ export class SimulationEngine {
   getStaffSalary(emp) {
     const era = this.reviewSales.getCurrentEra();
     const base = this.data.rankConfig[emp.rank].baseSalary;
-    const techBonus = 0.08 * emp.certifiedTechs.length;
-    const yearBonus = Math.min(0.40, 0.05 * emp.yearsAtCompany);
+    const techBonus = Math.min(0.30, 0.05 * emp.certifiedTechs.length);
+    const yearBonus = Math.min(0.25, 0.03 * emp.yearsAtCompany);
     return Math.round(base * era.I_era * (1 + techBonus + yearBonus) * emp.salaryMult);
   }
 
@@ -551,7 +551,7 @@ export class SimulationEngine {
 
     const totalSalaries = state.staff.reduce((sum, s) => sum + this.getStaffSalary(s), 0);
     const rent = Math.round(office.baseRent * era.I_era * annualMult);
-    const staffUtility = state.staff.length * 180;
+    const staffUtility = state.staff.length * 130;
     const utilities = Math.round(((office.baseUtilities ?? 300) + staffUtility) * era.I_era * annualMult);
 
     let loanPayment = 0;
@@ -1019,8 +1019,16 @@ export class SimulationEngine {
       this.reorganizeDesksByDepartment();
     }
 
-    this.project.addNote(`Nâng cấp văn phòng lên ${next.name} (Tối đa ${next.maxStaff} người, -$${next.upgradeCost.toLocaleString()}).`, 'good');
-    this.bus.emit('TOAST', { text: `Nâng cấp thành công lên ${next.name} (Tối đa ${next.maxStaff} người)!`, kind: 'good' });
+    const era = this.reviewSales.getCurrentEra();
+    let unlockNote = '';
+    if (next.level === 2 && !(era.unlocked_scales || []).includes('aa')) {
+      unlockNote = ' • Mở khóa làm game quy mô Trung (AA)!';
+    } else if (next.level === 3 && !(era.unlocked_scales || []).includes('aaa')) {
+      unlockNote = ' • Mở khóa làm game quy mô Lớn (AAA)!';
+    }
+
+    this.project.addNote(`Nâng cấp văn phòng lên ${next.name} (Tối đa ${next.maxStaff} người, -$${next.upgradeCost.toLocaleString()}).${unlockNote}`, 'good');
+    this.bus.emit('TOAST', { text: `Nâng cấp thành công lên ${next.name} (Tối đa ${next.maxStaff} người)!${unlockNote}`, kind: 'good' });
     this.bus.emit('STATE_CHANGED', state);
     return { ok: true };
   }

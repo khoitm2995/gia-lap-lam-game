@@ -79,6 +79,17 @@ export class ReviewSalesEngine {
     return { tier, mult: mult + modeBonus, vrBonus, key };
   }
 
+  getRecommendedPrice(scale, eraObj = null) {
+    const era = eraObj || this.getCurrentEra();
+    let alpha;
+    if (era.index === 0) {
+      alpha = scale === 'aaa' ? 1.85 : (scale === 'aa' ? 1.45 : 1.0);
+    } else {
+      alpha = scale === 'indie' ? 0.40 : (scale === 'aa' ? 0.70 : 1.0);
+    }
+    return Math.max(5, Math.round(era.P_era * alpha));
+  }
+
   releaseProject(price) {
     const state = this.store.getState();
     const proj = state.activeProject;
@@ -103,8 +114,9 @@ export class ReviewSalesEngine {
     const ratio = (weightedPoints * 3.6 * combo.mult) / Math.max(1, targetPoints);
     const baseScore = this._clamp(3.2 + ratio * 5.8, 1.5, 10.0);
 
-    const bugPenalty = Math.min(3.5, proj.bugs * (primaryPlat?.strict_qa ? 0.16 : 0.11));
-    const isVR = !!primaryPlat?.is_vr;
+    const hasStrictQa = proj.platformIds.some(pid => !!this.data.platformsMap.get(pid)?.strict_qa);
+    const bugPenalty = Math.min(3.5, proj.bugs * (hasStrictQa ? 0.16 : 0.11));
+    const isVR = proj.platformIds.some(pid => !!this.data.platformsMap.get(pid)?.is_vr);
     const vrComfort = isVR ? this._clamp(Math.round(78 + (proj.vrComfortDelta || 0) - proj.bugs * 1.4), 10, 100) : 100;
     const vrRefundRate = (isVR && vrComfort < 60) ? 0.20 : 0;
 
@@ -160,8 +172,7 @@ export class ReviewSalesEngine {
     avgNetMargin /= proj.platformIds.length;
     combinedShare = Math.min(0.95, Math.max(0.03, combinedShare));
 
-    const alpha = proj.scale === 'indie' ? (era.index === 0 ? 1.0 : 0.40) : (proj.scale === 'aa' ? 0.70 : 1.0);
-    const recPrice = Math.max(5, Math.round(era.P_era * alpha));
+    const recPrice = this.getRecommendedPrice(proj.scale, era);
     const priceRatio = price / recPrice;
 
     let priceMult = 1.0;
@@ -176,8 +187,8 @@ export class ReviewSalesEngine {
     const hypeFactor = 0.75 + (proj.hype / 100) * 0.85;
     const fanFactor = 1 + Math.min(0.6, Math.log10(1 + state.studio.fans) * 0.12);
     const scaleMarketMult = era.index === 0
-      ? 1.0
-      : (proj.scale === 'aaa' ? 1.35 : proj.scale === 'aa' ? 0.85 : 0.45);
+      ? (proj.scale === 'aaa' ? 2.50 : proj.scale === 'aa' ? 1.75 : 1.0)
+      : (proj.scale === 'aaa' ? 1.35 : proj.scale === 'aa' ? 0.98 : 0.50);
 
     const totalPotentialUnits = Math.max(
       150,

@@ -991,19 +991,8 @@ function showCreateProjectModal() {
   const ownedPlats = st.studio.ownedDevKits.map(id => DATA_PACK.platformsMap.get(id));
   const sequelBases = project.getEligibleSequelBases();
   const anx = st.studio.anxiety || 0;
-  const timeAnxietyMult = 1 + anx * 0.003;
-
-  const calcDevCostAndWeeks = (scale, pids, mechId, modeId, isPort = false, primaryPlat = null) => {
-    const rule = HEADCOUNT_RULES[scale] || HEADCOUNT_RULES.indie;
-    const mech = DATA_PACK.mechanicsMap.get(mechId) || DATA_PACK.combosConfig.mechanics[0];
-    const mode = DATA_PACK.playModesMap.get(modeId) || DATA_PACK.playModes[0];
-    const baseCost = rule.baseDevCost ?? 1500;
-    const portMult = isPort ? (primaryPlat?.is_vr ? 0.55 : 0.35) : 1.0;
-    const crossGenMult = 1 + Math.max(0, pids.length - 1) * 0.25;
-    const cost = Math.round(baseCost * era.I_era * portMult * crossGenMult * mech.cost_mult * mode.cost_mult);
-    const weeks = Math.max(6, Math.round(rule.baseWeeks * portMult * crossGenMult * mech.time_mult * mode.time_mult * timeAnxietyMult));
-    return { cost, weeks, mech, mode };
-  };
+  const calcDevCostAndWeeks = (scale, pids, mechId, modeId, isPortFrom = null) =>
+    project.calcProjectCostAndWeeks({ scale, platformIds: pids, mechanicId: mechId, playMode: modeId, isPortFrom });
 
   const html = `
     ${anx > 0 ? `
@@ -1033,7 +1022,7 @@ function showCreateProjectModal() {
       <div class="form-group">
         <label>Quy mô dự án</label>
         <select id="inp-scale">
-          ${era.unlocked_scales.map(s => `<option value="${s}">${getScaleLabel(s)}</option>`).join('')}
+          ${project.getUnlockedScales().map(s => `<option value="${s}">${getScaleLabel(s)}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
@@ -1101,13 +1090,19 @@ function showCreateProjectModal() {
     </div>
     ${st.releasedGames.length ? `
       <hr style="margin:14px 0;border-color:var(--border)"/>
-      <h4>Hoặc Chuyển hệ (Port) game cũ sang Hệ máy mới đã mua:</h4>
-      <div class="form-row" style="margin-top:6px;">
-        <select id="port-game-sel">${st.releasedGames.slice(0, 8).map(g => `<option value="${g.id}">${g.title} [${getPlayModeLabel(g.playMode)}] (${g.reviews.meta}/10)</option>`).join('')}</select>
-        <select id="port-plat-sel">${ownedPlats.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</select>
-        <button class="px-btn accent" id="btn-start-port">🔄 Bắt đầu Chuyển hệ</button>
+      <h4>Hoặc Chuyển hệ (Port) game cũ sang 1 hoặc nhiều Hệ máy mới đã mua:</h4>
+      <div class="form-row" style="margin-top:6px;align-items:flex-end;">
+        <div class="form-group" style="flex:2;margin-bottom:0;">
+          <label>Chọn Game đã phát hành</label>
+          <select id="port-game-sel">${st.releasedGames.slice(0, 12).map(g => `<option value="${g.id}">${g.title} [${getScaleLabel(g.scale)} • ${getPlayModeLabel(g.playMode)}] (${g.reviews.meta}/10)</option>`).join('')}</select>
+        </div>
+        <button class="px-btn accent" id="btn-start-port" style="height:36px;">🔄 Bắt đầu Chuyển hệ</button>
       </div>
-      <div id="port-cost-preview" style="margin-top:6px;font-size:12px;color:var(--muted);"></div>
+      <div class="form-group" style="margin-top:8px;">
+        <label>Chọn Hệ máy đích (Chọn nhiều hệ máy cùng lúc sẽ tốn thêm <b>+45% phí</b> &amp; <b>+2/+3/+4 tuần</b> mỗi hệ máy thêm)</label>
+        <div id="port-plat-checkboxes" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;"></div>
+      </div>
+      <div id="port-cost-preview" style="margin-top:6px;font-size:12.5px;"></div>
     ` : ''}
   `;
 
@@ -1119,7 +1114,7 @@ function showCreateProjectModal() {
     const modeId = $('inp-playmode').value;
     const genreId = $('inp-genre').value;
     const pids = [...modalBody.querySelectorAll('#plat-checkboxes input:checked')].map(i => i.value);
-    const { cost: devCost, weeks, mech, mode } = calcDevCostAndWeeks(scale, pids, mechId, modeId, false, null);
+    const { cost: devCost, weeks, mech, mode } = calcDevCostAndWeeks(scale, pids, mechId, modeId, null);
     const enoughCash = st.finance.cash >= devCost;
 
     $('mode-mech-info').innerHTML = `
@@ -1273,63 +1268,112 @@ function showCreateProjectModal() {
   const btnPort = $('btn-start-port');
   if (btnPort) {
     const portGameSel = $('port-game-sel');
-    const portPlatSel = $('port-plat-sel');
+    const portPlatBox = $('port-plat-checkboxes');
     const portCostEl = $('port-cost-preview');
 
-    const updatePortOptions = () => {
+    const getPortTargetPids = () =>
+      [...portPlatBox.querySelectorAll('input[type="checkbox"]:checked:not(:disabled)')].map(i => i.value);
+
+    const updatePortPreview = () => {
       const oldGame = st.releasedGames.find(g => g.id === portGameSel.value);
       if (!oldGame) return;
       const usedPlats = project.getReleasedPlatformsForGame(oldGame);
+      const availPlats = ownedPlats.filter(p => !usedPlats.has(p.id));
 
-      let firstAvail = null;
-      [...portPlatSel.options].forEach(opt => {
-        const plat = DATA_PACK.platformsMap.get(opt.value);
-        const already = usedPlats.has(opt.value);
-        opt.disabled = already;
-        opt.textContent = already ? `${plat.name} (✓ Đã có)` : plat.name;
-        if (!already && !firstAvail) firstAvail = opt.value;
-      });
-
-      if (usedPlats.has(portPlatSel.value) && firstAvail) {
-        portPlatSel.value = firstAvail;
-      }
-
-      if (!firstAvail) {
+      if (!availPlats.length) {
         btnPort.disabled = true;
-        portCostEl.innerHTML = `<span style="color:var(--red);">⚠ "${oldGame.title}" đã phát hành trên tất cả các hệ máy bạn đang sở hữu!</span>`;
+        portCostEl.innerHTML = `<div class="alert-box">⚠ "${oldGame.title}" đã phát hành trên tất cả các hệ máy bạn đang sở hữu!</div>`;
         return;
       }
 
-      btnPort.disabled = false;
-      const targetPlat = DATA_PACK.platformsMap.get(portPlatSel.value);
+      const targetPids = getPortTargetPids();
+      if (!targetPids.length) {
+        btnPort.disabled = true;
+        portCostEl.innerHTML = `<div class="alert-box info">Hãy tích chọn ít nhất <b>1 hệ máy</b> chưa phát hành để chuyển hệ.</div>`;
+        return;
+      }
+
       const mechId = oldGame.mechanicId || DATA_PACK.combosConfig.mechanics.find(m => m.name === oldGame.mechanic)?.id || 'mech_highscore';
-      const { cost: pCost, weeks } = calcDevCostAndWeeks(oldGame.scale, [targetPlat.id], mechId, oldGame.playMode || 'offline', true, targetPlat);
-      portCostEl.innerHTML = `Phí sản xuất bản Chuyển hệ sang <b>${targetPlat.name}</b>: <b>${formatMoney(pCost)}</b> (${weeks} tuần • Quỹ hiện tại: <b>${formatMoney(st.finance.cash)}</b>)`;
+      const { cost: pCost, weeks, hasVR, extraPlats, extraWeeksPerPlat } = calcDevCostAndWeeks(
+        oldGame.scale,
+        targetPids,
+        mechId,
+        oldGame.playMode || 'offline',
+        oldGame
+      );
+      const check = project.validateProjectStart(oldGame.scale, targetPids, mechId, oldGame.playMode || 'offline', oldGame.genre, oldGame);
+      const enoughCash = st.finance.cash >= pCost;
+      const platNames = targetPids.map(pid => DATA_PACK.platformsMap.get(pid)?.name || pid).join(', ');
+      const multiNote = extraPlats > 0
+        ? ` • <span style="color:var(--blue);font-weight:700;">Đa hệ ${targetPids.length} máy (+${extraPlats * 45}% phí, +${extraPlats * extraWeeksPerPlat} tuần)</span>`
+        : '';
+      const vrNote = hasVR ? ` • <span style="color:var(--purple,#a855f7);font-weight:700;">Bao gồm VR</span>` : '';
+
+      let previewHtml = `
+        <div class="${enoughCash && check.ok ? 'alert-box info' : 'alert-box'}">
+          🔄 Chuyển hệ <b>"${oldGame.title}"</b> sang <b>${platNames}</b>${multiNote}${vrNote}<br/>
+          💰 Phí sản xuất: <b style="color:${enoughCash ? 'var(--gold)' : 'var(--red)'};">${formatMoney(pCost)}</b>
+          • ⏱ Thời gian: <b>${weeks} tuần</b>
+          • Quỹ hiện tại: <b>${formatMoney(st.finance.cash)}</b>
+          ${!enoughCash ? `<br/>⚠ Thiếu <b>${formatMoney(pCost - st.finance.cash)}</b> để chuyển hệ!` : ''}
+          ${!check.ok ? `<br/>⛔ ${check.errors.join('<br/>⛔ ')}` : ''}
+        </div>
+      `;
+      portCostEl.innerHTML = previewHtml;
+      btnPort.disabled = !check.ok || !enoughCash;
     };
 
-    portGameSel.addEventListener('change', updatePortOptions);
-    portPlatSel.addEventListener('change', updatePortOptions);
-    updatePortOptions();
+    const rebuildPortPlatCheckboxes = () => {
+      const oldGame = st.releasedGames.find(g => g.id === portGameSel.value);
+      if (!oldGame) return;
+      const usedPlats = project.getReleasedPlatformsForGame(oldGame);
+      let checkedFirst = false;
+
+      portPlatBox.innerHTML = ownedPlats.map(p => {
+        const already = usedPlats.has(p.id);
+        const shouldCheck = !already && !checkedFirst;
+        if (shouldCheck) checkedFirst = true;
+        const share = ((st.market.platformShares[p.id] || 0) * 100).toFixed(1);
+        const miniArt = getPlatformArtDataURL(p);
+        return `<label class="tag ${p.is_vr ? 'vr' : ''}" style="cursor:${already ? 'not-allowed' : 'pointer'};padding:5px 9px;display:inline-flex;align-items:center;gap:6px;${already ? 'opacity:0.5;' : ''}">
+          <input type="checkbox" value="${p.id}" ${already ? 'disabled' : (shouldCheck ? 'checked' : '')} style="width:auto;margin:0;"/>
+          <img src="${miniArt}" alt="${p.name}" style="width:22px;height:22px;image-rendering:pixelated;border-radius:2px;"/>
+          <span>${p.name} ${already ? '(✓ Đã có)' : `(${share}%)`}</span>
+        </label>`;
+      }).join('');
+
+      portPlatBox.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach(inp => {
+        inp.addEventListener('change', updatePortPreview);
+      });
+      updatePortPreview();
+    };
+
+    portGameSel.addEventListener('change', rebuildPortPlatCheckboxes);
+    rebuildPortPlatCheckboxes();
 
     btnPort.addEventListener('click', () => {
       sfx.playClickUI();
       const oldGame = st.releasedGames.find(g => g.id === portGameSel.value);
-      const targetPid = portPlatSel.value;
+      const targetPids = getPortTargetPids();
+      if (!oldGame || !targetPids.length) return;
       const mechId = oldGame.mechanicId || DATA_PACK.combosConfig.mechanics.find(m => m.name === oldGame.mechanic)?.id || 'mech_highscore';
-      const check = project.validateProjectStart(oldGame.scale, [targetPid], mechId, oldGame.playMode || 'offline', oldGame.genre, oldGame);
+      const check = project.validateProjectStart(oldGame.scale, targetPids, mechId, oldGame.playMode || 'offline', oldGame.genre, oldGame);
       if (!check.ok) {
-        $('validation-area').innerHTML = `<div class="alert-box">⛔ KHÔNG THỂ CHUYỂN HỆ:<br/>${check.errors.join('<br/>')}</div>`;
+        updatePortPreview();
         return;
       }
+      const portTitle = targetPids.length === 1
+        ? `${oldGame.title} (${DATA_PACK.platformsMap.get(targetPids[0]).name})`
+        : `${oldGame.title} (Đa hệ ${targetPids.length} máy)`;
       const started = project.startProject({
-        title: `${oldGame.title} (${DATA_PACK.platformsMap.get(targetPid).name})`,
+        title: portTitle,
         scale: oldGame.scale,
         theme: oldGame.theme,
         genre: oldGame.genre,
         mechanic: oldGame.mechanic,
         mechanicId: mechId,
         playMode: oldGame.playMode || 'offline',
-        platformIds: [targetPid],
+        platformIds: targetPids,
         isPortFrom: oldGame
       });
       if (started !== false) {
@@ -1981,7 +2025,7 @@ function showFinanceModal() {
 
   const salaries = st.staff.reduce((s, e) => s + sim.getStaffSalary(e), 0);
   const rent = Math.round(office.baseRent * era.I_era * annualMult);
-  const staffUtility = st.staff.length * 180;
+  const staffUtility = st.staff.length * 130;
   const utilities = Math.round(((office.baseUtilities ?? 300) + staffUtility) * era.I_era * annualMult);
   const loanMonthly = st.finance.loans.reduce((sum, l) => sum + (l.monthlyPayment || 0), 0);
   const fixedMonthly = salaries + rent + utilities + loanMonthly;
@@ -1996,7 +2040,7 @@ function showFinanceModal() {
         (≈ <b>${formatMoney(Math.round(fixedMonthly / 4))}/tuần</b>)
       </div>
       <div>
-        • Lương nhân sự (${st.staff.length} người, tăng +5%/năm thâm niên & khi thăng bậc): <b>${formatMoney(salaries)}</b><br/>
+        • Lương nhân sự (${st.staff.length} người, tăng +3%/năm thâm niên & khi thăng bậc): <b>${formatMoney(salaries)}</b><br/>
         • Thuê mặt bằng (${office.name}${inflationPct > 0 ? `, lạm phát +${inflationPct}%` : ''}): <b>${formatMoney(rent)}</b><br/>
         • Điện nước, Mạng & Thiết bị (+2.5%/năm): <b style="color:var(--blue);">${formatMoney(utilities)}</b><br/>
         • Trả gốc & lãi vay (${st.finance.loans.length} khoản): <b>${formatMoney(loanMonthly)}</b>
@@ -2299,8 +2343,7 @@ bus.on('PROJECT_READY_TO_RELEASE', (proj) => {
   sfx.playPitchAlert();
   const era = reviewSales.getCurrentEra();
   const primaryPlat = DATA_PACK.platformsMap.get(proj.platformIds[0]);
-  const alpha = proj.scale === 'indie' ? (era.index === 0 ? 1.0 : 0.40) : (proj.scale === 'aa' ? 0.70 : 1.0);
-  const recPrice = Math.round(era.P_era * alpha);
+  const recPrice = reviewSales.getRecommendedPrice(proj.scale, era);
   const previewCover = boxArt.getBoxArtDataURL(proj, primaryPlat);
 
   const bs = project.ensureBrainstormBoard();

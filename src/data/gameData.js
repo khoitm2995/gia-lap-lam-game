@@ -3,9 +3,9 @@ export const DATA_PACK = {
   erasConfig: {
     starting_cash: { casual: 60000, normal: 30000, hardcore: 18000 },
     eras: [
-      { id: 'era_1', index: 0, name: 'GĐ 1: Khai hoang 8-bit', start_year: 1977, end_year: 1984, I_era: 1.0, P_era: 20, T_era: 180, M_era: 13500, unlocked_scales: ['indie'] },
-      { id: 'era_2', index: 1, name: 'GĐ 2: Hoàng kim Pixel', start_year: 1985, end_year: 1993, I_era: 1.5, P_era: 35, T_era: 420, M_era: 75000, unlocked_scales: ['indie', 'aa'] },
-      { id: 'era_3', index: 2, name: 'GĐ 3: Cách mạng 3D', start_year: 1994, end_year: 2005, I_era: 2.3, P_era: 45, T_era: 980, M_era: 260000, unlocked_scales: ['indie', 'aa', 'aaa'] },
+      { id: 'era_1', index: 0, name: 'GĐ 1: Khai hoang 8-bit', start_year: 1977, end_year: 1984, I_era: 1.0, P_era: 20, T_era: 180, M_era: 15500, unlocked_scales: ['indie'] },
+      { id: 'era_2', index: 1, name: 'GĐ 2: Hoàng kim Pixel', start_year: 1985, end_year: 1993, I_era: 1.5, P_era: 35, T_era: 420, M_era: 92000, unlocked_scales: ['indie', 'aa'] },
+      { id: 'era_3', index: 2, name: 'GĐ 3: Cách mạng 3D', start_year: 1994, end_year: 2005, I_era: 2.3, P_era: 45, T_era: 980, M_era: 285000, unlocked_scales: ['indie', 'aa', 'aaa'] },
       { id: 'era_4', index: 3, name: 'GĐ 4: HD, Mobile & DLC', start_year: 2006, end_year: 2015, I_era: 3.5, P_era: 55, T_era: 2200, M_era: 620000, unlocked_scales: ['indie', 'aa', 'aaa'] },
       { id: 'era_5', index: 4, name: 'GĐ 5: Hybrid & VR', start_year: 2016, end_year: 2022, I_era: 4.8, P_era: 60, T_era: 4600, M_era: 1100000, unlocked_scales: ['indie', 'aa', 'aaa'] },
       { id: 'era_6', index: 5, name: 'GĐ 6: Khủng hoảng AAA & XR', start_year: 2023, end_year: 2026, I_era: 6.5, P_era: 70, T_era: 8000, M_era: 1500000, unlocked_scales: ['indie', 'aa', 'aaa'] },
@@ -14,13 +14,13 @@ export const DATA_PACK = {
   },
 
   rankConfig: {
-    F: { cap: 40,  baseSalary: 600,   signingBonus: 300 },
-    E: { cap: 50,  baseSalary: 950,   signingBonus: 800 },
-    D: { cap: 60,  baseSalary: 1500,  signingBonus: 2000 },
-    C: { cap: 70,  baseSalary: 2400,  signingBonus: 5500 },
-    B: { cap: 80,  baseSalary: 3800,  signingBonus: 14000 },
-    A: { cap: 90,  baseSalary: 6000,  signingBonus: 35000 },
-    S: { cap: 100, baseSalary: 10000, signingBonus: 90000 }
+    F: { cap: 40,  baseSalary: 520,   signingBonus: 300 },
+    E: { cap: 50,  baseSalary: 820,   signingBonus: 800 },
+    D: { cap: 60,  baseSalary: 1250,  signingBonus: 2000 },
+    C: { cap: 70,  baseSalary: 1950,  signingBonus: 5500 },
+    B: { cap: 80,  baseSalary: 3100,  signingBonus: 14000 },
+    A: { cap: 90,  baseSalary: 5000,  signingBonus: 35000 },
+    S: { cap: 100, baseSalary: 8500,  signingBonus: 90000 }
   },
 
   traitsConfig: [
@@ -176,14 +176,14 @@ export const DATA_PACK = {
       buffDesc: 'Không gian khởi nghiệp cơ bản.'
     },
     {
-      level: 2, name: 'Văn phòng Thuê', maxStaff: 15, baseRent: 3500, baseUtilities: 1100, upgradeCost: 55000,
+      level: 2, name: 'Văn phòng Thuê', maxStaff: 15, baseRent: 2600, baseUtilities: 800, upgradeCost: 48000,
       buffs: { staminaRecoveryBonus: 5, anxietyDecayBonus: 0.2, moraleMonthlyBonus: 0, apRateMult: 1.0 },
-      buffDesc: '+5 Thể lực hồi/tuần nghỉ • Giảm Hoang mang +0.2%/tuần.'
+      buffDesc: 'Mở khóa làm game Trung (AA) sớm • +5 Thể lực hồi/tuần nghỉ • Giảm Hoang mang +0.2%/tuần.'
     },
     {
       level: 3, name: 'Tầng Cao ốc', maxStaff: 30, baseRent: 14000, baseUtilities: 4200, upgradeCost: 380000,
       buffs: { staminaRecoveryBonus: 10, anxietyDecayBonus: 0.6, moraleMonthlyBonus: 2, apRateMult: 1.05 },
-      buffDesc: '+10 Thể lực hồi/tuần • Giảm Hoang mang +0.6%/tuần • +2 Hài lòng/tháng • +5% AP Đào não.'
+      buffDesc: 'Mở khóa làm game Lớn (AAA) sớm • +10 Thể lực hồi/tuần • Giảm Hoang mang +0.6%/tuần • +2 Hài lòng/tháng • +5% AP Đào não.'
     },
     {
       level: 4, name: 'Studio Campus', maxStaff: 60, baseRent: 48000, baseUtilities: 15000, upgradeCost: 1800000,
