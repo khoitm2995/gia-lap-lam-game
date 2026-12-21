@@ -8,8 +8,13 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 
-// 1. Validate core JS entrypoints
-for (const relPath of ['server.js', 'api/pitch-dialogue.js', 'src/main.js']) {
+// 1. Validate core JS entrypoints & render modules
+const renderFiles = fs
+  .readdirSync(path.join(rootDir, 'src', 'render'))
+  .filter((f) => f.endsWith('.js'))
+  .map((f) => path.join('src', 'render', f));
+
+for (const relPath of ['server.js', 'api/pitch-dialogue.js', 'src/main.js', ...renderFiles]) {
   execFileSync(process.execPath, ['--check', path.join(rootDir, relPath)], {
     stdio: 'inherit',
   });

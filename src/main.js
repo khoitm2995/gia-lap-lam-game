@@ -252,15 +252,35 @@ function showStudioNamingModal() {
   const currentName = st.studio.name || 'Xưởng Game Việt';
 
   openModal('🏢 THÀNH LẬP CÔNG TY LÀM GAME (1977)', `
-    <div class="alert-box info">
-      Chào mừng bạn bước vào kỷ nguyên khai hoang ngành công nghiệp game! Hãy đặt tên cho <b>Công ty của riêng bạn</b> — tên này sẽ được gắn trên biển hiệu văn phòng và bảng vàng giải thưởng năm.
+    <div class="px-hero-banner">
+      <div class="px-hero-kicker">PIXEL STUDIO SIMULATOR • NĂM 1977</div>
+      <div class="px-hero-title">CHÀO MỪNG ĐẾN KỶ NGUYÊN KHAI HOANG 8-BIT!</div>
+      <div class="px-hero-sub">
+        Từ một gara nhỏ năm 1977, hãy xây dựng đế chế làm game huyền thoại của riêng bạn xuyên suốt lịch sử ngành công nghiệp game.
+      </div>
     </div>
-    <div class="form-group" style="margin-top:12px;">
-      <label for="inp-studio-name">Tên Công ty (Tối đa 28 ký tự)</label>
-      <input id="inp-studio-name" type="text" maxlength="28" value="${currentName}" placeholder="Nhập tên công ty của bạn..." />
+    <div class="px-hero-stats">
+      <div class="px-hero-stat">
+        <span class="px-hero-stat-label">💰 Vốn khởi nghiệp</span>
+        <span class="px-hero-stat-val" style="color:var(--green);">${formatMoney(st.finance.cash)}</span>
+      </div>
+      <div class="px-hero-stat">
+        <span class="px-hero-stat-label">👥 Sáng lập viên</span>
+        <span class="px-hero-stat-val">${st.staff.length} thành viên</span>
+      </div>
+      <div class="px-hero-stat">
+        <span class="px-hero-stat-label">🕹️ Hệ máy đầu tiên</span>
+        <span class="px-hero-stat-val">Atari 2600</span>
+      </div>
     </div>
-    <div style="margin-top:14px;display:flex;justify-content:flex-end;">
-      <button class="px-btn primary" id="btn-confirm-studio-name" style="width:100%;">🚀 Xác nhận & Khai trương Văn phòng</button>
+    <div class="px-hero-input-box">
+      <div class="form-group">
+        <label for="inp-studio-name">🏷️ Đặt tên Công ty của bạn (Tối đa 28 ký tự — gắn trên biển hiệu văn phòng & bảng vàng)</label>
+        <input id="inp-studio-name" type="text" maxlength="28" value="${currentName}" placeholder="Nhập tên công ty của bạn..." />
+      </div>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+        <button class="px-btn primary" id="btn-confirm-studio-name" style="width:100%;padding:11px 16px;font-size:14.5px;">🚀 Xác nhận & Khai trương Văn phòng</button>
+      </div>
     </div>
   `, true);
 
@@ -2538,9 +2558,34 @@ bus.on('GOTY_CEREMONY', ({ year, results }) => {
 
 bus.on('GAME_OVER', () => {
   sfx.playCrisisFail();
+  const st = store.getState();
   openModal('💀 PHÁ SẢN (GAME OVER)', `
-    <p>Công ty đã duy trì quỹ âm liên tiếp 12 tuần và buộc phải tuyên bố phá sản.</p>
-    <button class="px-btn danger" id="btn-restart-over" style="margin-top:10px;">Chơi lại từ năm 1977</button>
+    <div class="px-hero-banner gameover">
+      <div class="px-hero-kicker">GAME OVER • PHÁ SẢN</div>
+      <div class="px-hero-title">${st.studio.name || 'Xưởng Game Việt'} ĐÃ NGỪNG HOẠT ĐỘNG</div>
+      <div class="px-hero-sub">
+        Công ty đã duy trì quỹ âm liên tiếp 12 tuần và buộc phải tuyên bố phá sản vào năm ${st.clock.year}.
+      </div>
+    </div>
+    <div class="px-hero-stats">
+      <div class="px-hero-stat">
+        <span class="px-hero-stat-label">📅 Năm dừng chân</span>
+        <span class="px-hero-stat-val">${st.clock.year}</span>
+      </div>
+      <div class="px-hero-stat">
+        <span class="px-hero-stat-label">🎮 Game đã phát hành</span>
+        <span class="px-hero-stat-val">${(st.releasedGames || []).length}</span>
+      </div>
+      <div class="px-hero-stat">
+        <span class="px-hero-stat-label">⭐ Người hâm mộ</span>
+        <span class="px-hero-stat-val">${(st.studio.fans || 0).toLocaleString()}</span>
+      </div>
+      <div class="px-hero-stat">
+        <span class="px-hero-stat-label">🏆 Cúp GOTY</span>
+        <span class="px-hero-stat-val" style="color:var(--gold);">${st.studio.gotyTrophies || 0}</span>
+      </div>
+    </div>
+    <button class="px-btn danger" id="btn-restart-over" style="width:100%;padding:11px 16px;font-size:14.5px;">↺ Chơi lại từ năm 1977</button>
   `, true);
 
   $('btn-restart-over').addEventListener('click', () => {

@@ -1308,8 +1308,368 @@ html, body {
   border-color: var(--ink);
 }
 
+  /* ================= START / GAME OVER HERO PIXEL SCREENS ================= */
+.px-hero-banner {
+  position: relative;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 2px,
+      transparent 2px,
+      transparent 4px
+    ),
+    linear-gradient(180deg, #141e38 0%, #1e3a8a 100%);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 3px 0 #38bdf8, inset 0 -3px 0 #0f172a, 0 4px 0 var(--ink);
+  color: #ffffff;
+  text-align: center;
+}
+
+.px-hero-banner.gameover {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 2px,
+      transparent 2px,
+      transparent 4px
+    ),
+    linear-gradient(180deg, #450a0a 0%, #991b1b 100%);
+  box-shadow: inset 0 3px 0 #f87171, inset 0 -3px 0 #2b0707, 0 4px 0 var(--ink);
+}
+
+.px-hero-kicker {
+  display: inline-block;
+  padding: 2px 10px;
+  margin-bottom: 8px;
+  background: #facc15;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  box-shadow: inset 0 2px 0 #fef9c3, 0 2px 0 var(--ink);
+}
+
+.px-hero-banner.gameover .px-hero-kicker {
+  background: #fca5a5;
+  color: #450a0a;
+}
+
+.px-hero-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fef08a;
+  text-shadow: 2px 2px 0 var(--ink);
+  margin-bottom: 6px;
+}
+
+.px-hero-banner.gameover .px-hero-title {
+  color: #fecaca;
+}
+
+.px-hero-sub {
+  font-size: 13px;
+  color: #e0f2fe;
+  max-width: 620px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+.px-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 12px 0 14px;
+}
+
+.px-hero-stat {
+  padding: 9px 10px;
+  background: var(--panel-alt);
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 var(--ink);
+  text-align: center;
+}
+
+.px-hero-stat-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.px-hero-stat-val {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.px-hero-input-box {
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 var(--ink);
+}
+
+.px-hero-input-box input {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  padding: 10px 12px !important;
+}
+
+/* ================= ENHANCED 32-BIT PIXEL HUD POLISH ================= */
+.top-hud {
+  background: linear-gradient(180deg, #1b2848 0%, #141e38 100%);
+  color: #ffffff;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 3px 0 #3b82f6, inset 0 -3px 0 #090d1a, 0 5px 0 var(--ink);
+}
+
+.top-hud .date-display {
+  color: #e0f2fe;
+  text-shadow: 1px 1px 0 var(--ink);
+}
+
+.top-hud .speed-group {
+  background: #0f172a;
+  border: 2px solid #334155;
+  box-shadow: inset 0 2px 0 #020617;
+}
+
+.stats-strip {
+  padding: 8px 10px;
+  background: rgba(20, 30, 56, 0.9);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 2px 0 #334155, 0 4px 0 var(--ink);
+}
+
+.hud-pill {
+  position: relative;
+  padding: 6px 12px;
+  border-width: 2px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), inset 0 -2px 0 rgba(15, 23, 42, 0.16), 0 3px 0 var(--ink);
+  transition: transform 0.08s steps(2);
+}
+
+.hud-pill:hover {
+  transform: translateY(-1px);
+}
+
+.cash-pill {
+  border-color: var(--ink);
+  background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%);
+  box-shadow: inset 0 2px 0 #f0fdf4, inset 0 -2px 0 #4ade80, 0 3px 0 var(--ink);
+}
+
+.gold-pill {
+  background: linear-gradient(180deg, #fef9c3 0%, #fde68a 100%);
+  box-shadow: inset 0 2px 0 #fffbeb, inset 0 -2px 0 #f59e0b, 0 3px 0 var(--ink);
+}
+
+.canvas-frame {
+  border: 4px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 2px #38bdf8,
+    0 6px 0 var(--ink),
+    0 10px 24px rgba(15, 23, 42, 0.32);
+}
+
+.floating-project {
+  background: rgba(255, 253, 247, 0.97);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 3px 0 #facc15, inset 0 -2px 0 #cbd5e1, 0 5px 0 var(--ink);
+}
+
+.progress-bar {
+  height: 15px;
+  background: #0f172a;
+  box-shadow: inset 0 2px 0 #020617;
+}
+
+.progress-fill {
+  position: relative;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.bottom-dock {
+  background: linear-gradient(180deg, #1b2848 0%, #141e38 100%);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 3px 0 #3b82f6, inset 0 -3px 0 #090d1a, 0 5px 0 var(--ink);
+}
+
 .batch-check-badge.busy {
   background: #e2e8f0;
   color: #475569;
   border-color: #94a3b8;
+}
+
+/* ================= POLISHED STYLIZED 2.5D HD OVERHAUL ================= */
+#app {
+  max-width: 1140px;
+  padding: 8px 14px 14px;
+  gap: 8px;
+}
+
+#office-canvas,
+.pixel-portrait,
+.platform-art-img,
+.box-art-img {
+  image-rendering: pixelated !important;
+  image-rendering: crisp-edges !important;
+}
+
+.top-hud,
+.stats-strip,
+.canvas-frame,
+.news-bar,
+.bottom-dock,
+.modal-window,
+.floating-project,
+.floor-switcher,
+.card,
+.px-btn,
+.hud-pill,
+.era-badge,
+.speed-group,
+.floor-btn,
+.tag,
+.alert-box,
+.train-box,
+.pitch-choice,
+.toast,
+.px-hero-banner,
+.px-hero-stat,
+.px-hero-input-box {
+  border-radius: 8px;
+}
+
+.top-hud {
+  padding: 8px 14px;
+}
+
+.stats-strip {
+  padding: 6px 10px;
+  gap: 6px;
+}
+
+.hud-pill {
+  padding: 5px 11px;
+  font-size: 12.5px;
+  border-radius: 7px;
+}
+
+.canvas-frame {
+  border-radius: 12px;
+  border-width: 3px;
+}
+
+.floating-project {
+  border-radius: 10px;
+  width: 266px;
+  padding: 9px 11px;
+}
+
+.pixel-portrait {
+  border-radius: 10px;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.16);
+}
+
+.platform-art-img {
+  border-radius: 10px;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.16);
+}
+
+.box-art-img {
+  border-radius: 8px;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.24);
+}
+
+.modal-window {
+  border-radius: 14px;
+  border-width: 3px;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.42);
+}
+
+.modal-header {
+  border-radius: 10px 10px 0 0;
+}
+
+.card {
+  border-radius: 10px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+}
+
+.px-btn {
+  border-radius: 8px;
+  transition: transform 0.1s ease, filter 0.12s ease, box-shadow 0.1s ease;
+}
+
+.bottom-dock {
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+.bottom-dock .dock-btn,
+.bottom-dock #btn-studio-note {
+  min-width: 126px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+/* Nổi bật Sơ đồ Tư duy 9x9: Cổng Tầng (portal) & Nối mạch (lightning) & Điểm Vàng (gold) */
+.fragment-grid {
+  border-radius: 12px;
+  padding: 8px;
+  gap: 5px;
+  background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
+}
+
+.frag-tile {
+  border-radius: 8px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.frag-tile.state-available.kind-portal {
+  background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%);
+  color: #ffffff;
+  border-color: #4c1d95;
+  box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.45), 0 4px 10px rgba(99, 102, 241, 0.35);
+  animation: portalGlow 1.6s ease-in-out infinite;
+}
+
+.frag-tile.state-available.kind-portal .frag-name,
+.frag-tile.state-available.kind-portal .frag-sub,
+.frag-tile.state-available.kind-portal .frag-cost {
+  color: #ffffff;
+}
+
+.frag-tile.state-available.kind-lightning {
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  border-color: #0369a1;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45), 0 4px 10px rgba(2, 132, 199, 0.35);
+}
+
+.frag-tile.state-available.kind-lightning .frag-name,
+.frag-tile.state-available.kind-lightning .frag-sub,
+.frag-tile.state-available.kind-lightning .frag-cost {
+  color: #ffffff;
+}
+
+.frag-tile.state-available.kind-gold {
+  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%);
+  border-color: #b45309;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.5), 0 4px 10px rgba(245, 158, 11, 0.32);
+}
+
+@keyframes portalGlow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.16); }
 }

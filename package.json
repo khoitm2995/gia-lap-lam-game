@@ -7,7 +7,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "build": "node scripts/build.js",
-    "lint": "node --check server.js && node --check api/pitch-dialogue.js && node --check src/main.js && node --check scripts/build.js"
+    "lint": "node --check server.js && node --check api/pitch-dialogue.js && node --check src/main.js && node --check src/render/OfficeCanvas.js && node --check src/render/StaffSpriteFactory.js && node --check src/render/PixelFurnitureFactory.js && node --check src/render/PlatformArtFactory.js && node --check src/render/BoxArtFactory.js && node --check scripts/build.js"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

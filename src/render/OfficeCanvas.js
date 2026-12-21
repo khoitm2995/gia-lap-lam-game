@@ -1,10 +1,9 @@
-// src/render/OfficeCanvas.js (v4.0 — Đồ họa 32-bit Isometric Pixel Art sắc nét tỷ lệ 2x chuẩn 480x270 -> 960x540 + Biển tên Công ty siêu rõ nét)
+// src/render/OfficeCanvas.js — Môi trường văn phòng Isometric 32-bit nguyên bản (Buffer 480x270 phóng nguyên 2x -> 960x540)
 import { StaffSpriteFactory } from './StaffSpriteFactory.js';
 import { PixelFurnitureFactory } from './PixelFurnitureFactory.js';
 
 export const DESKS_PER_FLOOR = 15;
 
-// Tỷ lệ nguyên chuẩn 2x lên 960x540 -> mỗi pixel là khối 2x2 sắc nét tuyệt đối, không vỡ mixel!
 const BUF_W = 480;
 const BUF_H = 270;
 const SCALE = 2;
@@ -18,7 +17,6 @@ const DEPT_COLORS = {
   qa:          { trim: '#16a34a', chair: '#16a34a', rug: 'rgba(22, 163, 74, 0.16)', label: 'Kiểm thử' }
 };
 
-// Bảng màu 32-bit Kairosoft tươi sáng lấy cảm hứng trực tiếp từ hình mẫu Game Dev Story
 const FLOOR_THEMES = {
   1: {
     tileA: '#e0f4d8', tileB: '#c8e8be', tileSeam: '#b0d8a8',
@@ -58,19 +56,14 @@ const SPEECH_WORK = ['Tuyệt vời!', 'Đột phá!', 'Cháy quá!', 'Code mư�
 const SPEECH_TIRED = ['Buồn ngủ...', 'Cần cà phê!', 'Mỏi tay quá'];
 const SPEECH_STRESSED = ['Căng não quá sếp ơi!', 'Ước gì được đi biển...', 'Làm liên tục mệt quá!', 'Cho team đi xả stress đi sếp!'];
 
-// Tọa độ lưới (gx, gy) trên sàn 11x10 cho 15 bàn / tầng (5 cụm × 3 bàn ấm cúng chuẩn Kairosoft)
 const CLUSTER_DESK_COORDS = [
-  // Hàng trên: 3 cụm (Lập trình, Đồ họa, Thiết kế)
-  { gx: 2.2, gy: 1.9 }, { gx: 2.2, gy: 3.2 }, { gx: 2.2, gy: 4.5 }, // Lập trình (0-2)
-  { gx: 4.8, gy: 1.9 }, { gx: 4.8, gy: 3.2 }, { gx: 4.8, gy: 4.5 }, // Đồ họa (3-5)
-  { gx: 7.4, gy: 1.9 }, { gx: 7.4, gy: 3.2 }, { gx: 7.4, gy: 4.5 }, // Thiết kế (6-8)
-
-  // Hàng dưới: 2 cụm (Âm thanh, Kiểm thử QA)
-  { gx: 3.2, gy: 6.4 }, { gx: 3.2, gy: 7.7 }, { gx: 3.2, gy: 9.0 }, // Âm thanh (9-11)
-  { gx: 6.6, gy: 6.4 }, { gx: 6.6, gy: 7.7 }, { gx: 6.6, gy: 9.0 }  // Kiểm thử QA (12-14)
+  { gx: 2.2, gy: 1.9 }, { gx: 2.2, gy: 3.2 }, { gx: 2.2, gy: 4.5 },
+  { gx: 4.8, gy: 1.9 }, { gx: 4.8, gy: 3.2 }, { gx: 4.8, gy: 4.5 },
+  { gx: 7.4, gy: 1.9 }, { gx: 7.4, gy: 3.2 }, { gx: 7.4, gy: 4.5 },
+  { gx: 3.2, gy: 6.4 }, { gx: 3.2, gy: 7.7 }, { gx: 3.2, gy: 9.0 },
+  { gx: 6.6, gy: 6.4 }, { gx: 6.6, gy: 7.7 }, { gx: 6.6, gy: 9.0 }
 ];
 
-// Tọa độ 5 bàn cho Gara (Cấp 1) — tụm ấm cúng giữa phòng
 const GARAGE_DESK_COORDS = [
   { gx: 3.3, gy: 2.8 }, { gx: 3.3, gy: 4.4 }, { gx: 3.3, gy: 6.0 },
   { gx: 6.3, gy: 3.4 }, { gx: 6.3, gy: 5.2 }
@@ -79,12 +72,15 @@ const GARAGE_DESK_COORDS = [
 export class OfficeCanvas {
   constructor(canvasEl, store, bus, data) {
     this.canvas = canvasEl;
+    this.canvas.width = BUF_W * SCALE;
+    this.canvas.height = BUF_H * SCALE;
     this.ctx = canvasEl.getContext('2d');
+    this.ctx.imageSmoothingEnabled = false;
+
     this.store = store;
     this.bus = bus;
     this.data = data;
 
-    // Pixel Buffer 480x270 (tỷ lệ nguyên đúng 2x lên 960x540 -> siêu sắc nét)
     this.buf = document.createElement('canvas');
     this.buf.width = BUF_W;
     this.buf.height = BUF_H;
@@ -99,7 +95,6 @@ export class OfficeCanvas {
     this.time = 0;
     this._pendingDt = null;
 
-    // Lưới Isometric 2:1 chuẩn pixel art (36x18)
     this.tileW = 36;
     this.tileH = 18;
     this.gridCols = 11;
@@ -111,7 +106,6 @@ export class OfficeCanvas {
     this.floaters = [];
     this.bubbles = new Map();
 
-    // Hiệu ứng ăn mừng
     this.celebrationTimer = 0;
     this.celebrationBanner = '';
     this.celebrationNextBurst = 0;
@@ -192,7 +186,6 @@ export class OfficeCanvas {
     return CLUSTER_DESK_COORDS[localIdx % CLUSTER_DESK_COORDS.length];
   }
 
-  // Đường thẳng Bresenham 1px sắc nét (không dùng stroke anti-alias)
   _pxLine(ctx, x0, y0, x1, y1, color) {
     ctx.fillStyle = color;
     x0 = Math.round(x0); y0 = Math.round(y0);
@@ -211,7 +204,6 @@ export class OfficeCanvas {
     }
   }
 
-  // Vẽ ô thoi isometric 2:1 chuẩn pixel
   _pxIsoTile(ctx, cx, cy, rx, ry, fill) {
     ctx.fillStyle = fill;
     for (let dy = -ry; dy <= ry; dy++) {
@@ -220,12 +212,10 @@ export class OfficeCanvas {
     }
   }
 
-  // Vẽ dải tường nghiêng isometric 2:1 thuần pixel từ (x1,y1) tới (x2,y2) cao h
   _pxWallQuad(ctx, x1, y1, x2, y2, topOff, botOff, color) {
     ctx.fillStyle = color;
     const minX = Math.min(x1, x2);
     const maxX = Math.max(x1, x2);
-    const span = Math.max(1, maxX - minX);
     for (let x = minX; x <= maxX; x++) {
       const t = (x - x1) / (x2 - x1 || 1);
       const yBase = Math.round(y1 + (y2 - y1) * t);
@@ -233,7 +223,6 @@ export class OfficeCanvas {
       const yBot = yBase - botOff;
       if (yBot > yTop) ctx.fillRect(x, yTop, 1, yBot - yTop);
     }
-    void span;
   }
 
   _spawnPointFloaters(payload) {
@@ -265,6 +254,10 @@ export class OfficeCanvas {
       if (payload.pillar && payload.amount) {
         const emp = floorStaff.find(s => s.id === payload.staffId) || floorStaff[Math.floor(Math.random() * floorStaff.length)];
         addFloater(payload.pillar, payload.amount, emp);
+      } else if (payload.type && payload.amount) {
+        const pillar = payload.type === 'bug_fix' ? 'qa' : payload.type;
+        const emp = floorStaff.find(s => s.deskSlot === payload.deskSlot) || floorStaff[Math.floor(Math.random() * floorStaff.length)];
+        addFloater(pillar, payload.amount, emp);
       } else {
         ['code', 'art', 'design', 'audio', 'qa'].forEach(p => {
           if (payload[p] > 0) {
@@ -306,14 +299,11 @@ export class OfficeCanvas {
     ctx.imageSmoothingEnabled = false;
     const theme = FLOOR_THEMES[officeLevel] || FLOOR_THEMES[1];
 
-    // 1. Nền trời 32-bit dithering & mây pixel trôi êm
     this._drawSky(ctx, theme, safeDt);
 
-    // 2. Phòng văn phòng Isometric 32-bit đã cache (Tường, Cửa sổ, Đồng hồ, Poster, Sàn caro xanh/gỗ/xanh dương)
     const roomLayer = this._getRoomBackdrop(officeLevel, theme);
     ctx.drawImage(roomLayer, 0, 0);
 
-    // 3. Hàng đợi vẽ theo chiều sâu (Nội thất + Bàn + Nhân viên)
     this.staffHitboxes = [];
     const queue = [];
     const eraIdx = st.clock.eraIndex || 0;
@@ -362,16 +352,13 @@ export class OfficeCanvas {
       }
     }
 
-    // 4. Hạt pháo hoa & giấy màu pixel trên buffer
     this._updateParticlesOnBuf(ctx, safeDt);
 
-    // 5. Phóng to Pixel Buffer 480x270 lên 960x540 (tỷ lệ nguyên đúng 2x siêu sắc nét!)
     const out = this.ctx;
     out.imageSmoothingEnabled = false;
     out.clearRect(0, 0, this.canvas.width, this.canvas.height);
     out.drawImage(this.buf, 0, 0, BUF_W, BUF_H, 0, 0, this.canvas.width, this.canvas.height);
 
-    // 6. Lớp Overlay độ phân giải cao (960x540) — BẢNG TÊN CÔNG TY SIÊU RÕ CHỮ + Bong bóng thoại + Điểm bay + Banner
     this._drawCrispStatusTags(out, statusTags);
     this._updateAndDrawBubblesHiRes(out, st, safeDt, isWorking);
     this._updateAndDrawFloatersHiRes(out, safeDt);
@@ -379,9 +366,7 @@ export class OfficeCanvas {
     this._drawCelebrationBannerHiRes(out);
   }
 
-  // ================= NỀN TRỜI 32-BIT PIXEL DITHERING & MÂY =================
   _drawSky(ctx, theme, dt) {
-    // Dải trời phân tầng 32-bit + hàng dither kẻ caro chuyển màu mượt kiểu GBA/DS
     const bands = [
       { y: 0, h: 48, col: theme.skyTop },
       { y: 48, h: 66, col: theme.skyMid },
@@ -391,7 +376,6 @@ export class OfficeCanvas {
       ctx.fillStyle = b.col;
       ctx.fillRect(0, b.y, BUF_W, b.h);
     }
-    // Dải chuyển sắc dither pixel 2px giữa các tầng trời
     ctx.fillStyle = theme.skyMid;
     for (let x = 0; x < BUF_W; x += 2) {
       ctx.fillRect(x, 46, 1, 1);
@@ -403,7 +387,6 @@ export class OfficeCanvas {
       ctx.fillRect(x + 1, 113, 1, 1);
     }
 
-    // Mây pixel 3 tông bồng bềnh
     for (const cl of this.clouds) {
       cl.x += cl.speed * dt;
       if (cl.x > BUF_W + 24) cl.x = -cl.w - 16;
@@ -419,7 +402,6 @@ export class OfficeCanvas {
     }
   }
 
-  // ================= CACHE PHÒNG VĂN PHÒNG ISOMETRIC 32-BIT (KHÔNG RĂNG CƯA MỜ!) =================
   _getRoomBackdrop(officeLevel, theme) {
     const key = `room4_${officeLevel}`;
     if (this.roomCache.has(key)) return this.roomCache.get(key);
@@ -436,7 +418,6 @@ export class OfficeCanvas {
     const pRight = this._isoToBuf(this.gridCols, 0);
     const pBot = this._isoToBuf(this.gridCols, this.gridRows);
 
-    // 1. TƯỜNG TRÁI & TƯỜNG PHẢI (thuần pixel 2:1, có chân tường + lam tường xanh)
     this._pxWallQuad(ctx, pLeft.x, pLeft.y, pTop.x, pTop.y, wallH, 0, theme.wallL);
     this._pxWallQuad(ctx, pLeft.x, pLeft.y, pTop.x, pTop.y, 16, 0, theme.wainscotL);
     this._pxWallQuad(ctx, pLeft.x, pLeft.y, pTop.x, pTop.y, 3, 0, '#94a3b8');
@@ -445,11 +426,9 @@ export class OfficeCanvas {
     this._pxWallQuad(ctx, pTop.x, pTop.y, pRight.x, pRight.y, 16, 0, theme.wainscotR);
     this._pxWallQuad(ctx, pTop.x, pTop.y, pRight.x, pRight.y, 3, 0, '#64748b');
 
-    // Gờ đỉnh tường trắng dày 3px kiểu Kairosoft
     this._pxWallQuad(ctx, pLeft.x, pLeft.y, pTop.x, pTop.y, wallH + 3, wallH, '#ffffff');
     this._pxWallQuad(ctx, pTop.x, pTop.y, pRight.x, pRight.y, wallH + 3, wallH, '#e2e8f0');
 
-    // Cửa sổ kính sáng với khung nhôm & ánh sáng chéo pixel
     const winCount = officeLevel === 1 ? 2 : 3;
     for (let i = 0; i < winCount; i++) {
       const t1 = 0.14 + i * 0.27;
@@ -458,7 +437,6 @@ export class OfficeCanvas {
       this._drawPixelWindow(ctx, pTop, pRight, t1, t2, wallH - 7, 15, false);
     }
 
-    // Đồng hồ tròn màu xanh lá trên tường trái (biểu tượng quen thuộc từ ảnh mẫu!)
     const clkX = pTop.x - 24;
     const clkY = pTop.y - 25;
     ctx.fillStyle = OUTLINE;
@@ -475,56 +453,50 @@ export class OfficeCanvas {
     ctx.fillStyle = '#ef4444';
     ctx.fillRect(clkX, clkY, 1, 1);
 
-    // Poster game pixel treo trên tường phải gần góc
     this._pxWallQuad(ctx, pTop.x + 10, pTop.y + 5, pTop.x + 26, pTop.y + 13, 36, 20, OUTLINE);
     this._pxWallQuad(ctx, pTop.x + 11, pTop.y + 5, pTop.x + 25, pTop.y + 12, 35, 21, '#38bdf8');
     this._pxWallQuad(ctx, pTop.x + 13, pTop.y + 6, pTop.x + 23, pTop.y + 11, 32, 26, '#facc15');
     this._pxWallQuad(ctx, pTop.x + 15, pTop.y + 7, pTop.x + 21, pTop.y + 10, 25, 22, '#ef4444');
 
-    // Đường viền tường mực 1px sắc nét
     this._pxLine(ctx, pLeft.x, pLeft.y - wallH - 3, pTop.x, pTop.y - wallH - 3, OUTLINE);
     this._pxLine(ctx, pTop.x, pTop.y - wallH - 3, pRight.x, pRight.y - wallH - 3, OUTLINE);
     this._pxLine(ctx, pLeft.x, pLeft.y - wallH - 3, pLeft.x, pLeft.y, OUTLINE);
     this._pxLine(ctx, pRight.x, pRight.y - wallH - 3, pRight.x, pRight.y, OUTLINE);
     this._pxLine(ctx, pTop.x, pTop.y - wallH, pTop.x, pTop.y, '#94a3b8');
 
-    // 2. SÀN KẺ Ô ISOMETRIC 32-BIT (Khu thảm xanh mint + Khu họp xanh dương + Sảnh lát gỗ sồi!)
     const hw = this.tileW / 2;
     const hh = this.tileH / 2;
 
     for (let r = 0; r < this.gridRows; r++) {
-      for (let c = 0; c < this.gridCols; c++) {
-        const p = this._isoToBuf(c, r);
+      for (let col = 0; col < this.gridCols; col++) {
+        const p = this._isoToBuf(col, r);
         const cx = p.x;
         const cy = p.y + hh;
 
-        const isMeetZone = (c <= 2 && r <= 2); // Góc trên-trái: Khu họp lát gạch xanh sáng (y hình mẫu!)
-        const isWoodZone = (c <= 1 && r >= 6); // Góc dưới-trái: Sảnh tiếp tân lát gỗ sồi ấm (y hình mẫu!)
+        const isMeetZone = (col <= 2 && r <= 2);
+        const isWoodZone = (col <= 1 && r >= 6);
 
         if (isWoodZone) {
-          this._pxIsoTile(ctx, cx, cy, hw, hh, (r + c) % 2 === 0 ? theme.woodA : theme.woodB);
-          // Vân ván sàn gỗ sọc song song isometric
+          this._pxIsoTile(ctx, cx, cy, hw, hh, (r + col) % 2 === 0 ? theme.woodA : theme.woodB);
           this._pxLine(ctx, cx - hw + 4, cy - 2, cx + 2, cy - hh + 2, theme.woodHi);
           this._pxLine(ctx, cx - 2, cy + hh - 2, cx + hw - 4, cy + 2, '#73451d');
         } else if (isMeetZone) {
-          this._pxIsoTile(ctx, cx, cy, hw, hh, (r + c) % 2 === 0 ? theme.meetA : theme.meetB);
+          this._pxIsoTile(ctx, cx, cy, hw, hh, (r + col) % 2 === 0 ? theme.meetA : theme.meetB);
         } else {
-          this._pxIsoTile(ctx, cx, cy, hw, hh, (r + c) % 2 === 0 ? theme.tileA : theme.tileB);
+          this._pxIsoTile(ctx, cx, cy, hw, hh, (r + col) % 2 === 0 ? theme.tileA : theme.tileB);
         }
 
-        // Bóng đổ góc chân tường (Ambient Occlusion 32-bit giúp phòng có chiều sâu nổi bật!)
         if (r === 0) {
           this._pxLine(ctx, cx, cy - hh, cx + hw, cy, 'rgba(30, 58, 138, 0.14)');
           this._pxLine(ctx, cx, cy - hh + 1, cx + hw - 2, cy, 'rgba(30, 58, 138, 0.08)');
         }
-        if (c === 0) {
+        if (col === 0) {
           this._pxLine(ctx, cx - hw, cy, cx, cy - hh, 'rgba(30, 58, 138, 0.16)');
           this._pxLine(ctx, cx - hw + 2, cy, cx, cy - hh + 1, 'rgba(30, 58, 138, 0.09)');
         }
       }
     }
 
-    // Đường phân cách khu họp xanh & khu gỗ với thảm xanh chính
     const m1 = this._isoToBuf(3, 0);
     const m2 = this._isoToBuf(3, 3);
     const m3 = this._isoToBuf(0, 3);
@@ -537,14 +509,11 @@ export class OfficeCanvas {
     this._pxLine(ctx, w1.x, w1.y, w2.x, w2.y, '#6b3e18');
     this._pxLine(ctx, w2.x, w2.y, w3.x, w3.y, '#6b3e18');
 
-    // 3. VIỀN ĐẾ SÀN 3D DÀY 10PX SẮC NÉT
     const slabH = 10;
     this._pxWallQuad(ctx, pLeft.x, pLeft.y + slabH, pBot.x, pBot.y + slabH, slabH, 0, theme.slabL);
     this._pxWallQuad(ctx, pBot.x, pBot.y + slabH, pRight.x, pRight.y + slabH, slabH, 0, theme.slabR);
-    // Dải gờ sáng sát mép sàn
     this._pxLine(ctx, pLeft.x, pLeft.y + 1, pBot.x, pBot.y + 1, '#cbd5e1');
     this._pxLine(ctx, pBot.x, pBot.y + 1, pRight.x, pRight.y + 1, '#94a3b8');
-    // Viền đen bao ngoài toàn bộ nền sàn
     this._pxLine(ctx, pLeft.x, pLeft.y, pBot.x, pBot.y, OUTLINE);
     this._pxLine(ctx, pBot.x, pBot.y, pRight.x, pRight.y, OUTLINE);
     this._pxLine(ctx, pLeft.x, pLeft.y + slabH, pBot.x, pBot.y + slabH, OUTLINE);
@@ -552,7 +521,6 @@ export class OfficeCanvas {
     this._pxLine(ctx, pLeft.x, pLeft.y, pLeft.x, pLeft.y + slabH, OUTLINE);
     this._pxLine(ctx, pRight.x, pRight.y, pRight.x, pRight.y + slabH, OUTLINE);
     this._pxLine(ctx, pBot.x, pBot.y, pBot.x, pBot.y + slabH, OUTLINE);
-    // Đường chân tường nối sàn
     this._pxLine(ctx, pLeft.x, pLeft.y, pTop.x, pTop.y, OUTLINE);
     this._pxLine(ctx, pTop.x, pTop.y, pRight.x, pRight.y, OUTLINE);
 
@@ -566,33 +534,27 @@ export class OfficeCanvas {
     const x2 = Math.round(pA.x + (pB.x - pA.x) * t2);
     const y2 = Math.round(pA.y + (pB.y - pA.y) * t2);
 
-    // Khung nhôm tối bên ngoài
     this._pxWallQuad(ctx, x1, y1, x2, y2, topOff + 1, botOff - 1, '#475569');
-    // Kính xanh trời phân tầng 2 tông
     const ix1 = x1 + (x2 > x1 ? 1 : -1);
     const ix2 = x2 - (x2 > x1 ? 1 : -1);
     this._pxWallQuad(ctx, ix1, y1, ix2, y2, topOff, botOff, '#bae6fd');
     this._pxWallQuad(ctx, ix1, y1, ix2, y2, topOff, Math.round((topOff + botOff) * 0.52), '#7dd3fc');
 
-    // Ánh sáng phản chiếu trắng chéo trên kính
     const gx1 = Math.round(x1 + (x2 - x1) * 0.28);
     const gy1 = Math.round(y1 + (y2 - y1) * 0.28);
     const gx2 = Math.round(x1 + (x2 - x1) * 0.44);
     const gy2 = Math.round(y1 + (y2 - y1) * 0.44);
     this._pxWallQuad(ctx, gx1, gy1, gx2, gy2, topOff - 2, botOff + 2, 'rgba(255,255,255,0.65)');
 
-    // Thanh đố giữa cửa sổ
     const mx = Math.round((x1 + x2) * 0.5);
     const my = Math.round((y1 + y2) * 0.5);
     ctx.fillStyle = '#64748b';
     ctx.fillRect(mx, my - topOff, 1, topOff - botOff);
 
-    // Bệ cửa sổ sáng
     this._pxLine(ctx, x1, y1 - botOff + 1, x2, y2 - botOff + 1, isLeftWall ? '#ffffff' : '#e2e8f0');
   }
 
   _enqueueDecor(queue, st, officeLevel) {
-    // Luôn đầy đặn, ấm cúng & giàu chi tiết như hình mẫu ngay từ Cấp 1!
     queue.push({ kind: 'decor', depth: 1.0, gx: 0.75, gy: 1.35, sprite: this.furniture.getWhiteboardSprite(), ax: 22, ay: 34 });
     queue.push({ kind: 'decor', depth: 2.3, gx: 0.65, gy: 3.4, sprite: this.furniture.getPlantSprite(), ax: 13, ay: 29 });
     queue.push({ kind: 'decor', depth: 4.5, gx: 4.3, gy: 0.65, sprite: this.furniture.getTrophyCabinetSprite(st.studio.gotyTrophies || 0), ax: 23, ay: 28 });
@@ -619,7 +581,6 @@ export class OfficeCanvas {
     const screenOn = !isAway;
     const blink = !isAway && isWorking && (Math.floor(this.time * 4 + coord.gx) % 2 === 0);
 
-    // Nhân viên & ghế ngồi phía TRÊN-TRÁI (NW) của bàn, quay mặt XUỐNG-PHẢI (SE) về phía màn hình (chuẩn mẫu Game Dev Story!)
     const chairX = p.x - 14;
     const chairY = p.y - 6;
 
@@ -627,7 +588,6 @@ export class OfficeCanvas {
     const monitorSprite = this.furniture.getMonitorSprite(eraIdx, screenOn, blink);
 
     if (isAway) {
-      // Ghế xoay trống khi chưa có nhân viên, nhân viên đi đào tạo, hoặc cả công ty đi Team Building
       const chairSprite = this.furniture.getChairSprite(deptCol.chair);
       ctx.drawImage(chairSprite, Math.round(chairX - 12), Math.round(chairY - 19));
       ctx.drawImage(deskSprite, Math.round(p.x - 28), Math.round(p.y - 28));
@@ -635,7 +595,6 @@ export class OfficeCanvas {
       return;
     }
 
-    // 1. Hiệu ứng Bốc lửa Pixel 4 khung hình bao quanh ghế & nhân viên (không bốc lửa khi đang quá stress)
     const empStress = Number(emp.stress) || 0;
     const isOnFire = isWorking && empStress < 65 && ((emp.morale || 0) >= 85 || emp.isLegendary);
     if (isOnFire) {
@@ -644,7 +603,6 @@ export class OfficeCanvas {
       ctx.drawImage(fireSprite, Math.round(chairX - 22), Math.round(chairY - 50));
     }
 
-    // 2. Ghế xoay + Thân/Đầu nhân viên Chibi (nằm phía sau bàn để chân nấp tự nhiên dưới gầm bàn!)
     const isCelebrating = this.celebrationTimer > 0;
     const bob = isCelebrating
       ? -Math.abs(Math.round(Math.sin(this.time * 14 + coord.gx * 2) * 3.5))
@@ -655,16 +613,10 @@ export class OfficeCanvas {
     const staffOpts = { isWorking, isVR, isCelebrating, time: this.time };
     this.sprites.drawSeatedStaff(ctx, emp, chairX, chairY - 2 + bob, { ...staffOpts, skipArms: true });
 
-    // 3. Vẽ Mặt bàn + Bàn phím đặt phía trước thân dưới nhân viên
     ctx.drawImage(deskSprite, Math.round(p.x - 28), Math.round(p.y - 28));
-
-    // 4. Vẽ Tay nhân viên vươn lên gõ phím TRÊN mặt bàn (hoặc giơ cao ăn mừng)
     this.sprites.drawStaffArms(ctx, emp, chairX, chairY - 2 + bob, staffOpts);
-
-    // 5. Vẽ Màn hình ở góc dưới-phải mặt bàn (quay mặt về phía nhân viên)
     ctx.drawImage(monitorSprite, Math.round(p.x - 28), Math.round(p.y - 28));
 
-    // 6. Lưu nhãn KIỆT SỨC / STRESS / MỆT để vẽ siêu rõ ở lớp Hi-Res 960x540
     if (empStress >= 85) {
       statusTags.push({ x: chairX * SCALE, y: (chairY - 38) * SCALE, text: 'KIỆT SỨC', bg: '#b91c1c' });
     } else if (empStress >= 65) {
@@ -673,7 +625,6 @@ export class OfficeCanvas {
       statusTags.push({ x: chairX * SCALE, y: (chairY - 38) * SCALE, text: 'MỆT', bg: '#dc2626' });
     }
 
-    // 7. Vùng click mở Hồ sơ chi tiết (tọa độ trên buffer 480x270)
     this.staffHitboxes.push({
       empId: emp.id,
       x: chairX - 15,
@@ -683,10 +634,8 @@ export class OfficeCanvas {
     });
   }
 
-  // ================= BẢNG TÊN CÔNG TY SIÊU RÕ NÉT (VẼ TRỰC TIẾP TRÊN 960x540!) =================
   _drawSharpCompanyNameplate(out, st) {
-    const pTop = this._isoToBuf(0, 0);
-    const cx = Math.round(pTop.x * SCALE);
+    const cx = 412;
     const y = 10;
     const studioName = (st.studio.name || 'Xưởng Game Việt').trim();
     const floorTag = `Tầng ${this.currentFloor}`;
@@ -704,11 +653,9 @@ export class OfficeCanvas {
     const h = 34;
     const x = Math.round(cx - w / 2);
 
-    // Bóng đổ pixel cứng dưới biển hiệu
     out.fillStyle = 'rgba(20, 22, 36, 0.35)';
     out.fillRect(x + 4, y + 4, w, h);
 
-    // Khung viền pixel 32-bit (Đen đậm -> Vàng kim -> Nền xanh hải quân sâu)
     out.fillStyle = OUTLINE;
     out.fillRect(x, y, w, h);
     out.fillStyle = '#f59e0b';
@@ -718,20 +665,17 @@ export class OfficeCanvas {
     out.fillStyle = '#b45309';
     out.fillRect(x + 2, y + h - 4, w - 4, 2);
 
-    // Lòng bảng xanh navy tương phản cực cao để chữ trắng/vàng nổi bật rõ từng dấu tiếng Việt
     out.fillStyle = '#141e38';
     out.fillRect(x + 4, y + 4, w - 8, h - 8);
     out.fillStyle = '#1e2c52';
     out.fillRect(x + 4, y + 4, w - 8, 12);
 
-    // 4 đinh tán pixel vàng 4 góc bảng
     out.fillStyle = '#fde047';
     out.fillRect(x + 7, y + 7, 3, 3);
     out.fillRect(x + w - 10, y + 7, 3, 3);
     out.fillRect(x + 7, y + h - 10, 3, 3);
     out.fillRect(x + w - 10, y + h - 10, 3, 3);
 
-    // Tên Công ty siêu rõ nét (font Be Vietnam Pro 15px bold trên 960x540)
     const contentLeft = x + Math.round((w - (nameW + gap + badgeW)) / 2);
     out.textBaseline = 'middle';
     out.textAlign = 'left';
@@ -741,7 +685,6 @@ export class OfficeCanvas {
     out.fillStyle = '#ffffff';
     out.fillText(studioName, contentLeft, y + Math.round(h / 2) + 1);
 
-    // Huy hiệu Tầng sắc nét kế bên
     const bx = contentLeft + nameW + gap;
     const by = y + 7;
     const bh = h - 14;
@@ -831,7 +774,6 @@ export class OfficeCanvas {
       const rx = Math.round(bx - w / 2);
       const ry = Math.round(by - h);
 
-      // Bong bóng thoại khung pixel cứng kiểu Game Dev Story + đuôi tam giác pixel
       out.fillStyle = 'rgba(20, 22, 36, 0.25)';
       out.fillRect(rx + 2, ry + 2, w, h);
       out.fillStyle = OUTLINE;
@@ -840,7 +782,6 @@ export class OfficeCanvas {
       out.fillRect(rx + 2, ry + 2, w - 4, h - 4);
       out.fillStyle = '#e2e8f0';
       out.fillRect(rx + 2, ry + h - 4, w - 4, 2);
-      // Đuôi chỉ xuống nhân viên
       out.fillStyle = OUTLINE;
       out.fillRect(bx - 4, ry + h, 8, 4);
       out.fillRect(bx - 2, ry + h + 4, 4, 2);
@@ -887,7 +828,7 @@ export class OfficeCanvas {
   }
 
   _drawPillarPixelIconHiRes(out, x, y, pillar) {
-    const s = 2; // 1 pixel = 2x2 sắc nét đồng bộ với canvas
+    const s = 2;
     const r = (dx, dy, w, h, col) => {
       out.fillStyle = col;
       out.fillRect(x + dx * s, y + dy * s, w * s, h * s);

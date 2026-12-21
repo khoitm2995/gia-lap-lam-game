@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giả Lập Làm Game — Lịch Sử Ngành Game</title>
+  <meta name="description" content="Trò chơi mô phỏng quản lý studio làm game xuyên suốt lịch sử ngành game từ năm 1977." />
+  <meta property="og:title" content="Giả Lập Làm Game — Lịch Sử Ngành Game" />
+  <meta property="og:description" content="Trò chơi mô phỏng quản lý studio làm game xuyên suốt lịch sử ngành game từ năm 1977." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- THANH HUD PHÍA TRÊN -->
+    <header class="top-hud">
+      <div class="hud-left">
+        <div class="era-badge" id="hud-era">GĐ 1: Khai hoang 8-bit</div>
+        <div class="date-display" id="hud-date">Tháng 1 / Tuần 1 — Năm 1977</div>
+      </div>
+
+      <div class="hud-center">
+        <div class="speed-group">
+          <button class="px-btn speed-btn active" id="btn-speed-0">⏸ Đang dừng (0x)</button>
+          <button class="px-btn speed-btn" id="btn-speed-1">▶ Bắt Đầu (1x)</button>
+          <button class="px-btn speed-btn" id="btn-speed-2">2x</button>
+          <button class="px-btn speed-btn" id="btn-speed-4">4x</button>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button class="px-btn util-btn" id="btn-mute">🔊 Âm thanh</button>
+        <button class="px-btn util-btn" id="btn-save">💾 Lưu</button>
+        <button class="px-btn danger util-btn" id="btn-reset">↺ Chơi lại</button>
+      </div>
+    </header>
+
+    <!-- THANH CHỈ SỐ CÔNG TY DẠNG THẺ SÁNG -->
+    <section class="stats-strip">
+      <div class="hud-pill cash-pill">
+        <span class="pill-icon">💰</span>
+        <span id="hud-cash">$30,000</span>
+      </div>
+      <span class="hud-pill" id="hud-staff-count">Nhân sự: 2/4</span>
+      <span class="hud-pill" id="hud-fans">Người hâm mộ: 120</span>
+      <span class="hud-pill" id="hud-rep">Uy tín: 15</span>
+      <span class="hud-pill gold-pill" id="hud-trophies">Cúp năm: 0</span>
+    </section>
+
+    <!-- SÂN KHẤU VĂN PHÒNG ISOMETRIC -->
+    <main class="stage-wrapper">
+      <div class="canvas-frame">
+        <canvas id="office-canvas" width="960" height="540"></canvas>
+
+        <!-- BẢNG TIẾN ĐỘ DỰ ÁN NỔI CHÍNH GIỮA PHÍA TRÊN -->
+        <aside id="active-project-panel" class="floating-project hidden"></aside>
+      </div>
+
+      <!-- THANH TIN TỨC -->
+      <div class="news-bar" id="news-bar" role="button" tabindex="0" title="Bấm để xem lại Bản tin năm hiện tại">
+        <span class="news-tag">TIN TỨC</span>
+        <div class="news-text" id="news-ticker">1977: Thị trường game gia đình bùng nổ với Atari 2600!</div>
+        <span class="news-open-hint">📰 Xem bản tin</span>
+      </div>
+    </main>
+
+    <!-- THANH CÔNG CỤ HÀNH ĐỘNG DƯỚI CÙNG -->
+    <footer class="bottom-dock">
+      <button class="px-btn primary dock-btn" id="btn-new-game">🚀 Tạo Game</button>
+      <button class="px-btn dock-btn" id="btn-staff">👥 Nhân sự</button>
+      <button class="px-btn dock-btn" id="btn-market">🖥️ Thị phần</button>
+      <button class="px-btn dock-btn" id="btn-finance">🏦 Tài chính</button>
+      <button class="px-btn dock-btn" id="btn-history">🏆 Lịch sử & Giải</button>
+    </footer>
+  </div>
+
+  <!-- CỬA SỔ MODAL CHUNG -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h3 id="modal-title">Tiêu đề</h3>
+        <button id="btn-close-modal" class="px-btn danger close-btn">✕ Đóng</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- THÔNG BÁO TOAST -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
